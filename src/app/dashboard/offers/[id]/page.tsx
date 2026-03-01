@@ -44,7 +44,7 @@ export default async function EditOfferPage({
       <p className="mt-1 text-[var(--muted-foreground)]">{offer.title}</p>
       <OfferEditTabs
         formContent={<EditJobOfferForm offer={offer} className="mt-0" />}
-        applicationsContent={<OfferApplicationsBlock jobOfferId={id} offerTitle={offer.title} className="mt-0" />}
+        applicationsContent={<OfferApplicationsBlock jobOfferId={id} offerTitle={offer.title} screeningQuestions={offer.screeningQuestions as Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> | null} className="mt-0" />}
         applicationCount={applicationCount}
       />
     </div>

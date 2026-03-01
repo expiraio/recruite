@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3 } from "lucide-react";
+import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Drawer } from "@/components/ui/drawer";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -21,6 +21,8 @@ type ApplicationItem = {
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
+  screeningAnswers?: Record<string, string> | null;
+  screeningKnockout?: boolean;
   candidate: {
     id: string;
     firstName: string;
@@ -75,10 +77,12 @@ const SCORE_FILTER_OPTIONS: { value: ScoreFilterValue; label: string }[] = [
 export function OfferApplicationsBlock({
   jobOfferId,
   offerTitle,
+  screeningQuestions: offerScreeningQuestions = null,
   className = "",
 }: {
   jobOfferId: string;
   offerTitle?: string;
+  screeningQuestions?: Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> | null;
   className?: string;
 }) {
   const [list, setList] = useState<ApplicationItem[]>([]);
@@ -107,6 +111,9 @@ export function OfferApplicationsBlock({
   } | null>(null);
   const [matchLoading, setMatchLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "list" | "kanban">("cards");
+  const [applicationNotes, setApplicationNotes] = useState<Array<{ id: string; content: string; createdAt: string }>>([]);
+  const [noteInput, setNoteInput] = useState("");
+  const [noteSubmitting, setNoteSubmitting] = useState(false);
   /** Match scores for list: candidateId -> result or "loading" */
   const [matchByCandidateId, setMatchByCandidateId] = useState<Record<string, {
     overallScore?: number;
@@ -238,6 +245,17 @@ export function OfferApplicationsBlock({
       .finally(() => setMatchLoading(false));
   }, [previewApp?.candidate?.id, jobOfferId, previewApp?.blindMode]);
 
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setApplicationNotes([]);
+      return;
+    }
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/notes`)
+      .then((r) => (r.ok ? r.json() : { notes: [] }))
+      .then((data) => setApplicationNotes(data.notes ?? []))
+      .catch(() => setApplicationNotes([]));
+  }, [previewApp?.id, jobOfferId]);
+
   // Load match scores for list candidates (non-blind) with limited concurrency
   useEffect(() => {
     if (!jobOfferId || pipelineFilteredList.length === 0) return;
@@ -323,10 +341,11 @@ export function OfferApplicationsBlock({
   function exportCsv() {
     const toExport = filteredList;
     const hasScores = toExport.some((app) => getAppMatchScore(app, matchByCandidateId) != null);
-    const headers = ["Nom", "Prénom", "Poste actuel", "Lieu", "Expérience (ans)", "Statut", "Étape", hasScores ? "Score match %" : "", "Source", "Message", "Date"].filter(Boolean);
+    const headers = ["Nom", "Prénom", "Poste actuel", "Lieu", "Expérience (ans)", "Statut", "Étape", hasScores ? "Score match %" : "", "Source", "Présélection", "Message", "Date"].filter(Boolean);
     const rows = toExport.map((app) => {
       const score = getAppMatchScore(app, matchByCandidateId);
       const sourceLabel = app.applicationSource ?? (app.utmSource ? app.utmSource : null) ?? "—";
+      const preselectLabel = app.screeningKnockout ? "Rejeté (présélection)" : "—";
       const base = [
         app.candidate.lastName,
         app.candidate.firstName,
@@ -337,7 +356,7 @@ export function OfferApplicationsBlock({
         app.pipelineStage ? PIPELINE_STAGE_OPTIONS.find((o) => o.value === app.pipelineStage)?.label ?? app.pipelineStage : "",
       ];
       if (hasScores) base.push(score != null ? String(score) : "");
-      base.push(sourceLabel, app.message ?? "", new Date(app.createdAt).toLocaleDateString("fr-FR"));
+      base.push(sourceLabel, preselectLabel, app.message ?? "", new Date(app.createdAt).toLocaleDateString("fr-FR"));
       return base;
     });
     const csv = [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.map(escapeCsvCell).join(","))].join("\n");
@@ -584,6 +603,11 @@ export function OfferApplicationsBlock({
                                       <Sparkles className="h-2.5 w-2.5" /> {matchPct}%
                                     </span>
                                   )}
+                                  {app.screeningKnockout && (
+                                    <span className="mt-0.5 inline-block rounded bg-[var(--destructive)]/15 px-1.5 py-0.5 text-[10px] font-medium text-[var(--destructive)]">
+                                      Rejeté (présélection)
+                                    </span>
+                                  )}
                                 </div>
                               </button>
                               <select
@@ -668,6 +692,11 @@ export function OfferApplicationsBlock({
                         {stageLabel}
                       </span>
                     </Tooltip>
+                    {app.screeningKnockout && (
+                      <span className="shrink-0 rounded-full bg-[var(--destructive)]/15 px-2 py-0.5 text-[11px] font-medium text-[var(--destructive)]">
+                        Rejeté (présélection)
+                      </span>
+                    )}
                     <Tooltip content="Date de candidature" side="top">
                       <span className="shrink-0 text-xs text-[var(--muted-foreground)]">
                         {new Date(app.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
@@ -823,6 +852,11 @@ export function OfferApplicationsBlock({
                           {app.status === "applied" ? "Postulé" : "Enregistré"}
                         </span>
                       </Tooltip>
+                      {app.screeningKnockout && (
+                        <span className="rounded-full bg-[var(--destructive)]/15 px-2 py-0.5 text-xs font-medium text-[var(--destructive)]">
+                          Rejeté (présélection)
+                        </span>
+                      )}
                       <Tooltip content="Date de candidature" side="top">
                         <span className="text-muted-foreground text-xs">
                           {new Date(app.createdAt).toLocaleDateString("fr-FR", {
@@ -863,7 +897,7 @@ export function OfferApplicationsBlock({
       )}
       <Drawer
         open={previewApp != null}
-        onOpenChange={(open) => { if (!open) setPreviewApp(null); }}
+        onOpenChange={(open) => { if (!open) { setPreviewApp(null); setNoteInput(""); } }}
         title={previewApp ? `${previewApp.candidate.firstName} ${previewApp.candidate.lastName}` : undefined}
         side="right"
         className="max-w-[min(100vw,480px)]"
@@ -900,6 +934,11 @@ export function OfferApplicationsBlock({
                   }`}>
                     {previewApp.status === "applied" ? "Postulé" : "Enregistré"}
                   </span>
+                  {previewApp.screeningKnockout && (
+                    <span className="rounded-full bg-[var(--destructive)]/15 px-2 py-0.5 text-xs font-medium text-[var(--destructive)]">
+                      Rejeté (présélection)
+                    </span>
+                  )}
                   <span className="text-xs text-[var(--muted-foreground)]">
                     Candidature le {new Date(previewApp.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                     {(previewApp.applicationSource || previewApp.utmSource) && (
@@ -908,6 +947,80 @@ export function OfferApplicationsBlock({
                   </span>
                 </div>
               </div>
+            </div>
+            {previewApp.screeningAnswers && Object.keys(previewApp.screeningAnswers).length > 0 && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  Réponses de présélection
+                </h4>
+                <ul className="mt-2 space-y-1.5">
+                  {Object.entries(previewApp.screeningAnswers).map(([qId, answer]) => {
+                    const q = offerScreeningQuestions?.find((x) => x.id === qId);
+                    return (
+                      <li key={qId} className="text-sm">
+                        <span className="font-medium text-[var(--foreground)]">{q?.text ?? `Question`}</span>
+                        <span className="text-[var(--muted-foreground)]"> — {answer}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                <MessageSquare className="h-3.5 w-3.5" />
+                Notes d&apos;équipe
+              </h4>
+              <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto">
+                {applicationNotes.length === 0 && (
+                  <li className="text-xs text-[var(--muted-foreground)]">Aucune note.</li>
+                )}
+                {applicationNotes.map((n) => (
+                  <li key={n.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1.5 text-sm">
+                    {n.content}
+                    <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
+                      {new Date(n.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <form
+                className="mt-2 flex gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const content = noteInput.trim();
+                  if (!content || !previewApp?.id || !jobOfferId) return;
+                  setNoteSubmitting(true);
+                  try {
+                    const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/notes`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ content }),
+                    });
+                    if (res.ok) {
+                      const note = await res.json();
+                      setApplicationNotes((prev) => [{ id: note.id, content: note.content, createdAt: note.createdAt }, ...prev]);
+                      setNoteInput("");
+                      toast.success("Note ajoutée");
+                    } else toast.error("Erreur");
+                  } finally {
+                    setNoteSubmitting(false);
+                  }
+                }}
+              >
+                <input
+                  type="text"
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Ajouter une note…"
+                  className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                  maxLength={5000}
+                  disabled={noteSubmitting}
+                />
+                <Button type="submit" size="sm" disabled={noteSubmitting || !noteInput.trim()}>
+                  Ajouter
+                </Button>
+              </form>
             </div>
             {matchLoading && (
               <p className="text-sm text-[var(--muted-foreground)]">Calcul du score de match…</p>

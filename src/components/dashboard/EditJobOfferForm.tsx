@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Users, Trash2, Plus, Code2, FileText, Binoculars } from "lucide-react";
+import { Users, Trash2, Plus, Code2, FileText, Binoculars, HelpCircle } from "lucide-react";
 
 type TeamMember = {
   id: string;
@@ -39,6 +39,7 @@ type Offer = {
   autonomyNeed?: string | null;
   workPace?: string | null;
   scout?: boolean;
+  screeningQuestions?: Array<{ id: string; text: string; type: "yes_no" | "multiple_choice"; options?: string[]; knockoutValues: string[] }> | null;
 };
 
 type PreHireMission = {
@@ -107,6 +108,24 @@ export function EditJobOfferForm({
   } | null>(null);
   const [submissionsLoading, setSubmissionsLoading] = useState(false);
 
+  type ScreeningQuestionItem = { id: string; text: string; type: "yes_no" | "multiple_choice"; options?: string[]; knockoutValues: string[] };
+  const [screeningQuestions, setScreeningQuestions] = useState<ScreeningQuestionItem[]>(() => {
+    const raw = (offer as { screeningQuestions?: unknown }).screeningQuestions;
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.map((q: unknown) => {
+        const x = q as Record<string, unknown>;
+        return {
+          id: typeof x.id === "string" ? x.id : crypto.randomUUID(),
+          text: typeof x.text === "string" ? x.text : "",
+          type: (x.type === "multiple_choice" ? "multiple_choice" : "yes_no") as "yes_no" | "multiple_choice",
+          options: Array.isArray(x.options) ? (x.options as string[]) : undefined,
+          knockoutValues: Array.isArray(x.knockoutValues) ? (x.knockoutValues as string[]) : ["Non"],
+        };
+      });
+    }
+    return [];
+  });
+
   useEffect(() => {
     fetch(`/api/recruiters/job-offers/${offer.id}/team-members`)
       .then((r) => (r.ok ? r.json() : { teamMembers: [] }))
@@ -150,6 +169,7 @@ export function EditJobOfferForm({
           autonomyNeed: autonomyNeed || null,
           workPace: workPace || null,
           scout,
+          screeningQuestions: screeningQuestions.length > 0 ? screeningQuestions : null,
           ...(publish ? { status: "published" as const } : {}),
         }),
       });
@@ -471,6 +491,90 @@ export function EditJobOfferForm({
               />
               <span className="text-sm font-medium text-[var(--foreground)]">Marquer cette offre comme Scout</span>
             </label>
+          </div>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 p-4">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
+              <HelpCircle className="h-4 w-4" />
+              Questions de présélection
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+              Questions éliminatoires posées au candidat lors de la candidature. Si sa réponse fait partie des « réponses éliminatoires », la candidature est automatiquement refusée (avec notification au candidat).
+            </p>
+            <div className="mt-3 space-y-3">
+              {screeningQuestions.map((q) => (
+                <div key={q.id} className="flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <Input
+                      value={q.text}
+                      onChange={(e) =>
+                        setScreeningQuestions((prev) =>
+                          prev.map((x) => (x.id === q.id ? { ...x, text: e.target.value } : x))
+                        )
+                      }
+                      placeholder="Ex. : Avez-vous le droit de travailler en France ?"
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="shrink-0 text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
+                      onClick={() => setScreeningQuestions((prev) => prev.filter((x) => x.id !== q.id))}
+                      aria-label="Supprimer la question"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={q.type}
+                      onChange={(e) =>
+                        setScreeningQuestions((prev) =>
+                          prev.map((x) =>
+                            x.id === q.id
+                              ? { ...x, type: e.target.value as "yes_no" | "multiple_choice", options: e.target.value === "multiple_choice" ? x.options ?? [] : undefined }
+                              : x
+                          )
+                        )
+                      }
+                      className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                    >
+                      <option value="yes_no">Oui / Non</option>
+                      <option value="multiple_choice">Choix multiples</option>
+                    </select>
+                    <Label className="text-xs text-[var(--muted-foreground)]">Réponses éliminatoires (séparées par des virgules) :</Label>
+                    <Input
+                      value={q.knockoutValues.join(", ")}
+                      onChange={(e) =>
+                        setScreeningQuestions((prev) =>
+                          prev.map((x) =>
+                            x.id === q.id
+                              ? { ...x, knockoutValues: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }
+                              : x
+                          )
+                        )
+                      }
+                      placeholder="Ex. : Non, Non pas encore"
+                      className="max-w-[220px]"
+                    />
+                  </div>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={() =>
+                  setScreeningQuestions((prev) => [
+                    ...prev,
+                    { id: crypto.randomUUID(), text: "", type: "yes_no" as const, knockoutValues: ["Non"] },
+                  ])
+                }
+              >
+                <Plus className="h-4 w-4" /> Ajouter une question
+              </Button>
+            </div>
           </div>
           <div className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">

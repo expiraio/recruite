@@ -700,6 +700,8 @@ model JobOffer {
   publishedAt    DateTime?      @map("published_at")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
+  // Pre-screening: questions éliminatoires avant validation de la candidature
+  screeningQuestions Json?       @map("screening_questions") // [{ id, text, type: "yes_no"|"multiple_choice", options?: string[], knockoutValues: string[] }]
   recruiter      RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
   company        RecruiterCompany? @relation(fields: [companyId], references: [id], onDelete: SetNull)
   applications   JobApplication[]
@@ -838,13 +840,29 @@ model JobApplication {
   utmMedium    String?               @map("utm_medium")
   utmCampaign  String?               @map("utm_campaign")
   createdAt     DateTime            @default(now()) @map("created_at")
+  // Réponses aux questions de présélection (questionId -> value)
+  screeningAnswers Json?            @map("screening_answers")
+  screeningKnockout Boolean          @default(false) @map("screening_knockout") // true si rejeté par une réponse éliminatoire
   candidate     CandidateProfile     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   jobOffer      JobOffer             @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  notes         ApplicationNote[]
 
   @@unique([candidateId, jobOfferId])
   @@index([candidateId])
   @@index([jobOfferId])
   @@map("job_applications")
+}
+
+model ApplicationNote {
+  id             String         @id @default(cuid())
+  applicationId  String         @map("application_id")
+  authorUserId   String         @map("author_user_id") // User who wrote the note (recruiter)
+  content        String         @map("content") @db.Text
+  createdAt      DateTime       @default(now()) @map("created_at")
+  application    JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+  @@map("application_notes")
 }
 
 // ---------------------------------------------------------------------------

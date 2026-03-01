@@ -22,6 +22,18 @@ const updateSchema = z.object({
   autonomyNeed: z.enum(["high", "low", "balanced"]).nullable().optional(),
   workPace: z.enum(["deep", "fast", "balanced"]).nullable().optional(),
   scout: z.boolean().optional(),
+  screeningQuestions: z
+    .array(
+      z.object({
+        id: z.string(),
+        text: z.string().min(1).max(500),
+        type: z.enum(["yes_no", "multiple_choice"]),
+        options: z.array(z.string().max(200)).optional(),
+        knockoutValues: z.array(z.string().max(200)),
+      })
+    )
+    .nullable()
+    .optional(),
 });
 
 /**

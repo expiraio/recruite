@@ -11,6 +11,7 @@ const bodySchema = z.object({
   utmSource: z.string().max(200).optional(),
   utmMedium: z.string().max(200).optional(),
   utmCampaign: z.string().max(200).optional(),
+  screeningAnswers: z.record(z.string(), z.string()).optional(), // questionId -> value
 });
 
 /**
@@ -42,6 +43,31 @@ export async function POST(
     const utmSource = parsed.data.utmSource ?? null;
     const utmMedium = parsed.data.utmMedium ?? null;
     const utmCampaign = parsed.data.utmCampaign ?? null;
+    const screeningAnswersRaw = parsed.data.screeningAnswers ?? null;
+
+    const screeningQuestions = Array.isArray((jobOffer as { screeningQuestions?: unknown }).screeningQuestions)
+      ? ((jobOffer as { screeningQuestions: Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> }).screeningQuestions)
+      : null;
+
+    let screeningKnockout = false;
+    let screeningAnswers: Record<string, string> | null = null;
+    if (status === "applied" && screeningQuestions && screeningQuestions.length > 0) {
+      screeningAnswers = screeningAnswersRaw && typeof screeningAnswersRaw === "object" ? (screeningAnswersRaw as Record<string, string>) : null;
+      if (!screeningAnswers || Object.keys(screeningAnswers).length < screeningQuestions.length) {
+        return NextResponse.json(
+          { error: "Screening questions required", code: "SCREENING_REQUIRED", screeningQuestions },
+          { status: 400 }
+        );
+      }
+      for (const q of screeningQuestions) {
+        const answer = screeningAnswers[q.id]?.trim();
+        const knockout = Array.isArray(q.knockoutValues) && answer != null && q.knockoutValues.some((k) => String(k).trim().toLowerCase() === String(answer).trim().toLowerCase());
+        if (knockout) {
+          screeningKnockout = true;
+          break;
+        }
+      }
+    }
 
     const app = await prisma.jobApplication.upsert({
       where: {
@@ -57,11 +83,33 @@ export async function POST(
         utmSource,
         utmMedium,
         utmCampaign,
-      },
+        screeningAnswers: screeningAnswers ?? undefined,
+        screeningKnockout,
+        pipelineStage: screeningKnockout ? "rejected" : undefined,
+      } as object,
       update: { status, message, blindMode },
     });
 
-    if (status === "applied" && jobOffer.recruiter?.userId) {
+    if (screeningKnockout && jobOffer.recruiter?.userId) {
+      const candidate = await prisma.candidateProfile.findUnique({
+        where: { id: profile.id },
+        select: { userId: true, firstName: true, lastName: true },
+      });
+      if (candidate?.userId) {
+        await prisma.notification.create({
+          data: {
+            userId: candidate.userId,
+            type: "application_rejected",
+            title: "Candidature non retenue",
+            body: `Votre candidature pour l'offre « ${jobOffer.title} » ne correspond pas aux critères de présélection. Nous vous remercions pour votre intérêt.`,
+            link: `/dashboard/jobs`,
+            relatedId: app.id,
+          },
+        });
+      }
+    }
+
+    if (status === "applied" && !screeningKnockout && jobOffer.recruiter?.userId) {
       const candidate = await prisma.candidateProfile.findUnique({
         where: { id: profile.id },
         select: { firstName: true, lastName: true, currentTitle: true },

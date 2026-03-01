@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Building2, MapPin, ExternalLink, Sparkles, MessageSquare, ChevronDown, ChevronUp, Briefcase, Users, Code2, FileText, Brain, Banknote, Building, Navigation, Rocket, Heart, GraduationCap, Mic, X, ScanSearch, Binoculars } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -47,6 +48,7 @@ type Offer = {
   teamMembers?: Array<{ id: string; name: string; role: string; bio: string | null; photoUrl: string | null; isManager: boolean }>;
   preHireMissions?: Array<{ id: string; title: string; description: string; estimatedHours: number; rewardCents: number; deadline: string }>;
   scout?: boolean;
+  screeningQuestions?: Array<{ id: string; text: string; type: "yes_no" | "multiple_choice"; options?: string[]; knockoutValues: string[] }> | null;
 };
 
 type MatchReel = {
@@ -121,6 +123,7 @@ export function JobOfferDetail({
   const [loading, setLoading] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [applyMessage, setApplyMessage] = useState("");
+  const [screeningAnswers, setScreeningAnswers] = useState<Record<string, string>>({});
   const [applyBlindMode, setApplyBlindMode] = useState(false);
   const [generatingMessage, setGeneratingMessage] = useState(false);
   const [interviewPrep, setInterviewPrep] = useState<{ tips: string[]; questions: string[]; items?: { question: string; tip: string }[] } | null>(null);
@@ -179,15 +182,32 @@ export function JobOfferDetail({
           utmSource: utmSource ?? undefined,
           utmMedium: utmMedium ?? undefined,
           utmCampaign: utmCampaign ?? undefined,
+          ...(action === "apply" && Object.keys(screeningAnswers).length > 0 ? { screeningAnswers } : {}),
         }),
       });
       if (res.ok) {
-        setApplicationStatus(action === "apply" ? "applied" : "saved");
-        setShowApplyModal(false);
-        setApplyMessage("");
-        setApplyBlindMode(false);
-        toast.success(action === "apply" ? "Candidature envoyée" : "Offre enregistrée");
-      } else toast.error("Erreur");
+        const data = await res.json();
+        if (data.screeningKnockout) {
+          toast.info("Votre candidature ne correspond pas aux critères de présélection. Nous vous remercions pour votre intérêt.");
+          setShowApplyModal(false);
+          setApplyMessage("");
+          setScreeningAnswers({});
+        } else {
+          setApplicationStatus(action === "apply" ? "applied" : "saved");
+          setShowApplyModal(false);
+          setApplyMessage("");
+          setApplyBlindMode(false);
+          setScreeningAnswers({});
+          toast.success(action === "apply" ? "Candidature envoyée" : "Offre enregistrée");
+        }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        if (errData.code === "SCREENING_REQUIRED" && errData.screeningQuestions) {
+          toast.error("Veuillez répondre à toutes les questions de présélection.");
+        } else {
+          toast.error("Erreur");
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -1120,6 +1140,48 @@ export function JobOfferDetail({
             <p className="mt-1 text-sm text-muted-foreground">
               Un message optionnel sera visible par le recruteur.
             </p>
+            {offer.screeningQuestions && offer.screeningQuestions.length > 0 && (
+              <div className="mt-3 space-y-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <p className="text-xs font-medium text-[var(--muted-foreground)]">Questions de présélection (obligatoires)</p>
+                {offer.screeningQuestions.map((q) => (
+                  <div key={q.id}>
+                    <label className="block text-sm font-medium text-[var(--foreground)]">{q.text}</label>
+                    {q.type === "yes_no" ? (
+                      <select
+                        value={screeningAnswers[q.id] ?? ""}
+                        onChange={(e) => setScreeningAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                        className="mt-1 w-full max-w-[200px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        required
+                      >
+                        <option value="">—</option>
+                        <option value="Oui">Oui</option>
+                        <option value="Non">Non</option>
+                      </select>
+                    ) : q.options && q.options.length > 0 ? (
+                      <select
+                        value={screeningAnswers[q.id] ?? ""}
+                        onChange={(e) => setScreeningAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                        className="mt-1 w-full max-w-[280px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        required
+                      >
+                        <option value="">—</option>
+                        {q.options.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input
+                        value={screeningAnswers[q.id] ?? ""}
+                        onChange={(e) => setScreeningAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                        placeholder="Votre réponse"
+                        className="mt-1 max-w-[280px]"
+                        required
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             <textarea
               value={applyMessage}
               onChange={(e) => setApplyMessage(e.target.value)}
@@ -1168,7 +1230,7 @@ export function JobOfferDetail({
                   "Envoyer la candidature"
                 )}
               </Button>
-              <Button variant="outline" onClick={() => { setShowApplyModal(false); setApplyMessage(""); }} disabled={loading}>
+              <Button variant="outline" onClick={() => { setShowApplyModal(false); setApplyMessage(""); setScreeningAnswers({}); }} disabled={loading}>
                 Annuler
               </Button>
             </div>
