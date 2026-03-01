@@ -1011,9 +1011,10 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
           <div
             id="jobs-results"
             ref={resultsPanelRef}
-            className="scroll-panel scroll-panel-results relative flex-1 min-h-0 overflow-y-auto"
+            className="scroll-panel scroll-panel-results relative flex-1 min-h-0 overflow-y-auto flex flex-col"
           >
             <BackToTop scrollRef={resultsPanelRef} />
+            <div className="flex-1 min-h-0 pb-24">
             {loading && offers.length > 0 && (
               <div className="sticky top-0 z-10 flex items-center justify-center gap-2 rounded-b-lg border-b border-[var(--border)] bg-[var(--background)]/95 py-3 text-sm text-[var(--muted-foreground)] backdrop-blur-sm">
                 <Spinner size="sm" />
@@ -1108,7 +1109,19 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
                               )}
                             </div>
                             {offer.company && (
-                              <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{offer.company.companyName}</p>
+                              <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+                                {offer.company.id ? (
+                                  <Link
+                                    href={`/dashboard/companies/${offer.company.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="font-medium text-[var(--primary)] hover:underline"
+                                  >
+                                    {offer.company.companyName}
+                                  </Link>
+                                ) : (
+                                  offer.company.companyName
+                                )}
+                              </p>
                             )}
                             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--muted-foreground)]">
                               {(offer.city || offer.location) && (
@@ -1187,14 +1200,36 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--muted)]/60">
                   <Building2 className="h-8 w-8 text-[var(--muted-foreground)]" />
                 </div>
-                <h3 className="text-lg font-semibold text-[var(--foreground)]">Aucune offre trouvée</h3>
+                <h3 className="text-lg font-semibold text-[var(--foreground)]">
+                  {companyId ? "Aucune offre ouverte pour cette entreprise" : "Aucune offre trouvée"}
+                </h3>
                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--muted-foreground)]">
-                  {lastExtractedFilters
-                    ? "Élargissez vos critères ou réinitialisez les filtres pour découvrir plus d'offres."
-                    : "Ajustez les filtres ou utilisez la recherche par IA pour trouver des offres correspondant à votre profil."}
+                  {companyId
+                    ? "Cette entreprise n'a pas d'offre publiée pour le moment. Consultez sa fiche ou élargissez la recherche."
+                    : lastExtractedFilters
+                      ? "Élargissez vos critères ou réinitialisez les filtres pour découvrir plus d'offres."
+                      : "Ajustez les filtres ou utilisez la recherche par IA pour trouver des offres correspondant à votre profil."}
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  {lastExtractedFilters && (
+                  {companyId && (
+                    <>
+                      <Button variant="default" size="sm" className="rounded-xl gap-1.5" asChild>
+                        <Link href={`/dashboard/companies/${encodeURIComponent(companyId)}`}>
+                          <Building2 className="h-4 w-4" aria-hidden />
+                          Voir la fiche entreprise
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-xl"
+                        onClick={() => removeFilter("companyId")}
+                      >
+                        Voir toutes les offres
+                      </Button>
+                    </>
+                  )}
+                  {!companyId && lastExtractedFilters && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -1207,9 +1242,11 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
                       Nouvelle recherche IA
                     </Button>
                   )}
-                  <Button variant="default" size="sm" className="rounded-xl" onClick={resetFilters}>
-                    Réinitialiser les filtres
-                  </Button>
+                  {!companyId && (
+                    <Button variant="default" size="sm" className="rounded-xl" onClick={resetFilters}>
+                      Réinitialiser les filtres
+                    </Button>
+                  )}
                   <Button variant="link" size="sm" className="rounded-xl" asChild>
                     <Link href="/aide/recherche-ia">Conseils recherche IA</Link>
                   </Button>
@@ -1217,25 +1254,28 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
               </CardContent>
             </Card>
           ) : null}
-        </div>
+          </div>
         {(totalPages > 1 || total > 0) && (
-          <div className="pagination-bar-holder">
-            <PaginationBar
-              page={page}
-              totalPages={totalPages}
-              onPageChange={(p) => { setPage(p); updateUrl({ page: p }); }}
-              total={total}
-              pageSize={pageSize}
-              pageSizeOptions={[6, 12, 20, 50]}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-                updateUrl({ page: 1, pageSize: size });
-              }}
-              label="offres"
-            />
+          <div className="sticky bottom-0 left-0 right-0 z-10 flex flex-col border-t border-[var(--border)] bg-[var(--feed-bg)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--feed-bg)]/80 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0 -4px 6px -1px rgb(0 0 0 / 0.05)]">
+            <div className="pagination-bar-holder">
+              <PaginationBar
+                page={page}
+                totalPages={totalPages}
+                onPageChange={(p) => { setPage(p); updateUrl({ page: p }); }}
+                total={total}
+                pageSize={pageSize}
+                pageSizeOptions={[6, 12, 20, 50]}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                  updateUrl({ page: 1, pageSize: size });
+                }}
+                label="offres"
+              />
+            </div>
           </div>
         )}
+        </div>
       </div>
 
         {/* Detail drawer — slides in from right when an offer is selected */}

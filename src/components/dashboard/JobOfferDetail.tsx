@@ -314,12 +314,21 @@ export function JobOfferDetail({
                   )}
                 </div>
                 {offer.company && (
-                  <Link
-                    href={`/dashboard/companies/${offer.company.id}`}
-                    className="inline-flex items-center gap-1 font-medium text-[var(--primary)] hover:underline"
-                  >
-                    {offer.company.companyName}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <Link
+                      href={`/dashboard/companies/${offer.company.id}`}
+                      className="inline-flex items-center gap-1 font-medium text-[var(--primary)] hover:underline"
+                    >
+                      {offer.company.companyName}
+                    </Link>
+                    <Link
+                      href={`/dashboard/jobs?companyId=${encodeURIComponent(offer.company.id)}`}
+                      className="inline-flex items-center gap-1 text-sm text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:underline"
+                    >
+                      <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      Voir les offres de cette entreprise
+                    </Link>
+                  </div>
                 )}
                 <p className="text-sm text-[var(--muted-foreground)]">
                   {offer.recruiter.firstName} {offer.recruiter.lastName}
@@ -708,22 +717,36 @@ export function JobOfferDetail({
                   </div>
                 </div>
               )}
-              {offer.company && (offer.company.description || offer.company.companyWebsite) && (
+              {offer.company && (
                 <div>
                   <h3 className="font-semibold text-[var(--foreground)]">À propos de l&apos;entreprise</h3>
                   {offer.company.description && (
                     <p className="mt-2 text-sm text-[var(--muted-foreground)] leading-relaxed">{offer.company.description}</p>
                   )}
-                  {offer.company.companyWebsite && (
-                    <a
-                      href={offer.company.companyWebsite.startsWith("http") ? offer.company.companyWebsite : `https://${offer.company.companyWebsite}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    {offer.company.companyWebsite && (
+                      <a
+                        href={offer.company.companyWebsite.startsWith("http") ? offer.company.companyWebsite : `https://${offer.company.companyWebsite}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
+                      >
+                        <ExternalLink className="h-4 w-4 shrink-0" /> Site web
+                      </a>
+                    )}
+                    <Link
+                      href={`/dashboard/companies/${offer.company.id}`}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
                     >
-                      <ExternalLink className="h-4 w-4 shrink-0" /> Site web
-                    </a>
-                  )}
+                      <Building2 className="h-4 w-4 shrink-0" /> Fiche entreprise
+                    </Link>
+                    <Link
+                      href={`/dashboard/jobs?companyId=${encodeURIComponent(offer.company.id)}`}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
+                    >
+                      <Briefcase className="h-4 w-4 shrink-0" /> Toutes les offres
+                    </Link>
+                  </div>
                 </div>
               )}
               {similarOffers.length > 0 && (

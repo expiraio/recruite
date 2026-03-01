@@ -18,7 +18,7 @@ type AppItem = {
     title: string;
     location: string | null;
     status: string;
-    company: { companyName: string; logoUrl?: string | null } | null;
+    company: { id?: string; companyName: string; logoUrl?: string | null } | null;
   };
 };
 
@@ -161,10 +161,7 @@ export function MyApplicationsList({
             <li key={app.id}>
               <Card className="card-linkedin transition-shadow hover:shadow-md">
                 <CardContent className="p-4">
-                  <Link
-                    href={`/dashboard/jobs/${app.jobOffer.id}`}
-                    className="flex flex-wrap items-center justify-between gap-3 group"
-                  >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-1 gap-3">
                       {app.jobOffer.company && (
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--muted)]/50">
@@ -193,14 +190,36 @@ export function MyApplicationsList({
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-foreground group-hover:text-[var(--primary)]">
-                        {app.jobOffer.title}
-                      </h3>
-                      {app.jobOffer.company && (
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {app.jobOffer.company.companyName}
-                        </p>
-                      )}
+                        <Link
+                          href={`/dashboard/jobs/${app.jobOffer.id}`}
+                          className="font-semibold text-foreground hover:text-[var(--primary)] block"
+                        >
+                          {app.jobOffer.title}
+                        </Link>
+                        {app.jobOffer.company && (
+                          <p className="mt-0.5 text-sm text-muted-foreground">
+                            {app.jobOffer.company.id ? (
+                              <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                <Link
+                                  href={`/dashboard/companies/${app.jobOffer.company.id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-medium text-[var(--primary)] hover:underline"
+                                >
+                                  {app.jobOffer.company.companyName}
+                                </Link>
+                                <Link
+                                  href={`/dashboard/jobs?companyId=${encodeURIComponent(app.jobOffer.company.id)}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:underline"
+                                >
+                                  Voir les offres
+                                </Link>
+                              </span>
+                            ) : (
+                              app.jobOffer.company.companyName
+                            )}
+                          </p>
+                        )}
                       <p className="mt-1 text-xs text-muted-foreground">
                         {app.status === "applied" ? "Candidature envoyée" : "Enregistrée"} le{" "}
                         {new Date(app.createdAt).toLocaleDateString("fr-FR", {
@@ -214,22 +233,27 @@ export function MyApplicationsList({
                       </p>
                       </div>
                     </div>
-                    {app.pipelineStage && app.status === "applied" && (
-                      <span className="shrink-0 rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
-                        {PIPELINE_STAGE_LABELS[app.pipelineStage] ?? app.pipelineStage}
-                      </span>
-                    )}
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        app.status === "applied"
-                          ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
-                          : "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]"
-                      }`}
+                    <Link
+                      href={`/dashboard/jobs/${app.jobOffer.id}`}
+                      className="flex shrink-0 items-center gap-2 group/link"
                     >
-                      {app.status === "applied" ? "Postulé" : "Enregistré"}
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-[var(--primary)]" />
-                  </Link>
+                      {app.pipelineStage && app.status === "applied" && (
+                        <span className="rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                          {PIPELINE_STAGE_LABELS[app.pipelineStage] ?? app.pipelineStage}
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          app.status === "applied"
+                            ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
+                            : "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]"
+                        }`}
+                      >
+                        {app.status === "applied" ? "Postulé" : "Enregistré"}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover/link:text-[var(--primary)]" />
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             </li>

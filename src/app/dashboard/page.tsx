@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { Users, Search, Heart, Phone, LayoutDashboard, FileText, Briefcase, Building2, UserCheck, MapPin, Sparkles, Target, MessageSquare, Zap, CheckSquare, Clock } from "lucide-react";
+import { Users, Search, Heart, Phone, LayoutDashboard, FileText, Briefcase, Building2, UserCheck, MapPin, Sparkles, Target, MessageSquare, Zap, CheckSquare, Clock, Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getRelevantOffersForCandidate, type RelevantOfferItem } from "@/lib/relevant-offers";
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
             Raccourcis
           </h2>
           <p className="dashboard-card-desc mb-3">Accédez rapidement aux principales fonctionnalités de votre espace.</p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <Link href="/dashboard/profile" className={QUICK_LINK_CLASS} aria-label="Aller à Mon profil">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--primary)]">
                 <LayoutDashboard className="h-5 w-5" />
@@ -156,6 +156,15 @@ export default async function DashboardPage() {
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Parcourir et postuler</p>
               </div>
             </Link>
+            <Link href="/dashboard/companies" className={QUICK_LINK_CLASS} aria-label="Voir l'annuaire des entreprises">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)]">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="dashboard-card-desc font-medium text-[var(--foreground)]">Entreprises</span>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Annuaire qui recrutent</p>
+              </div>
+            </Link>
             <Link href="/dashboard/jobs/applications" className={QUICK_LINK_CLASS} aria-label="Voir mes candidatures">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-amber-bg)] text-[var(--status-amber)]">
                 <FileText className="h-5 w-5" />
@@ -163,6 +172,15 @@ export default async function DashboardPage() {
               <div>
                 <span className="dashboard-card-desc font-medium text-[var(--foreground)]">Candidatures</span>
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Enregistrées et postulées</p>
+              </div>
+            </Link>
+            <Link href="/dashboard/saved-offers" className={QUICK_LINK_CLASS} aria-label="Voir les offres enregistrées">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]">
+                <Bookmark className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="dashboard-card-desc font-medium text-[var(--foreground)]">Enregistrées</span>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Offres à postuler plus tard</p>
               </div>
             </Link>
             <Link href="/dashboard/chat" className={QUICK_LINK_CLASS} aria-label="Ouvrir l'assistant IA">

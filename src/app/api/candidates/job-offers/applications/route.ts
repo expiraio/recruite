@@ -16,7 +16,7 @@ export async function GET() {
       include: {
         jobOffer: {
           include: {
-            company: { select: { companyName: true, logoUrl: true } },
+            company: { select: { id: true, companyName: true, logoUrl: true } },
           },
         },
       },
