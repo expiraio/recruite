@@ -7,6 +7,10 @@ const bodySchema = z.object({
   action: z.enum(["save", "apply"]),
   message: z.string().max(2000).optional(),
   blindMode: z.boolean().optional(),
+  applicationSource: z.string().max(100).optional(),
+  utmSource: z.string().max(200).optional(),
+  utmMedium: z.string().max(200).optional(),
+  utmCampaign: z.string().max(200).optional(),
 });
 
 /**
@@ -34,6 +38,10 @@ export async function POST(
     const status = parsed.data.action === "apply" ? "applied" : "saved";
     const message = parsed.data.action === "apply" ? (parsed.data.message ?? null) : null;
     const blindMode = parsed.data.blindMode === true;
+    const applicationSource = parsed.data.applicationSource ?? null;
+    const utmSource = parsed.data.utmSource ?? null;
+    const utmMedium = parsed.data.utmMedium ?? null;
+    const utmCampaign = parsed.data.utmCampaign ?? null;
 
     const app = await prisma.jobApplication.upsert({
       where: {
@@ -45,6 +53,10 @@ export async function POST(
         status,
         message,
         blindMode,
+        applicationSource,
+        utmSource,
+        utmMedium,
+        utmCampaign,
       },
       update: { status, message, blindMode },
     });

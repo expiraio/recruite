@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle } from "lucide-react";
+import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3 } from "lucide-react";
 import { toast } from "sonner";
 import { Drawer } from "@/components/ui/drawer";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -17,6 +17,10 @@ type ApplicationItem = {
   blindMode: boolean;
   identityRevealedAt: string | null;
   createdAt: string;
+  applicationSource: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
   candidate: {
     id: string;
     firstName: string;
@@ -102,7 +106,7 @@ export function OfferApplicationsBlock({
     };
   } | null>(null);
   const [matchLoading, setMatchLoading] = useState(false);
-  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const [viewMode, setViewMode] = useState<"cards" | "list" | "kanban">("cards");
   /** Match scores for list: candidateId -> result or "loading" */
   const [matchByCandidateId, setMatchByCandidateId] = useState<Record<string, {
     overallScore?: number;
@@ -191,6 +195,29 @@ export function OfferApplicationsBlock({
       return s != null && s >= min;
     });
   }, [pipelineFilteredList, scoreMinFilter, matchByCandidateId]);
+
+  const listForKanban = useMemo(() => {
+    if (!scoreMinFilter) return sortedList;
+    if (scoreMinFilter === "any") {
+      return sortedList.filter((app) => getAppMatchScore(app, matchByCandidateId) != null);
+    }
+    const min = parseInt(scoreMinFilter, 10);
+    return sortedList.filter((app) => {
+      const s = getAppMatchScore(app, matchByCandidateId);
+      return s != null && s >= min;
+    });
+  }, [sortedList, scoreMinFilter, matchByCandidateId]);
+
+  const kanbanData = useMemo(() => {
+    const order = ["viewed", "shortlisted", "interview", "offer", "hired", "rejected"] as const;
+    const byStage: Record<string, ApplicationItem[]> = {};
+    order.forEach((s) => (byStage[s] = []));
+    listForKanban.forEach((app) => {
+      const s = (app.pipelineStage && (order as readonly string[]).includes(app.pipelineStage)) ? app.pipelineStage : "viewed";
+      byStage[s].push(app);
+    });
+    return { order, byStage };
+  }, [listForKanban]);
 
   const listCandidateIdsKey = useMemo(
     () => [...new Set(pipelineFilteredList.map((a: ApplicationItem) => a.candidate?.id).filter(Boolean))].sort().join(","),
@@ -296,9 +323,10 @@ export function OfferApplicationsBlock({
   function exportCsv() {
     const toExport = filteredList;
     const hasScores = toExport.some((app) => getAppMatchScore(app, matchByCandidateId) != null);
-    const headers = ["Nom", "Prénom", "Poste actuel", "Lieu", "Expérience (ans)", "Statut", "Étape", hasScores ? "Score match %" : "", "Message", "Date"].filter(Boolean);
+    const headers = ["Nom", "Prénom", "Poste actuel", "Lieu", "Expérience (ans)", "Statut", "Étape", hasScores ? "Score match %" : "", "Source", "Message", "Date"].filter(Boolean);
     const rows = toExport.map((app) => {
       const score = getAppMatchScore(app, matchByCandidateId);
+      const sourceLabel = app.applicationSource ?? (app.utmSource ? app.utmSource : null) ?? "—";
       const base = [
         app.candidate.lastName,
         app.candidate.firstName,
@@ -309,7 +337,7 @@ export function OfferApplicationsBlock({
         app.pipelineStage ? PIPELINE_STAGE_OPTIONS.find((o) => o.value === app.pipelineStage)?.label ?? app.pipelineStage : "",
       ];
       if (hasScores) base.push(score != null ? String(score) : "");
-      base.push(app.message ?? "", new Date(app.createdAt).toLocaleDateString("fr-FR"));
+      base.push(sourceLabel, app.message ?? "", new Date(app.createdAt).toLocaleDateString("fr-FR"));
       return base;
     });
     const csv = [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.map(escapeCsvCell).join(","))].join("\n");
@@ -441,6 +469,16 @@ export function OfferApplicationsBlock({
                 <List className="h-4 w-4" />
               </button>
             </Tooltip>
+            <Tooltip content="Vue Kanban (pipeline)" side="bottom">
+              <button
+                type="button"
+                onClick={() => setViewMode("kanban")}
+                className={`rounded-md p-1.5 ${viewMode === "kanban" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-muted-foreground hover:text-foreground"}`}
+                aria-label="Vue Kanban"
+              >
+                <Columns3 className="h-4 w-4" />
+              </button>
+            </Tooltip>
           </div>
           {filteredList.length > 0 && (
             <Tooltip content="Télécharger la liste des candidatures en fichier CSV (Excel)" side="bottom">
@@ -501,7 +539,76 @@ export function OfferApplicationsBlock({
         </Card>
       ) : (
         <>
-        {viewMode === "list" ? (
+        {viewMode === "kanban" ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 overflow-x-auto pb-2">
+            {kanbanData.order.map((stageKey) => {
+              const stageLabel = PIPELINE_STAGE_OPTIONS.find((o) => o.value === stageKey)?.label ?? stageKey;
+              const apps = kanbanData.byStage[stageKey] ?? [];
+              return (
+                <div
+                  key={stageKey}
+                  className="flex min-w-[180px] flex-col rounded-xl border border-[var(--border)] bg-[var(--card)]"
+                >
+                  <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2">
+                    <span className="text-sm font-semibold text-[var(--foreground)]">{stageLabel}</span>
+                    <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-xs font-medium text-[var(--muted-foreground)]">
+                      {apps.length}
+                    </span>
+                  </div>
+                  <ul className="flex flex-col gap-2 p-2 max-h-[calc(100vh-280px)] overflow-y-auto">
+                    {apps.map((app) => {
+                      const matchData = !app.blindMode && app.candidate?.id ? matchByCandidateId[app.candidate.id] : undefined;
+                      const matchPct = typeof matchData === "object" && matchData
+                        ? (matchData.matchReel?.overall ?? (matchData.overallScore != null ? (matchData.overallScore <= 1 ? Math.round(matchData.overallScore * 100) : Math.round(matchData.overallScore)) : null))
+                        : null;
+                      return (
+                        <li key={app.id}>
+                          <Card className="overflow-hidden transition-shadow hover:shadow-md">
+                            <CardContent className="p-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewApp(app)}
+                                className="flex w-full items-start gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-lg -m-1 p-1"
+                                aria-label={`Aperçu de ${app.candidate.firstName} ${app.candidate.lastName}`}
+                              >
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] text-xs font-medium">
+                                  {(app.candidate.firstName?.[0] ?? "").toUpperCase()}{(app.candidate.lastName?.[0] ?? "").toUpperCase() || "?"}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium text-[var(--foreground)] text-sm truncate">
+                                    {app.candidate.firstName} {app.candidate.lastName}
+                                  </p>
+                                  <p className="text-xs text-[var(--muted-foreground)] truncate">{app.candidate.currentTitle ?? "—"}</p>
+                                  {matchPct != null && (
+                                    <span className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-[var(--primary)]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--primary)]">
+                                      <Sparkles className="h-2.5 w-2.5" /> {matchPct}%
+                                    </span>
+                                  )}
+                                </div>
+                              </button>
+                              <select
+                                value={app.pipelineStage ?? ""}
+                                onChange={(e) => updatePipelineStage(app.id, e.target.value || null)}
+                                disabled={updatingStageId === app.id}
+                                onClick={(e) => e.stopPropagation()}
+                                className="mt-2 w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                                aria-label="Changer l'étape du pipeline"
+                              >
+                                {PIPELINE_STAGE_OPTIONS.filter((o) => o.value).map((o) => (
+                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                              </select>
+                            </CardContent>
+                          </Card>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        ) : viewMode === "list" ? (
           <ul className="space-y-1 rounded-xl border border-[var(--border)] overflow-hidden">
             {filteredList.map((app) => {
               const stageLabel = app.pipelineStage ? PIPELINE_STAGE_OPTIONS.find((o) => o.value === app.pipelineStage)?.label ?? app.pipelineStage : "—";
@@ -564,6 +671,7 @@ export function OfferApplicationsBlock({
                     <Tooltip content="Date de candidature" side="top">
                       <span className="shrink-0 text-xs text-[var(--muted-foreground)]">
                         {new Date(app.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                        {(app.applicationSource || app.utmSource) && ` · ${app.applicationSource ?? app.utmSource}`}
                       </span>
                     </Tooltip>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
@@ -722,6 +830,9 @@ export function OfferApplicationsBlock({
                             month: "short",
                             year: "numeric",
                           })}
+                          {(app.applicationSource || app.utmSource) && (
+                            <> · <span className="text-[var(--muted-foreground)]">Source : {app.applicationSource ?? app.utmSource}</span></>
+                          )}
                         </span>
                       </Tooltip>
                       {!isBlindAnonymous && (
@@ -791,6 +902,9 @@ export function OfferApplicationsBlock({
                   </span>
                   <span className="text-xs text-[var(--muted-foreground)]">
                     Candidature le {new Date(previewApp.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+                    {(previewApp.applicationSource || previewApp.utmSource) && (
+                      <> · Source : {previewApp.applicationSource ?? previewApp.utmSource}</>
+                    )}
                   </span>
                 </div>
               </div>

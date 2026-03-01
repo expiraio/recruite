@@ -832,6 +832,11 @@ model JobApplication {
   blindMode     Boolean              @default(false) @map("blind_mode") // candidature anonyme jusqu'à révélation
   identityRevealedAt DateTime?       @map("identity_revealed_at") // quand le recruteur a cliqué "Révéler l'identité"
   interestExpressedAt DateTime?      @map("interest_expressed_at") // premier passage en shortlist/interview (pour score d'équité)
+  // Attribution: source de la candidature pour ROI par canal
+  applicationSource String?           @map("application_source")   // e.g. "linkedin", "indeed", "career_site", "direct"
+  utmSource    String?               @map("utm_source")
+  utmMedium    String?               @map("utm_medium")
+  utmCampaign  String?               @map("utm_campaign")
   createdAt     DateTime            @default(now()) @map("created_at")
   candidate     CandidateProfile     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   jobOffer      JobOffer             @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)

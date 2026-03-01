@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,7 @@ export function JobOfferDetail({
   similarOffers?: SimilarOffer[];
   salaryBenchmark?: SalaryBenchmark;
 }) {
+  const searchParams = useSearchParams();
   const [applicationStatus, setApplicationStatus] = useState<"none" | "saved" | "applied">("none");
   const [loading, setLoading] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
@@ -162,10 +164,22 @@ export function JobOfferDetail({
   async function apply(action: "save" | "apply", message?: string) {
     setLoading(true);
     try {
+      const utmSource = searchParams.get("utm_source");
+      const utmMedium = searchParams.get("utm_medium");
+      const utmCampaign = searchParams.get("utm_campaign");
+      const applicationSource = utmSource ?? "direct";
       const res = await fetch(`/api/candidates/job-offers/${offer.id}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, message, blindMode: action === "apply" ? applyBlindMode : undefined }),
+        body: JSON.stringify({
+          action,
+          message,
+          blindMode: action === "apply" ? applyBlindMode : undefined,
+          applicationSource: applicationSource ?? undefined,
+          utmSource: utmSource ?? undefined,
+          utmMedium: utmMedium ?? undefined,
+          utmCampaign: utmCampaign ?? undefined,
+        }),
       });
       if (res.ok) {
         setApplicationStatus(action === "apply" ? "applied" : "saved");
