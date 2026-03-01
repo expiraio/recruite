@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talenteo — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --white:        #ffffff;
+  --bg:           #f3f2ef;
+  --surface:      #ffffff;
+  --border:       rgba(0,0,0,0.12);
+  --border-light: rgba(0,0,0,0.08);
+  --text:         rgba(0,0,0,0.9);
+  --text-muted:   rgba(0,0,0,0.6);
+  --text-sub:     rgba(0,0,0,0.4);
+  --blue:         #0a66c2;
+  --blue-hover:   #004182;
+  --blue-soft:    #e8f0fb;
+  --green:        #057642;
+  --green-soft:   #d4edda;
+  --red:          #cc1016;
+  --red-soft:     #fce4e4;
+  --amber:        #b45309;
+  --amber-soft:   #fef3c7;
+  --shadow-sm:  0 0 0 1px rgba(0,0,0,0.12), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-md:  0 0 0 1px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.1);
+  --shadow-lg:  0 0 0 1px rgba(0,0,0,0.12), 0 8px 24px rgba(0,0,0,0.14);
+  --header-h:   52px;
+  --sidebar-w:  225px;
+  --radius:     8px;
+}
+
+html, body { height: 100%; }
+body {
+  font-family: 'Source Sans 3', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--header-h);
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.07);
+}
+
+.nav-inner {
+  max-width: 1128px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.logo-box {
+  width: 34px;
+  height: 34px;
+  background: var(--blue);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.logo-name { font-size: 18px; font-weight: 700; }
+.logo-name span { color: var(--blue); }
+
+.nav-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eef3f8;
+  border-radius: 4px;
+  padding: 7px 12px;
+  width: 240px;
+}
+
+.nav-search input {
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  width: 100%;
+}
+
+.nav-context {
+  padding: 0 12px;
+  border-left: 1px solid var(--border);
+  margin-left: 8px;
+}
+
+.nav-breadcrumb { font-size: 11px; color: var(--text-sub); }
+.nav-page-title { font-size: 15px; font-weight: 600; }
+
+.nav-tabs { display: flex; margin-left: auto; }
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 11px;
+  border-bottom: 2px solid transparent;
+  min-width: 68px;
+}
+
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+.app-body {
+  display: flex;
+  flex: 1;
+  max-width: 1128px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 20px 16px;
+  gap: 16px;
+}
+
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+}
+
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.profile-banner {
+  height: 52px;
+  background: linear-gradient(120deg, #0a66c2 0%, #0073b1 60%, #00a0dc 100%);
+}
+
+.profile-avatar-wrap { padding: 0 12px; }
+.profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: linear-gradient(135deg, #0a66c2, #0073b1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: white;
+  margin-top: -26px;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-info { padding: 6px 12px 12px; }
+.profile-name { font-size: 14px; font-weight: 600; }
+.profile-title { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.profile-plan {
+  display: inline-flex;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--blue);
+  background: var(--blue-soft);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.li-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+
+.li-nav-item:hover { color: var(--text); background: var(--bg); }
+.li-nav-item.active { color: var(--text); border-left-color: var(--text); background: rgba(0,0,0,0.03); font-weight: 600; }
+
+.main { flex: 1; min-width: 0; }
+.demo-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 32px;
+  min-height: 400px;
+  border: 1.5px dashed var(--border);
+  color: var(--text-sub);
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a class="nav-logo" href="/dashboard">
+      <div class="logo-box">T</div>
+      <span class="logo-name">Talent<span>eo</span></span>
+    </a>
+    <div class="nav-search">
+      <input type="text" placeholder="Rechercher">
+    </div>
+    <div class="nav-context">
+      <div class="nav-breadcrumb">Recherche ›</div>
+      <div class="nav-page-title">Profil candidat</div>
+    </div>
+    <div class="nav-tabs">
+      <a class="nav-tab" href="#">Accueil</a>
+      <a class="nav-tab active" href="#">Mon réseau</a>
+      <a class="nav-tab" href="#">Offres</a>
+      <a class="nav-tab" href="#">Messages</a>
+    </div>
+  </div>
+</nav>
+
+<div class="app-body">
+  <aside class="sidebar">
+    <div class="card">
+      <div class="profile-banner"></div>
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar">JD</div>
+      </div>
+      <div class="profile-info">
+        <div class="profile-name">Jean Dupont</div>
+        <div class="profile-title">Recruteur senior · Paris</div>
+        <div class="profile-plan">⭐ Plan Growth</div>
+      </div>
+    </div>
+    <div class="card">
+      <a class="li-nav-item active" href="#">Tableau de bord</a>
+      <a class="li-nav-item" href="#">Recherche & réseau</a>
+      <a class="li-nav-item" href="#">Offres & candidatures</a>
+      <a class="li-nav-item" href="#">Deals membres</a>
+      <a class="li-nav-item" href="#">Paramètres</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="card demo-card">Contenu principal ici</div>
+  </main>
+</div>
+
+</body>
+</html>

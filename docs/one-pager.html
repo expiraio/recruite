@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CVthèque — One-pager</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      line-height: 1.45;
+      color: #1a1a1a;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12mm 14mm;
+      background: #fff;
+    }
+    @media print {
+      body { padding: 10mm; }
+      .no-print { display: none !important; }
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 0.35em;
+      letter-spacing: -0.02em;
+    }
+    .tagline {
+      font-size: 0.95rem;
+      color: #555;
+      margin-bottom: 1.25rem;
+    }
+    h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #666;
+      margin: 1rem 0 0.4em;
+      border-bottom: 1px solid #e0e0e0;
+      padding-bottom: 0.2em;
+    }
+    p, ul { margin: 0.35em 0; font-size: 0.85rem; }
+    ul { padding-left: 1.2em; }
+    li { margin: 0.15em 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem 1.5rem;
+      margin-top: 0.5rem;
+    }
+    .box {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.8rem;
+    }
+    .box strong { display: block; margin-bottom: 0.2em; color: #333; }
+    .box span { color: #666; }
+    .footer {
+      margin-top: 1.2rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid #e0e0e0;
+      font-size: 0.8rem;
+      color: #666;
+    }
+    .btn {
+      display: inline-block;
+      padding: 0.4rem 0.8rem;
+      background: #1a1a1a;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: #333; }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="position:fixed;top:10px;right:14px;">
+    <button type="button" onclick="window.print()" class="btn">Imprimer / Enregistrer en PDF</button>
+  </div>
+
+  <h1>CVthèque</h1>
+  <p class="tagline">Plateforme B2B de recrutement tech — Candidats & Recruteurs</p>
+
+  <h2>Problème</h2>
+  <p>Recruter des profils tech est long et coûteux ; les candidats manquent de visibilité sur les offres et les fourchettes salariales. Les outils existants sont soit trop génériques, soit peu transparents.</p>
+
+  <h2>Solution</h2>
+  <p>Marketplace double face (candidats ↔ recruteurs) avec :</p>
+  <ul>
+    <li><strong>Parsing CV</strong> (PDF/DOCX) + analyse IA → pré-remplissage automatique du profil</li>
+    <li><strong>Recherche avancée</strong> (compétences, expérience, salaire, lieu, disponibilité) + <strong>recherche sémantique</strong> (embeddings IA)</li>
+    <li><strong>Matching scoring</strong> 0–100 avec explication (points forts / vigilance / recommandations)</li>
+    <li><strong>Offres d'emploi</strong> avec transparence salariale (K€ brut/an), avantages, télétravail</li>
+    <li><strong>Baromètre des compétences</strong> les plus demandées (agrégation des offres publiées)</li>
+    <li><strong>Page entreprise</strong> (logo, bannière, offres actives) et abonnements Stripe (Starter / Pro / Enterprise)</li>
+  </ul>
+
+  <h2>Traction & Métriques</h2>
+  <div class="grid">
+    <div class="box"><strong>Candidats inscrits</strong><br><span id="m1">—</span></div>
+    <div class="box"><strong>Recruteurs / Entreprises</strong><br><span id="m2">—</span></div>
+    <div class="box"><strong>Offres publiées</strong><br><span id="m3">—</span></div>
+    <div class="box"><strong>Candidatures</strong><br><span id="m4">—</span></div>
+    <div class="box"><strong>MRR (si applicable)</strong><br><span id="m5">—</span></div>
+    <div class="box"><strong>Recherches sauvegardées</strong><br><span id="m6">—</span></div>
+  </div>
+  <p style="font-size:0.8rem;color:#888;margin-top:0.4em;">Remplir les valeurs ci-dessus avant envoi. Données mensuelles ou cumulées selon contexte.</p>
+
+  <h2>Stack technique</h2>
+  <p>Next.js 16, React 19, TypeScript, Prisma, PostgreSQL, NextAuth, Stripe, Ollama (IA : parsing, embeddings, matching). Hébergement déployable (Vercel / VPS).</p>
+
+  <h2>Actifs livrés</h2>
+  <p>Code source complet, schéma base de données, documentation (roadmap, référence LinkedIn), intégration Stripe, conformité RGPD (consentement, export, soft delete).</p>
+
+  <h2>Demande</h2>
+  <p><strong>Cession à 1 M€ – 10 M€</strong> selon actifs, traction et conditions (acquisition stratégique ou investisseur).</p>
+
+  <div class="footer">
+    <strong>Contact</strong><br>
+    Email : <span id="contact-email">[votre@email.com]</span><br>
+    Site : <span id="contact-site">[https://...]</span>
+  </div>
+
+  <script>
+    var defaults = {
+      m1: 'X candidats',
+      m2: 'Y recruteurs',
+      m3: 'Z offres',
+      m4: 'N candidatures',
+      m5: '— €',
+      m6: '—',
+      'contact-email': '[votre@email.com]',
+      'contact-site': '[https://...]'
+    };
+    Object.keys(defaults).forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = localStorage.getItem('onepager_' + id) || defaults[id];
+    });
+  </script>
+</body>
+</html>

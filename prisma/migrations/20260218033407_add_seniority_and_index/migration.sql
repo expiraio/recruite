@@ -1,0 +1,1 @@
+-- This migration was already applied via 20260218032359_add_seniority_and_index; kept for migration history.

@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talenteo — Offres d'emploi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --white:#fff; --bg:#f3f2ef; --border:rgba(0,0,0,0.12); --border-light:rgba(0,0,0,0.07);
+  --text:rgba(0,0,0,0.9); --text-muted:rgba(0,0,0,0.6); --text-sub:rgba(0,0,0,0.36);
+  --blue:#0a66c2; --blue-h:#004182; --blue-soft:#e8f0fb; --blue-mid:#cce0f5;
+  --green:#057642; --green-soft:#dcf5e7;
+  --red:#cc1016; --red-soft:#fce4e4;
+  --amber:#b45309; --amber-soft:#fef3c7;
+  --purple:#6d28d9; --purple-soft:#ede9fe;
+  --sh-sm:0 0 0 1px rgba(0,0,0,0.10),0 2px 4px rgba(0,0,0,0.05);
+  --sh-md:0 0 0 1px rgba(0,0,0,0.11),0 4px 12px rgba(0,0,0,0.09);
+  --sh-lg:0 0 0 1px rgba(0,0,0,0.12),0 8px 28px rgba(0,0,0,0.14);
+  --header-h:52px; --sidebar-w:210px; --list-w:370px; --radius:8px;
+}
+html,body{height:100%;}
+body{font-family:'Source Sans 3',-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;}
+
+/* ─── NAVBAR ─── */
+.navbar{position:sticky;top:0;z-index:200;height:var(--header-h);background:var(--white);border-bottom:1px solid var(--border);box-shadow:0 0 0 1px rgba(0,0,0,0.06);display:flex;align-items:center;padding:0 16px;flex-shrink:0;}
+.nav-inner{max-width:1400px;width:100%;margin:0 auto;display:flex;align-items:center;gap:6px;}
+.nav-logo{display:flex;align-items:center;gap:7px;text-decoration:none;margin-right:4px;flex-shrink:0;}
+.logo-box{width:34px;height:34px;background:var(--blue);border-radius:4px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:17px;letter-spacing:-1px;}
+.logo-name{font-size:18px;font-weight:700;color:var(--text);letter-spacing:-0.3px;}
+.logo-name span{color:var(--blue);}
+.nav-search{display:flex;align-items:center;gap:7px;background:#eef3f8;border:1px solid transparent;border-radius:4px;padding:6px 11px;width:220px;transition:all .15s;flex-shrink:0;}
+.nav-search:focus-within{background:white;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);}
+.nav-search svg{color:var(--text-sub);flex-shrink:0;width:16px;height:16px;}
+.nav-search input{background:none;border:none;outline:none;font-size:14px;color:var(--text);width:100%;font-family:inherit;}
+.nav-search input::placeholder{color:var(--text-muted);}
+.nav-tabs{display:flex;align-items:stretch;margin-left:auto;height:var(--header-h);}
+.nav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 13px;color:var(--text-muted);text-decoration:none;font-size:11px;font-weight:400;gap:2px;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;position:relative;background:none;border-left:none;border-right:none;border-top:none;min-width:64px;white-space:nowrap;}
+.nav-tab:hover{color:var(--text);border-bottom-color:rgba(0,0,0,0.25);}
+.nav-tab.active{color:var(--text);border-bottom-color:var(--text);}
+.nav-tab svg{width:22px;height:22px;}
+.nav-badge{position:absolute;top:6px;right:6px;background:var(--red);color:white;font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px;min-width:16px;text-align:center;line-height:14px;}
+.nav-divv{width:1px;height:24px;background:var(--border);margin:auto 4px;flex-shrink:0;}
+.nav-user-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 13px;gap:2px;cursor:pointer;font-size:11px;color:var(--text-muted);background:none;border:none;border-bottom:2px solid transparent;height:var(--header-h);transition:all .15s;position:relative;}
+.nav-user-btn:hover{color:var(--text);border-bottom-color:rgba(0,0,0,0.25);}
+.nav-av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#0a66c2,#0073b1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0;}
+
+/* ─── LAYOUT ─── */
+.app-body{display:flex;flex:1;overflow:hidden;height:calc(100vh - var(--header-h));}
+
+/* ─── LEFT SIDEBAR ─── */
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.12);border-radius:3px;}
+.pcm-banner{height:44px;background:linear-gradient(120deg,#0a66c2 0%,#0073b1 60%,#00a0dc 100%);}
+.pcm-body{padding:0 12px 12px;}
+.pcm-avatar{width:48px;height:48px;border-radius:50%;border:3px solid white;background:linear-gradient(135deg,#0a66c2,#0073b1);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:white;margin-top:-24px;margin-bottom:6px;}
+.pcm-name{font-size:14px;font-weight:600;color:var(--text);}
+.pcm-sub{font-size:12px;color:var(--text-muted);}
+.pcm-plan{display:inline-flex;align-items:center;gap:3px;margin-top:5px;font-size:11px;font-weight:600;color:var(--blue);background:var(--blue-soft);padding:2px 8px;border-radius:10px;}
+.sb-section-title{padding:12px 14px 4px;font-size:11px;font-weight:600;color:var(--text-sub);text-transform:uppercase;letter-spacing:.8px;}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 14px;color:var(--text-muted);font-size:13px;font-weight:500;text-decoration:none;cursor:pointer;transition:all .12s;border-left:3px solid transparent;background:none;border-right:none;border-top:none;border-bottom:none;width:100%;text-align:left;}
+.sb-item:hover{color:var(--text);background:var(--bg);}
+.sb-item.active{color:var(--text);border-left-color:var(--text);background:rgba(0,0,0,0.03);font-weight:600;}
+.sb-item svg{width:17px;height:17px;flex-shrink:0;opacity:.65;}
+.sb-item.active svg,.sb-item:hover svg{opacity:1;}
+.sb-badge{margin-left:auto;font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;flex-shrink:0;}
+.sb-b-red{background:var(--red-soft);color:var(--red);}
+.sb-b-blue{background:var(--blue-soft);color:var(--blue);}
+.sb-b-green{background:var(--green-soft);color:var(--green);}
+.sb-b-gray{background:rgba(0,0,0,0.06);color:var(--text-muted);}
+.sb-b-amber{background:var(--amber-soft);color:var(--amber);}
+.sb-divider{height:1px;background:var(--border);margin:4px 0;}
+.sb-upgrade{margin:8px 10px 12px;padding:11px 12px;background:linear-gradient(135deg,#f0f4ff,#e8f0fb);border:1px solid var(--blue-mid);border-radius:var(--radius);}
+.sbu-title{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:3px;}
+.sbu-desc{font-size:11px;color:var(--text-muted);line-height:1.4;margin-bottom:7px;}
+.sbu-btn{display:block;width:100%;padding:6px;background:var(--blue);color:white;border:none;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:background .15s;font-family:inherit;}
+.sbu-btn:hover{background:var(--blue-h);}
+
+/* ─── MAIN AREA ─── */
+.main-area{flex:1;display:flex;overflow:hidden;background:var(--bg);}
+
+/* ─── FILTERS PANEL (collapsible) ─── */
+.filters-panel{width:240px;flex-shrink:0;background:var(--white);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;transition:width .25s ease,opacity .25s ease;overflow:hidden;}
+.filters-panel.collapsed{width:0;opacity:0;pointer-events:none;}
+.filters-panel::-webkit-scrollbar{width:3px;}
+.filters-panel::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.12);border-radius:3px;}
+
+.fp-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.fp-title{font-size:15px;font-weight:700;color:var(--text);}
+.fp-reset{font-size:12px;color:var(--blue);cursor:pointer;background:none;border:none;font-family:inherit;}
+.fp-reset:hover{text-decoration:underline;}
+
+.fp-section{padding:14px 16px;border-bottom:1px solid var(--border-light);}
+.fp-section-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.fp-toggle-btn{font-size:11px;color:var(--blue);cursor:pointer;background:none;border:none;font-family:inherit;}
+
+/* Checkbox filter */
+.fp-check{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;}
+.fp-check input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer;flex-shrink:0;}
+.fp-check label{font-size:13px;color:var(--text-muted);cursor:pointer;flex:1;display:flex;align-items:center;justify-content:space-between;}
+.fp-check label span{font-size:11px;color:var(--text-sub);}
+.fp-check input:checked + label{color:var(--text);font-weight:500;}
+
+/* Range slider */
+.fp-range{margin-top:6px;}
+.fp-range-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+.fp-slider{width:100%;accent-color:var(--blue);cursor:pointer;}
+
+/* AI Score filter */
+.fp-score-row{display:flex;gap:6px;flex-wrap:wrap;}
+.fp-score-chip{padding:4px 10px;border-radius:14px;border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all .12s;background:white;}
+.fp-score-chip:hover{border-color:var(--blue);color:var(--blue);}
+.fp-score-chip.active{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);font-weight:600;}
+
+/* Search within filter */
+.fp-search{display:flex;align-items:center;gap:6px;background:#f5f5f5;border-radius:4px;padding:5px 9px;margin-bottom:8px;}
+.fp-search svg{width:13px;height:13px;color:var(--text-sub);flex-shrink:0;}
+.fp-search input{background:none;border:none;outline:none;font-size:12px;color:var(--text);width:100%;font-family:inherit;}
+
+/* Active filters bar */
+.active-filters-bar{padding:8px 16px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;}
+.af-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:14px;background:var(--blue-soft);border:1px solid var(--blue-mid);font-size:12px;font-weight:600;color:var(--blue);}
+.af-chip button{background:none;border:none;cursor:pointer;color:var(--blue);font-size:14px;line-height:1;padding:0;display:flex;align-items:center;}
+.af-chip button:hover{color:var(--blue-h);}
+.af-empty{font-size:12px;color:var(--text-sub);font-style:italic;}
+
+/* ─── JOB LIST PANEL ─── */
+.jobs-list-panel{width:var(--list-w);flex-shrink:0;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+
+.jlp-head{padding:12px 14px 10px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.jlp-topbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.jlp-title{font-size:16px;font-weight:700;color:var(--text);flex:1;}
+.filter-toggle-btn{display:flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:white;font-size:12px;font-weight:600;color:var(--text-muted);cursor:pointer;transition:all .12s;font-family:inherit;}
+.filter-toggle-btn:hover{border-color:var(--blue);color:var(--blue);}
+.filter-toggle-btn.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);}
+.filter-toggle-btn svg{width:14px;height:14px;}
+.filter-count-pill{background:var(--blue);color:white;font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+.jlp-search{display:flex;align-items:center;gap:7px;background:#eef3f8;border:1px solid transparent;border-radius:4px;padding:7px 10px;margin-bottom:8px;transition:all .15s;}
+.jlp-search:focus-within{background:white;border-color:var(--blue);}
+.jlp-search svg{color:var(--text-sub);flex-shrink:0;width:15px;height:15px;}
+.jlp-search input{background:none;border:none;outline:none;font-size:13px;color:var(--text);width:100%;font-family:inherit;}
+.jlp-search input::placeholder{color:var(--text-muted);}
+
+/* Quick filter chips */
+.quick-chips{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+.quick-chips::-webkit-scrollbar{display:none;}
+.qchip{display:flex;align-items:center;gap:3px;padding:4px 9px;border-radius:14px;border:1px solid var(--border);background:white;font-size:12px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all .12s;white-space:nowrap;flex-shrink:0;}
+.qchip:hover{border-color:var(--blue);color:var(--blue);}
+.qchip.active{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);font-weight:600;}
+
+.jlp-meta{display:flex;align-items:center;justify-content:space-between;padding:8px 0 0;}
+.jlp-count{font-size:12px;color:var(--text-muted);}
+.jlp-sort{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);}
+.jlp-sort select{border:none;background:none;font-size:12px;color:var(--blue);font-weight:600;cursor:pointer;outline:none;font-family:inherit;}
+
+/* Job scroll + pagination */
+.jobs-scroll{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;}
+.jobs-scroll::-webkit-scrollbar{width:3px;}
+.jobs-scroll::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.12);border-radius:3px;}
+
+/* ─── JOB CARD ─── */
+.job-card{padding:13px 14px;border-bottom:1px solid var(--border-light);cursor:pointer;transition:background .12s;position:relative;}
+.job-card:hover{background:#f8f9fa;}
+.job-card.active{background:var(--blue-soft);border-left:3px solid var(--blue);}
+.jc-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:5px;}
+.jc-logo{width:40px;height:40px;border-radius:6px;flex-shrink:0;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:white;}
+.jc-info{flex:1;min-width:0;}
+.jc-title{font-size:14px;font-weight:600;color:var(--blue);line-height:1.3;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.job-card.active .jc-title{color:var(--blue-h);}
+.jc-company{font-size:13px;color:var(--text);font-weight:500;}
+.jc-location{font-size:12px;color:var(--text-muted);margin-top:1px;}
+.jc-actions{display:flex;align-items:flex-start;gap:4px;}
+.jc-btn{background:none;border:none;cursor:pointer;padding:3px;border-radius:4px;transition:all .12s;color:var(--text-sub);display:flex;align-items:center;}
+.jc-btn:hover{background:rgba(0,0,0,0.07);color:var(--blue);}
+.jc-btn.saved svg{fill:var(--blue);color:var(--blue);}
+.jc-btn svg{width:16px;height:16px;}
+.jc-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;}
+.jc-tag{font-size:11px;padding:2px 7px;border-radius:10px;font-weight:500;}
+.jct-green{background:var(--green-soft);color:var(--green);}
+.jct-blue{background:var(--blue-soft);color:var(--blue);}
+.jct-amber{background:var(--amber-soft);color:var(--amber);}
+.jct-gray{background:rgba(0,0,0,0.06);color:var(--text-muted);}
+.jct-purple{background:var(--purple-soft);color:var(--purple);}
+.jc-bottom{display:flex;align-items:center;justify-content:space-between;}
+.jc-time{font-size:11px;color:var(--text-sub);}
+.jc-right{display:flex;align-items:center;gap:6px;}
+.jc-match{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--green);}
+.jc-match-bar{width:28px;height:4px;border-radius:2px;background:#e0e0e0;overflow:hidden;}
+.jc-match-fill{height:100%;border-radius:2px;background:var(--green);}
+.jc-easy{font-size:11px;color:var(--green);font-weight:500;}
+.jc-promoted{font-size:10px;color:var(--text-sub);font-style:italic;margin-top:3px;}
+
+/* AI badge on card */
+.jc-ai-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;background:linear-gradient(135deg,#ede9fe,#ddd6fe);color:var(--purple);border:1px solid rgba(109,40,217,.15);}
+
+/* ─── PAGINATION ─── */
+.pagination-bar{padding:12px 14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:4px;flex-shrink:0;background:white;}
+.pg-btn{min-width:30px;height:30px;border-radius:6px;border:1px solid var(--border);background:white;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;font-family:inherit;padding:0 8px;}
+.pg-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft);}
+.pg-btn.active{border-color:var(--blue);background:var(--blue);color:white;font-weight:700;}
+.pg-btn:disabled{opacity:.35;cursor:not-allowed;}
+.pg-btn.arrow svg{width:14px;height:14px;}
+.pg-ellipsis{color:var(--text-sub);font-size:13px;padding:0 4px;}
+.pg-info{font-size:11px;color:var(--text-sub);margin:0 8px;}
+
+/* ─── JOB DETAIL ─── */
+.job-detail-panel{flex:1;overflow-y:auto;background:var(--white);}
+.job-detail-panel::-webkit-scrollbar{width:4px;}
+.job-detail-panel::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.12);border-radius:4px;}
+
+.jd-header{padding:18px 22px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:white;z-index:10;}
+.jd-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:12px;}
+.jd-logo{width:60px;height:60px;border-radius:8px;flex-shrink:0;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:white;}
+.jd-title-area{flex:1;}
+.jd-title{font-size:19px;font-weight:700;color:var(--text);line-height:1.25;margin-bottom:4px;}
+.jd-company{font-size:14px;font-weight:600;color:var(--blue);cursor:pointer;}
+.jd-company:hover{text-decoration:underline;}
+.jd-meta-line{font-size:12px;color:var(--text-muted);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.jd-meta-sep{color:var(--border);}
+.jd-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+.btn-primary{padding:7px 20px;background:var(--blue);color:white;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;font-family:inherit;}
+.btn-primary:hover{background:var(--blue-h);}
+.btn-secondary{padding:7px 16px;background:transparent;color:var(--blue);border:1.5px solid var(--blue);border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;display:flex;align-items:center;gap:5px;}
+.btn-secondary:hover{background:var(--blue-soft);}
+.btn-icon{width:34px;height:34px;border-radius:50%;background:transparent;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--text-muted);}
+.btn-icon:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft);}
+.btn-icon svg{width:16px;height:16px;}
+
+/* ─── AI FEATURES IN DETAIL ─── */
+/* AI Score banner */
+.ai-score-banner{margin:14px 22px 0;padding:12px 14px;background:linear-gradient(135deg,#f0fdf4,#dcf5e7);border:1px solid rgba(5,118,66,0.2);border-radius:var(--radius);display:flex;align-items:center;gap:12px;}
+.ai-score-circle{width:46px;height:46px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;}
+.ai-score-circle svg{position:absolute;top:0;left:0;transform:rotate(-90deg);}
+.ai-score-val{font-size:12px;font-weight:800;position:relative;z-index:1;}
+.ai-score-text{flex:1;}
+.ai-score-label{font-size:13px;font-weight:700;color:var(--green);}
+.ai-score-sub{font-size:11px;color:var(--text-muted);}
+.ai-score-actions{display:flex;flex-direction:column;gap:5px;}
+.ai-mini-btn{padding:5px 10px;border:none;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap;}
+.ai-mini-btn.decode{background:var(--blue);color:white;}
+.ai-mini-btn.decode:hover{background:var(--blue-h);}
+.ai-mini-btn.coach{background:var(--purple);color:white;}
+.ai-mini-btn.coach:hover{background:#5b21b6;}
+
+/* AI Tabs in detail */
+.ai-tabs-bar{display:flex;border-bottom:1px solid var(--border);margin:0 22px;gap:0;}
+.ai-tab{padding:10px 14px;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;background:none;border-left:none;border-right:none;border-top:none;white-space:nowrap;}
+.ai-tab:hover{color:var(--text);}
+.ai-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600;}
+.ai-tab-icon{margin-right:4px;}
+
+.ai-tab-content{display:none;padding:16px 22px;}
+.ai-tab-content.active{display:block;}
+
+/* Detail body sections */
+.jd-body{padding:0;}
+.jd-section{padding:16px 22px;border-bottom:1px solid var(--border-light);}
+.jd-section:last-child{border-bottom:none;}
+.jd-section-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:10px;}
+.jd-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.jd-info-item{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border-light);}
+.jd-info-item svg{width:15px;height:15px;flex-shrink:0;color:var(--blue);margin-top:2px;}
+.jd-info-label{font-size:10px;color:var(--text-sub);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.jd-info-val{font-size:13px;color:var(--text);font-weight:500;margin-top:1px;}
+.jd-salary-box{padding:12px 14px;background:#f0fdf4;border:1px solid rgba(5,118,66,0.2);border-radius:var(--radius);display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.jd-salary-val{font-size:19px;font-weight:800;color:var(--green);}
+.jd-salary-sub{font-size:11px;color:var(--text-muted);margin-top:1px;}
+.salary-market{margin-left:auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--green-soft);color:var(--green);}
+.jd-desc{font-size:14px;color:var(--text-muted);line-height:1.65;}
+.jd-desc p{margin-bottom:10px;}
+.jd-desc ul{margin-left:18px;margin-bottom:10px;}
+.jd-desc li{margin-bottom:5px;}
+.jd-desc strong{color:var(--text);font-weight:600;}
+.skills-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.skill-chip{padding:4px 12px;border-radius:20px;font-size:13px;font-weight:500;border:1px solid var(--border);background:white;color:var(--text-muted);display:flex;align-items:center;gap:4px;}
+.skill-chip.has{border-color:var(--green);background:var(--green-soft);color:var(--green);}
+.skill-chip.has::before{content:'✓';font-weight:700;}
+.skill-chip.missing{border-color:var(--amber);background:var(--amber-soft);color:var(--amber);}
+.skill-chip.missing::before{content:'~';font-weight:700;}
+.company-card{display:flex;gap:12px;padding:14px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);}
+.co-logo{width:46px;height:46px;border-radius:6px;flex-shrink:0;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:white;}
+.co-name{font-size:14px;font-weight:700;color:var(--text);}
+.co-sector{font-size:12px;color:var(--text-muted);}
+.co-stats{display:flex;gap:12px;margin-top:5px;}
+.co-stat{font-size:12px;color:var(--text-muted);}
+.co-stat strong{color:var(--text);font-weight:600;}
+.co-follow-btn{align-self:center;padding:5px 14px;background:transparent;color:var(--blue);border:1.5px solid var(--blue);border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;flex-shrink:0;}
+.co-follow-btn:hover{background:var(--blue-soft);}
+.similar-job{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-light);cursor:pointer;transition:all .12s;}
+.similar-job:last-child{border-bottom:none;}
+.similar-job:hover .sj-title{text-decoration:underline;}
+.sj-logo{width:34px;height:34px;border-radius:5px;flex-shrink:0;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:white;}
+.sj-title{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:1px;}
+.sj-co{font-size:12px;color:var(--text);}
+.sj-loc{font-size:11px;color:var(--text-muted);}
+.sj-time{font-size:11px;color:var(--text-sub);flex-shrink:0;}
+
+/* ─── AI FEATURES ─── */
+/* Career GPS */
+.gps-path{display:flex;flex-direction:column;gap:0;}
+.gps-node{display:flex;gap:12px;align-items:flex-start;}
+.gps-line-wrap{display:flex;flex-direction:column;align-items:center;gap:0;}
+.gps-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.gps-connector{width:2px;flex:1;min-height:20px;background:var(--border);}
+.gps-node-body{flex:1;padding-bottom:14px;}
+.gps-node-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px;}
+.gps-node-title{font-size:13px;font-weight:600;color:var(--text);}
+.gps-node-sub{font-size:12px;color:var(--text-muted);}
+.gps-badge{display:inline-flex;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;margin-top:4px;}
+
+/* Skill gap chart */
+.skillgap-row{margin-bottom:9px;}
+.skillgap-meta{display:flex;justify-content:space-between;margin-bottom:3px;}
+.skillgap-name{font-size:13px;font-weight:500;color:var(--text);}
+.skillgap-pct{font-size:12px;font-weight:700;}
+.skillgap-bar{height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden;}
+.skillgap-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+
+/* Culture fit radar */
+.culture-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.culture-item{padding:9px 11px;border-radius:var(--radius);border:1px solid var(--border-light);background:var(--bg);}
+.culture-label{font-size:11px;color:var(--text-sub);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:4px;}
+.culture-val{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:5px;}
+.culture-score{width:40px;height:5px;border-radius:3px;background:#e5e7eb;overflow:hidden;margin-top:4px;}
+.culture-fill{height:100%;border-radius:3px;}
+
+/* Salary intel */
+.salary-intel-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border-light);margin-bottom:8px;}
+.si-label{flex:1;font-size:13px;color:var(--text-muted);}
+.si-bar-wrap{flex:2;display:flex;align-items:center;gap:8px;}
+.si-bar{flex:1;height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden;position:relative;}
+.si-fill{height:100%;border-radius:3px;}
+.si-marker{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.3);}
+.si-val{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;}
+
+/* Interview prep */
+.interview-card{border:1px solid var(--border-light);border-radius:var(--radius);overflow:hidden;margin-bottom:8px;}
+.interview-card-head{padding:10px 12px;background:var(--bg);display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text);}
+.interview-card-head svg{width:15px;height:15px;color:var(--blue);flex-shrink:0;}
+.interview-card-body{padding:10px 12px;font-size:13px;color:var(--text-muted);line-height:1.55;display:none;}
+.interview-card.open .interview-card-body{display:block;}
+.interview-card-head .ic-chev{margin-left:auto;width:14px;height:14px;color:var(--text-sub);transition:transform .2s;}
+.interview-card.open .ic-chev{transform:rotate(180deg);}
+
+/* Onboarding predictor */
+.onboard-timeline{display:flex;gap:0;margin-bottom:14px;}
+.onboard-phase{flex:1;text-align:center;padding:8px 4px;border-right:1px solid var(--border);}
+.onboard-phase:last-child{border-right:none;}
+.onboard-day{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-sub);margin-bottom:4px;}
+.onboard-icon{font-size:20px;margin-bottom:3px;}
+.onboard-title{font-size:11px;font-weight:600;color:var(--text);}
+.onboard-sub{font-size:10px;color:var(--text-muted);}
+
+/* Decoder modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;display:none;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:white;border-radius:12px;width:560px;max-width:95vw;box-shadow:var(--sh-lg);overflow:hidden;animation:mIn .2s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-head h2{font-size:15px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px;}
+.modal-close{width:28px;height:28px;border-radius:50%;background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.modal-close:hover{background:var(--bg);color:var(--text);}
+.modal-body{padding:14px 18px;display:flex;flex-direction:column;gap:9px;max-height:70vh;overflow-y:auto;}
+.dm-row{display:flex;gap:11px;padding:9px 12px;border-radius:8px;font-size:13px;align-items:flex-start;border-left:3px solid;}
+.dm-row.green{border-color:var(--green);background:var(--green-soft);}
+.dm-row.amber{border-color:var(--amber);background:var(--amber-soft);}
+.dm-row.red{border-color:var(--red);background:var(--red-soft);}
+.dm-row.blue{border-color:var(--blue);background:var(--blue-soft);}
+.dm-row.purple{border-color:var(--purple);background:var(--purple-soft);}
+.dm-emoji{font-size:17px;flex-shrink:0;margin-top:1px;}
+.dm-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px;}
+.dm-row.green .dm-label{color:var(--green);}
+.dm-row.amber .dm-label{color:var(--amber);}
+.dm-row.red .dm-label{color:var(--red);}
+.dm-row.blue .dm-label{color:var(--blue);}
+.dm-row.purple .dm-label{color:var(--purple);}
+.dm-text{color:var(--text);line-height:1.5;}
+.modal-footer{padding:10px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+
+/* Coach modal */
+.coach-step{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-light);}
+.coach-step:last-child{border-bottom:none;}
+.coach-num{width:24px;height:24px;border-radius:50%;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.coach-body{flex:1;}
+.coach-q{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.coach-tip{font-size:12px;color:var(--text-muted);line-height:1.5;}
+
+/* Dropdown */
+.dropdown{position:absolute;top:calc(100% + 4px);right:0;background:var(--white);border-radius:var(--radius);box-shadow:var(--sh-lg);border:1px solid var(--border);overflow:hidden;display:none;z-index:300;animation:dropIn .15s ease;}
+.dropdown.open{display:block;}
+@keyframes dropIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.ud-item{display:flex;align-items:center;gap:9px;padding:9px 14px;color:var(--text-muted);font-size:13px;text-decoration:none;cursor:pointer;transition:background .1s;border-bottom:1px solid var(--border-light);}
+.ud-item:last-child{border-bottom:none;}
+.ud-item:hover{background:var(--bg);color:var(--text);}
+.ud-item.danger:hover{color:var(--red);}
+.ud-item svg{width:15px;height:15px;flex-shrink:0;}
+.ud-pr{display:flex;gap:10px;padding:13px 14px;border-bottom:1px solid var(--border);}
+.ud-n{font-size:14px;font-weight:600;color:var(--text);}
+.ud-s{font-size:12px;color:var(--text-muted);}
+
+/* Loading shimmer */
+.shimmer{background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton-card{padding:13px 14px;border-bottom:1px solid var(--border-light);}
+.sk-logo{width:40px;height:40px;border-radius:6px;}
+.sk-line{border-radius:4px;height:12px;margin-bottom:6px;}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.job-card{animation:fadeIn .15s ease both;}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a class="nav-logo" href="#">
+      <div class="logo-box">T</div>
+      <span class="logo-name">Talent<span>eo</span></span>
+    </a>
+    <div class="nav-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+      <input type="text" placeholder="Rechercher…">
+    </div>
+    <div class="nav-tabs">
+      <a class="nav-tab" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        Accueil
+      </a>
+      <a class="nav-tab" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        Réseau
+      </a>
+      <a class="nav-tab active" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-2.18c.07-.44.18-.86.18-1a3 3 0 0 0-6 0c0 .14.11.56.18 1H10c-1.1 0-2 .9-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-7-1a1 1 0 1 1 2 0c0 .14-.11.56-.18 1h-1.64C13.11 5.56 13 5.14 13 5zm7 15H10V8h2.34c-.23.58-.34 1-.34 1h4c0-.02-.11-.42-.34-1H20v12z"/></svg>
+        Offres
+      </a>
+      <a class="nav-tab" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        Messages
+        <span class="nav-badge">4</span>
+      </a>
+      <div class="nav-divv"></div>
+      <div style="position:relative;display:flex;align-items:stretch;">
+        <button class="nav-tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Notifs<span class="nav-badge">1</span></button>
+      </div>
+      <div class="nav-divv"></div>
+      <div style="position:relative;display:flex;align-items:stretch;">
+        <button class="nav-user-btn" id="user-btn" onclick="toggleUser(event)">
+          <div class="nav-av">JD</div><span>Moi</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="position:absolute;bottom:7px;right:9px"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="dropdown" id="user-panel" style="min-width:200px;right:0;top:52px;">
+          <div class="ud-pr"><div class="nav-av" style="width:34px;height:34px;font-size:13px;">JD</div><div><div class="ud-n">Jean Dupont</div><div class="ud-s">Plan Growth</div></div></div>
+          <a class="ud-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>Plans</a>
+          <a class="ud-item danger" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Déconnecter</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- APP BODY -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div style="border-bottom:1px solid var(--border);">
+      <div class="pcm-banner"></div>
+      <div class="pcm-body">
+        <div class="pcm-avatar">JD</div>
+        <div class="pcm-name">Jean Dupont</div>
+        <div class="pcm-sub">Recruteur · Paris</div>
+        <div class="pcm-plan">⭐ Plan Growth</div>
+      </div>
+    </div>
+    <div class="sb-section-title">Navigation</div>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+      Tableau de bord
+    </a>
+    <a class="sb-item active" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>
+      Offres d'emploi
+    </a>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
+      Mes candidatures
+      <span class="sb-badge sb-b-blue">3</span>
+    </a>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>
+      Sauvegardées
+      <span class="sb-badge sb-b-gray">7</span>
+    </a>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Bounties
+      <span class="sb-badge sb-b-amber">3</span>
+    </a>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      Talent Broker
+    </a>
+    <div class="sb-divider"></div>
+    <div class="sb-section-title">Alertes</div>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+      Mes alertes
+      <span class="sb-badge sb-b-red">2</span>
+    </a>
+    <a class="sb-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      Statistiques
+    </a>
+    <div class="sb-divider"></div>
+    <div class="sb-upgrade">
+      <div class="sbu-title">⭐ Passer à Scale</div>
+      <div class="sbu-desc">Candidatures illimitées, AI Job Decoder, CVthèque.</div>
+      <button class="sbu-btn">Voir les plans</button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+
+    <!-- FILTERS PANEL -->
+    <div class="filters-panel" id="filters-panel">
+      <div class="fp-head">
+        <span class="fp-title">Filtres</span>
+        <button class="fp-reset" onclick="resetFilters()">Réinitialiser</button>
+      </div>
+
+      <!-- AI Match -->
+      <div class="fp-section">
+        <div class="fp-section-title">Score de match IA</div>
+        <div class="fp-score-row" id="fp-score-row">
+          <button class="fp-score-chip" onclick="toggleScoreFilter(this,'90+')">🎯 90%+</button>
+          <button class="fp-score-chip" onclick="toggleScoreFilter(this,'75+')">✅ 75%+</button>
+          <button class="fp-score-chip" onclick="toggleScoreFilter(this,'50+')">⚡ 50%+</button>
+          <button class="fp-score-chip active" onclick="toggleScoreFilter(this,'all')">Tous</button>
+        </div>
+      </div>
+
+      <!-- Type contrat -->
+      <div class="fp-section">
+        <div class="fp-section-title">Type de contrat</div>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>CDI <span>(847)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>CDD <span>(124)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Freelance / Mission <span>(312)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Stage <span>(89)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Alternance <span>(56)</span></label></label>
+      </div>
+
+      <!-- Télétravail -->
+      <div class="fp-section">
+        <div class="fp-section-title">Modalité de travail</div>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>Hybride <span>(521)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Full Remote <span>(298)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Présentiel <span>(424)</span></label></label>
+      </div>
+
+      <!-- Expérience -->
+      <div class="fp-section">
+        <div class="fp-section-title">Niveau d'expérience</div>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Junior (0–2 ans) <span>(156)</span></label></label>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>Confirmé (2–5 ans) <span>(389)</span></label></label>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>Senior (5+ ans) <span>(487)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Lead / Manager <span>(211)</span></label></label>
+      </div>
+
+      <!-- Salaire -->
+      <div class="fp-section">
+        <div class="fp-section-title">Salaire annuel brut</div>
+        <div class="fp-range">
+          <div class="fp-range-labels">
+            <span>30k€</span>
+            <span id="salary-val" style="color:var(--blue);font-weight:700">80k€</span>
+            <span>200k€+</span>
+          </div>
+          <input type="range" class="fp-slider" min="30" max="200" value="80" id="salary-slider" oninput="updateSalaryLabel(this.value)" onchange="applyFilters()">
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Afficher les offres ≥ <strong id="salary-label">80 000€</strong>/an</div>
+      </div>
+
+      <!-- Taille entreprise -->
+      <div class="fp-section">
+        <div class="fp-section-title">Taille de l'entreprise</div>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Startup (1–50) <span>(234)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Scale-up (50–500) <span>(312)</span></label></label>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>Mid-size (500–5k) <span>(456)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Grand groupe (5k+) <span>(241)</span></label></label>
+      </div>
+
+      <!-- Secteur -->
+      <div class="fp-section">
+        <div class="fp-section-title">Secteur</div>
+        <div class="fp-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <input type="text" placeholder="Rechercher un secteur…">
+        </div>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>Tech / SaaS <span>(387)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Fintech <span>(124)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>IA / Data <span>(198)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>E-commerce <span>(145)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Healthtech <span>(89)</span></label></label>
+        <button class="fp-toggle-btn" style="margin-top:4px;">+ Voir plus</button>
+      </div>
+
+      <!-- Localisation -->
+      <div class="fp-section">
+        <div class="fp-section-title">Localisation</div>
+        <div class="fp-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <input type="text" placeholder="Ville, région…" value="Paris">
+        </div>
+        <label class="fp-check"><input type="checkbox" checked onchange="applyFilters()"><label>Paris <span>(623)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Lyon <span>(89)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Bordeaux <span>(54)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Toute la France <span>(1243)</span></label></label>
+      </div>
+
+      <!-- Publication -->
+      <div class="fp-section">
+        <div class="fp-section-title">Date de publication</div>
+        <label class="fp-check"><input type="radio" name="pub" checked onchange="applyFilters()"><label>Toutes les offres</label></label>
+        <label class="fp-check"><input type="radio" name="pub" onchange="applyFilters()"><label>Dernières 24h <span>(47)</span></label></label>
+        <label class="fp-check"><input type="radio" name="pub" onchange="applyFilters()"><label>Cette semaine <span>(234)</span></label></label>
+        <label class="fp-check"><input type="radio" name="pub" onchange="applyFilters()"><label>Ce mois <span>(678)</span></label></label>
+      </div>
+
+      <!-- Bounties -->
+      <div class="fp-section">
+        <div class="fp-section-title">🎯 Bounties & Spécial</div>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Avec bounty scout <span>(34)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Candidature facile ⚡ <span>(312)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Salaire affiché <span>(756)</span></label></label>
+        <label class="fp-check"><input type="checkbox" onchange="applyFilters()"><label>Matching IA activé 🤖 <span>(1101)</span></label></label>
+      </div>
+    </div>
+
+    <!-- JOB LIST PANEL -->
+    <div class="jobs-list-panel">
+      <!-- Active filters bar -->
+      <div class="active-filters-bar" id="active-filters-bar">
+        <span class="af-chip">CDI <button onclick="removeFilter(this)">×</button></span>
+        <span class="af-chip">Hybride <button onclick="removeFilter(this)">×</button></span>
+        <span class="af-chip">Paris <button onclick="removeFilter(this)">×</button></span>
+        <span class="af-chip">Senior <button onclick="removeFilter(this)">×</button></span>
+      </div>
+
+      <div class="jlp-head">
+        <div class="jlp-topbar">
+          <span class="jlp-title">Offres d'emploi</span>
+          <button class="filter-toggle-btn on" id="filter-toggle" onclick="toggleFilters()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+            Filtres
+            <span class="filter-count-pill">4</span>
+          </button>
+        </div>
+
+        <div class="jlp-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <input type="text" placeholder="Titre, compétence, entreprise…" id="search-input" oninput="onSearch(this.value)">
+        </div>
+
+        <div class="quick-chips" id="quick-chips">
+          <button class="qchip active" onclick="toggleQChip(this,'all')">Toutes</button>
+          <button class="qchip" onclick="toggleQChip(this,'recent')">⏰ Récentes</button>
+          <button class="qchip" onclick="toggleQChip(this,'match')">🎯 Top match</button>
+          <button class="qchip" onclick="toggleQChip(this,'easy')">⚡ Facile</button>
+          <button class="qchip" onclick="toggleQChip(this,'remote')">🏠 Remote</button>
+          <button class="qchip" onclick="toggleQChip(this,'bounty')">💰 Bounty</button>
+          <button class="qchip" onclick="toggleQChip(this,'senior')">🏆 Senior</button>
+        </div>
+
+        <div class="jlp-meta">
+          <span class="jlp-count"><strong id="count-display">1 243</strong> offres</span>
+          <div class="jlp-sort">
+            Trier :
+            <select id="sort-select" onchange="onSort(this.value)">
+              <option value="relevance">Pertinence</option>
+              <option value="recent">Plus récentes</option>
+              <option value="match">Meilleur match IA</option>
+              <option value="salary">Salaire ↑</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jobs list -->
+      <div class="jobs-scroll" id="jobs-scroll"></div>
+
+      <!-- PAGINATION -->
+      <div class="pagination-bar" id="pagination-bar"></div>
+    </div>
+
+    <!-- JOB DETAIL -->
+    <div class="job-detail-panel" id="job-detail-panel"></div>
+
+  </div>
+</div>
+
+<!-- DECODER MODAL -->
+<div class="overlay" id="decoder-overlay" onclick="closeModal('decoder-overlay',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h2>🤖 AI Job Decoder</h2>
+      <button class="modal-close" onclick="closeModal('decoder-overlay')">✕</button>
+    </div>
+    <div class="modal-body" id="decoder-body"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" style="font-size:13px;padding:5px 14px;" onclick="closeModal('decoder-overlay')">Fermer</button>
+      <button class="btn-primary" style="font-size:13px;padding:5px 14px;">Postuler quand même</button>
+    </div>
+  </div>
+</div>
+
+<!-- COACH MODAL -->
+<div class="overlay" id="coach-overlay" onclick="closeModal('coach-overlay',event)">
+  <div class="modal" onclick="event.stopPropagation()" style="width:520px;">
+    <div class="modal-head">
+      <h2>🎓 AI Interview Coach</h2>
+      <button class="modal-close" onclick="closeModal('coach-overlay')">✕</button>
+    </div>
+    <div class="modal-body" id="coach-body"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" style="font-size:13px;padding:5px 14px;" onclick="closeModal('coach-overlay')">Fermer</button>
+      <button class="btn-primary" style="font-size:13px;padding:5px 14px;">🎙️ Lancer la simulation</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const ALL_JOBS = [
+  { id:1, title:"Lead Frontend Developer", company:"Stripe", location:"Paris · Hybride", type:"CDI", remote:"Hybride", level:"Senior", salary:"75 000 – 90 000 €", salaryNum:82500, salaryMarket:"+8% vs marché", posted:"Il y a 2h", postedDays:0, easy:true, promoted:false, bounty:false, match:87, logo:"#0073b1", lt:"S", tags:["CDI","Hybride","Senior"], tagS:["jct-blue","jct-green","jct-gray"], sector:"Fintech · 5 000–10 000 salariés", followers:"143 000 abonnés", applicants:"124 candidatures", skills:["React","TypeScript","Next.js","GraphQL","Testing","Node.js","Docker"], skillsHas:["React","TypeScript","Next.js","GraphQL"], skillsMissing:["Testing"], description:`<p>Stripe construit l'infrastructure économique d'Internet, traitant des milliards de transactions pour des millions d'entreprises.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Concevoir des composants React performants et accessibles</li><li>Travailler avec des designers UX sur des interfaces complexes</li><li>Mentorer des développeurs juniors</li><li>Optimiser les Core Web Vitals et la taille des bundles</li></ul><p><strong>Stack :</strong> React 18, TypeScript, Next.js, GraphQL, Jest, Storybook</p>`, similar:[{title:"Senior React Developer",company:"Payfit",location:"Paris · Remote",time:"3h",logo:"#e63946",t:"P"},{title:"Frontend Engineer",company:"Doctolib",location:"Paris · Hybride",time:"1j",logo:"#2a9d8f",t:"D"},{title:"Staff Frontend",company:"ManoMano",location:"Paris · CDI",time:"2j",logo:"#e76f51",t:"M"}] },
+  { id:2, title:"Product Manager — IA", company:"Mistral AI", location:"Paris · Présentiel", type:"CDI", remote:"Présentiel", level:"Senior", salary:"90 000 – 120 000 €", salaryNum:105000, salaryMarket:"+15% vs marché", posted:"Il y a 5h", postedDays:0, easy:false, promoted:true, bounty:false, match:72, logo:"#6d28d9", lt:"M", tags:["CDI","IA/ML","Senior"], tagS:["jct-blue","jct-amber","jct-gray"], sector:"IA · 200–500 salariés", followers:"89 000 abonnés", applicants:"312 candidatures", skills:["Product Strategy","Data Analysis","AI/ML","User Research","Roadmapping","SQL","Python"], skillsHas:["Product Strategy","Data Analysis","Roadmapping"], skillsMissing:["AI/ML","Python"], description:`<p>Mistral AI développe des modèles de langage open-source de pointe, offrant une alternative européenne aux grands modèles américains.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Définir et prioriser la roadmap produit pour notre API</li><li>Travailler en étroite collaboration avec les équipes de recherche</li><li>Analyser les métriques d'utilisation et les retours clients</li></ul>`, similar:[{title:"PM Senior",company:"Alan",location:"Paris · Hybride",time:"1j",logo:"#0ea5e9",t:"A"},{title:"Product Lead",company:"Qonto",location:"Paris · CDI",time:"2j",logo:"#22c55e",t:"Q"},{title:"Group PM",company:"Contentsquare",location:"Paris · Remote",time:"3j",logo:"#f59e0b",t:"C"}] },
+  { id:3, title:"DevOps / SRE Engineer", company:"OVHcloud", location:"Roubaix · Remote", type:"CDI", remote:"Remote", level:"Confirmé", salary:"55 000 – 70 000 €", salaryNum:62500, salaryMarket:"Médiane marché", posted:"Il y a 1j", postedDays:1, easy:true, promoted:false, bounty:true, match:91, logo:"#0f172a", lt:"O", tags:["CDI","Remote","DevOps","💰 Bounty"], tagS:["jct-blue","jct-green","jct-amber","jct-purple"], sector:"Cloud · 10 000+ salariés", followers:"201 000 abonnés", applicants:"78 candidatures", skills:["Kubernetes","Docker","Terraform","Ansible","CI/CD","Python","Monitoring"], skillsHas:["Kubernetes","Docker","Terraform","CI/CD","Python"], skillsMissing:["Ansible"], description:`<p>OVHcloud est le leader européen du cloud, opérant plus de 400 000 serveurs dans 33 datacenters dans le monde.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Gérer et faire évoluer l'infrastructure Kubernetes (500+ clusters)</li><li>Automatiser les déploiements avec Terraform et Ansible</li><li>Mettre en place du monitoring (Prometheus, Grafana)</li><li>Participer aux astreintes et résolution d'incidents</li></ul>`, similar:[{title:"SRE Senior",company:"Datadog",location:"Paris · Remote",time:"4h",logo:"#7c3aed",t:"D"},{title:"Cloud Architect",company:"Scaleway",location:"Paris · Hybride",time:"2j",logo:"#0891b2",t:"S"},{title:"Platform Engineer",company:"Criteo",location:"Paris · CDI",time:"3j",logo:"#dc2626",t:"C"}] },
+  { id:4, title:"Data Scientist — NLP", company:"Leboncoin", location:"Paris · Hybride", type:"CDI", remote:"Hybride", level:"Senior", salary:"65 000 – 80 000 €", salaryNum:72500, salaryMarket:"+4% vs marché", posted:"Il y a 2j", postedDays:2, easy:false, promoted:false, bounty:false, match:65, logo:"#f97316", lt:"L", tags:["CDI","Data/IA","Senior"], tagS:["jct-blue","jct-amber","jct-gray"], sector:"E-commerce · 1 000–5 000 salariés", followers:"67 000 abonnés", applicants:"203 candidatures", skills:["Python","PyTorch","NLP","Transformers","SQL","MLflow","Spark"], skillsHas:["Python","SQL"], skillsMissing:["PyTorch","NLP","Transformers"], description:`<p>Leboncoin est la première plateforme de petites annonces en France avec 40M+ visiteurs/mois.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Développer et déployer des modèles NLP en production</li><li>Fine-tuner des LLMs (BERT, LLaMA) sur nos données</li><li>Mettre en place des pipelines ML reproductibles avec MLflow</li></ul>`, similar:[{title:"ML Engineer",company:"BlaBlaCar",location:"Paris · Remote",time:"1j",logo:"#2563eb",t:"B"},{title:"Data Scientist",company:"Meetic",location:"Paris · Hybride",time:"3j",logo:"#db2777",t:"M"},{title:"NLP Research",company:"Inria",location:"Paris · CDI",time:"5j",logo:"#16a34a",t:"I"}] },
+  { id:5, title:"CTO — Startup Series A", company:"Confidentiel", location:"Paris · Présentiel", type:"CDI", remote:"Présentiel", level:"C-Level", salary:"120 000 – 160 000 €", salaryNum:140000, salaryMarket:"Top marché", posted:"Il y a 3j", postedDays:3, easy:false, promoted:false, bounty:true, match:58, logo:"#1e293b", lt:"?", tags:["CDI","C-Level","💰 12k€ Bounty"], tagS:["jct-blue","jct-gray","jct-purple"], sector:"Startup B2B SaaS · 20–50 salariés", followers:"—", applicants:"41 candidatures", skills:["Leadership","Architecture","Scalability","Team Building","Cloud","Fundraising","Go-to-market"], skillsHas:["Leadership","Architecture","Cloud"], skillsMissing:["Fundraising"], description:`<p>Startup B2B SaaS en forte croissance (Series A, 8M€ levés) cherche son premier CTO pour scaler l'équipe technique.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Recruter et manager une équipe de 8–15 ingénieurs</li><li>Définir la vision technique et l'architecture long terme</li><li>Travailler en binôme avec le CEO sur la stratégie produit</li></ul>`, similar:[{title:"VP Engineering",company:"Qonto",location:"Paris · CDI",time:"2j",logo:"#22c55e",t:"Q"},{title:"CTO",company:"Swile",location:"Paris · Présentiel",time:"5j",logo:"#8b5cf6",t:"S"},{title:"Head of Engineering",company:"Alan",location:"Paris · Hybride",time:"1s",logo:"#0ea5e9",t:"A"}] },
+  { id:6, title:"UX Designer Senior", company:"Deezer", location:"Paris · Hybride 3j", type:"CDI", remote:"Hybride", level:"Senior", salary:"55 000 – 68 000 €", salaryNum:61500, salaryMarket:"Médiane marché", posted:"Il y a 4j", postedDays:4, easy:true, promoted:false, bounty:false, match:79, logo:"#ec4899", lt:"D", tags:["CDI","Design","Hybride"], tagS:["jct-blue","jct-gray","jct-green"], sector:"Music Tech · 500–1 000 salariés", followers:"52 000 abonnés", applicants:"167 candidatures", skills:["Figma","User Research","Prototyping","Design System","Accessibility","Motion","Analytics"], skillsHas:["Figma","User Research","Prototyping","Design System"], skillsMissing:["Motion"], description:`<p>Deezer est l'une des principales plateformes de streaming musical au monde avec 16M abonnés dans 180 pays.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Conduire des recherches utilisateurs et tests</li><li>Concevoir des parcours et interfaces dans Figma</li><li>Faire évoluer notre Design System (100+ composants)</li></ul>`, similar:[{title:"Product Designer",company:"Spotify",location:"Paris · Remote",time:"2j",logo:"#16a34a",t:"S"},{title:"UX Lead",company:"Dailymotion",location:"Paris · Hybride",time:"3j",logo:"#2563eb",t:"D"},{title:"Senior Designer",company:"Canal+",location:"Paris · CDI",time:"4j",logo:"#1e293b",t:"C"}] },
+  { id:7, title:"Backend Engineer — Go", company:"Payfit", location:"Paris · Remote", type:"CDI", remote:"Remote", level:"Confirmé", salary:"60 000 – 75 000 €", salaryNum:67500, salaryMarket:"+3% vs marché", posted:"Il y a 5j", postedDays:5, easy:false, promoted:false, bounty:false, match:82, logo:"#e63946", lt:"P", tags:["CDI","Remote","Go/Backend"], tagS:["jct-blue","jct-green","jct-amber"], sector:"Fintech · 500–1 000 salariés", followers:"38 000 abonnés", applicants:"94 candidatures", skills:["Go","PostgreSQL","gRPC","Kafka","Docker","Kubernetes","API Design"], skillsHas:["Go","PostgreSQL","Docker","Kubernetes"], skillsMissing:["gRPC","Kafka"], description:`<p>Payfit simplifie la gestion de la paie pour des milliers de PME en Europe.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Développer et maintenir des microservices en Go</li><li>Construire des APIs performantes pour nos clients</li><li>Participer à l'architecture de notre plateforme de paiement</li></ul>`, similar:[] },
+  { id:8, title:"Security Engineer", company:"BlaBlaCar", location:"Paris · Hybride", type:"CDI", remote:"Hybride", level:"Senior", salary:"70 000 – 85 000 €", salaryNum:77500, salaryMarket:"+6% vs marché", posted:"Il y a 6j", postedDays:6, easy:false, promoted:false, bounty:false, match:68, logo:"#2563eb", lt:"B", tags:["CDI","SecOps","Senior"], tagS:["jct-blue","jct-amber","jct-gray"], sector:"Transport · 1 000–5 000 salariés", followers:"71 000 abonnés", applicants:"45 candidatures", skills:["Penetration Testing","SIEM","IAM","Cloud Security","Python","SOC","Zero Trust"], skillsHas:["Python","Cloud Security"], skillsMissing:["Penetration Testing","SIEM"], description:`<p>BlaBlaCar connecte des millions de voyageurs à travers l'Europe. Rejoignez notre équipe Sécurité pour protéger cette infrastructure critique.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Conduire des audits de sécurité et tests de pénétration</li><li>Mettre en place et gérer notre SIEM</li><li>Définir notre stratégie Zero Trust</li></ul>`, similar:[] },
+  { id:9, title:"iOS Developer", company:"Doctolib", location:"Paris · Hybride", type:"CDI", remote:"Hybride", level:"Senior", salary:"65 000 – 80 000 €", salaryNum:72500, salaryMarket:"+5% vs marché", posted:"Il y a 7j", postedDays:7, easy:true, promoted:false, bounty:false, match:76, logo:"#2a9d8f", lt:"D", tags:["CDI","iOS","Senior"], tagS:["jct-blue","jct-gray","jct-green"], sector:"Healthtech · 2 000–5 000 salariés", followers:"95 000 abonnés", applicants:"112 candidatures", skills:["Swift","SwiftUI","CoreData","Combine","XCTest","ARKit","HealthKit"], skillsHas:["Swift","SwiftUI","CoreData","Combine"], skillsMissing:["ARKit"], description:`<p>Doctolib améliore l'accès aux soins pour des millions de patients en Europe. Rejoignez notre équipe iOS pour construire l'app de santé de demain.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Développer de nouvelles fonctionnalités en SwiftUI</li><li>Améliorer les performances et la qualité du code</li><li>Collaborer avec les équipes design et produit</li></ul>`, similar:[] },
+  { id:10, title:"Staff ML Engineer", company:"Criteo", location:"Paris · Hybride", type:"CDI", remote:"Hybride", level:"Lead", salary:"95 000 – 120 000 €", salaryNum:107500, salaryMarket:"+12% vs marché", posted:"Il y a 8j", postedDays:8, easy:false, promoted:false, bounty:true, match:55, logo:"#dc2626", lt:"C", tags:["CDI","ML/IA","Lead","💰 8k€ Bounty"], tagS:["jct-blue","jct-amber","jct-gray","jct-purple"], sector:"AdTech · 2 000–5 000 salariés", followers:"54 000 abonnés", applicants:"67 candidatures", skills:["Python","PyTorch","Distributed Training","MLOps","Spark","Scala","A/B Testing"], skillsHas:["Python","PyTorch","MLOps"], skillsMissing:["Distributed Training","Scala"], description:`<p>Criteo est le leader mondial de la publicité à la performance, traitant plus de 600TB de données par jour.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Concevoir et implémenter des modèles ML à très grande échelle</li><li>Piloter l'architecture MLOps de l'entreprise</li><li>Mentorer une équipe de 5 ML engineers</li></ul>`, similar:[] },
+  { id:11, title:"Head of Growth", company:"Qonto", location:"Paris · Hybride", type:"CDI", remote:"Hybride", level:"Lead", salary:"85 000 – 105 000 €", salaryNum:95000, salaryMarket:"+9% vs marché", posted:"Il y a 10j", postedDays:10, easy:false, promoted:false, bounty:false, match:61, logo:"#22c55e", lt:"Q", tags:["CDI","Growth","Lead"], tagS:["jct-blue","jct-green","jct-gray"], sector:"Fintech · 1 000–2 000 salariés", followers:"82 000 abonnés", applicants:"187 candidatures", skills:["Growth Hacking","SEO","Paid Ads","Analytics","SQL","CRM","A/B Testing"], skillsHas:["SEO","Analytics","SQL"], skillsMissing:["Paid Ads","CRM"], description:`<p>Qonto est la néobanque B2B leader en Europe avec 400 000+ clients. Rejoignez notre équipe Growth pour accélérer notre acquisition.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Définir et exécuter la stratégie d'acquisition</li><li>Manager une équipe de 8 growth marketers</li><li>Piloter le budget acquisition de 10M€/an</li></ul>`, similar:[] },
+  { id:12, title:"Platform Engineer", company:"Alan", location:"Paris · Remote", type:"CDI", remote:"Remote", level:"Confirmé", salary:"60 000 – 75 000 €", salaryNum:67500, salaryMarket:"Médiane marché", posted:"Il y a 12j", postedDays:12, easy:true, promoted:false, bounty:false, match:84, logo:"#0ea5e9", lt:"A", tags:["CDI","Remote","Platform"], tagS:["jct-blue","jct-green","jct-amber"], sector:"Healthtech · 500–1 000 salariés", followers:"49 000 abonnés", applicants:"58 candidatures", skills:["Terraform","AWS","Python","Kubernetes","Datadog","PostgreSQL","GitHub Actions"], skillsHas:["Terraform","AWS","Python","Kubernetes","PostgreSQL"], skillsMissing:["Datadog"], description:`<p>Alan est l'assurance santé nouvelle génération, 100% digitale, avec 500 000+ membres.</p><p><strong>Ce que vous ferez :</strong></p><ul><li>Construire et maintenir notre infrastructure cloud AWS</li><li>Améliorer nos pipelines CI/CD</li><li>Garantir la fiabilité et la sécurité de nos systèmes</li></ul>`, similar:[] },
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let state = {
+  jobs: [...ALL_JOBS],
+  activeId: 1,
+  page: 1,
+  pageSize: 6,
+  sortBy: 'relevance',
+  searchQ: '',
+  quickFilter: 'all',
+  filtersOpen: true,
+  scoreFilter: 'all',
+  saved: new Set(),
+};
+
+// ═══════════════════════════════════════
+// FILTERING & SORTING
+// ═══════════════════════════════════════
+function getFilteredJobs() {
+  let jobs = [...ALL_JOBS];
+
+  // Search
+  if (state.searchQ) {
+    const q = state.searchQ.toLowerCase();
+    jobs = jobs.filter(j =>
+      j.title.toLowerCase().includes(q) ||
+      j.company.toLowerCase().includes(q) ||
+      j.location.toLowerCase().includes(q) ||
+      j.tags.some(t => t.toLowerCase().includes(q))
+    );
+  }
+
+  // Quick filter
+  if (state.quickFilter === 'recent') jobs = jobs.filter(j => j.postedDays === 0);
+  else if (state.quickFilter === 'match') jobs = jobs.filter(j => j.match >= 80);
+  else if (state.quickFilter === 'easy') jobs = jobs.filter(j => j.easy);
+  else if (state.quickFilter === 'remote') jobs = jobs.filter(j => j.remote === 'Remote');
+  else if (state.quickFilter === 'bounty') jobs = jobs.filter(j => j.bounty);
+  else if (state.quickFilter === 'senior') jobs = jobs.filter(j => j.level === 'Senior' || j.level === 'Lead' || j.level === 'C-Level');
+
+  // Score filter
+  if (state.scoreFilter === '90+') jobs = jobs.filter(j => j.match >= 90);
+  else if (state.scoreFilter === '75+') jobs = jobs.filter(j => j.match >= 75);
+  else if (state.scoreFilter === '50+') jobs = jobs.filter(j => j.match >= 50);
+
+  // Sort
+  if (state.sortBy === 'recent') jobs.sort((a,b) => a.postedDays - b.postedDays);
+  else if (state.sortBy === 'match') jobs.sort((a,b) => b.match - a.match);
+  else if (state.sortBy === 'salary') jobs.sort((a,b) => b.salaryNum - a.salaryNum);
+  else jobs.sort((a,b) => b.match - a.match); // relevance = match
+
+  return jobs;
+}
+
+// ═══════════════════════════════════════
+// PAGINATION
+// ═══════════════════════════════════════
+function renderPagination(total) {
+  const totalPages = Math.ceil(total / state.pageSize);
+  const cur = state.page;
+  const bar = document.getElementById('pagination-bar');
+
+  if (totalPages <= 1) { bar.innerHTML = ''; return; }
+
+  let html = '';
+
+  // Prev arrow
+  html += `<button class="pg-btn arrow" ${cur===1?'disabled':''} onclick="goPage(${cur-1})">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+  </button>`;
+
+  // Page buttons — smart ellipsis
+  const pages = getPageNumbers(cur, totalPages);
+  let prev = null;
+  for (const p of pages) {
+    if (prev !== null && p - prev > 1) {
+      html += `<span class="pg-ellipsis">…</span>`;
+    }
+    html += `<button class="pg-btn ${p===cur?'active':''}" onclick="goPage(${p})">${p}</button>`;
+    prev = p;
+  }
+
+  // Next arrow
+  html += `<button class="pg-btn arrow" ${cur===totalPages?'disabled':''} onclick="goPage(${cur+1})">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+  </button>`;
+
+  // Info
+  const from = (cur-1)*state.pageSize + 1;
+  const to   = Math.min(cur*state.pageSize, total);
+  html += `<span class="pg-info">${from}–${to} / ${total}</span>`;
+
+  bar.innerHTML = html;
+}
+
+function getPageNumbers(cur, total) {
+  // Always show first, last, cur-1, cur, cur+1
+  const set = new Set([1, total, cur, cur-1, cur+1].filter(p => p>=1 && p<=total));
+  return [...set].sort((a,b)=>a-b);
+}
+
+function goPage(p) {
+  const jobs = getFilteredJobs();
+  const totalPages = Math.ceil(jobs.length / state.pageSize);
+  if (p < 1 || p > totalPages) return;
+  state.page = p;
+  renderJobList();
+  document.getElementById('jobs-scroll').scrollTop = 0;
+}
+
+// ═══════════════════════════════════════
+// RENDER JOB LIST
+// ═══════════════════════════════════════
+function renderJobList() {
+  const filtered = getFilteredJobs();
+  const total = filtered.length;
+  const start = (state.page - 1) * state.pageSize;
+  const paged  = filtered.slice(start, start + state.pageSize);
+
+  document.getElementById('count-display').textContent = total.toLocaleString('fr-FR');
+
+  const container = document.getElementById('jobs-scroll');
+
+  if (paged.length === 0) {
+    container.innerHTML = `<div style="padding:32px 16px;text-align:center;color:var(--text-muted);">
+      <div style="font-size:32px;margin-bottom:8px;">🔍</div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">Aucune offre trouvée</div>
+      <div style="font-size:13px;">Modifiez vos filtres ou votre recherche.</div>
+    </div>`;
+    renderPagination(0);
+    return;
+  }
+
+  container.innerHTML = paged.map((j, i) => {
+    const saved = state.saved.has(j.id);
+    const matchColor = j.match >= 80 ? 'var(--green)' : j.match >= 65 ? 'var(--amber)' : 'var(--red)';
+    return `<div class="job-card ${j.id===state.activeId?'active':''}" onclick="selectJob(${j.id})" style="animation-delay:${i*0.04}s">
+      <div class="jc-top">
+        <div class="jc-logo" style="background:${j.logo}">${j.lt}</div>
+        <div class="jc-info">
+          <div class="jc-title">${j.title}</div>
+          <div class="jc-company">${j.company}</div>
+          <div class="jc-location">${j.location}</div>
+        </div>
+        <div class="jc-actions">
+          <button class="jc-btn ${saved?'saved':''}" onclick="toggleSave(event,${j.id})" title="Sauvegarder">
+            <svg viewBox="0 0 24 24" fill="${saved?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="jc-tags">
+        ${j.tags.map((t,idx)=>`<span class="jc-tag ${j.tagS[idx]||'jct-gray'}">${t}</span>`).join('')}
+        ${j.salary ? `<span class="jc-tag jct-green" style="font-weight:600">${j.salary.split('–')[0].trim()}+</span>` : ''}
+      </div>
+      <div class="jc-bottom">
+        <span class="jc-time">${j.posted}${j.promoted?' · <span style="font-style:italic;color:var(--text-sub)">Sponsorisé</span>':''}</span>
+        <div class="jc-right">
+          ${j.match >= 75 ? `<div class="jc-match">
+            <div class="jc-match-bar"><div class="jc-match-fill" style="width:${j.match}%;background:${matchColor}"></div></div>
+            <span style="color:${matchColor}">${j.match}%</span>
+          </div>` : ''}
+          ${j.easy ? `<span class="jc-easy">⚡</span>` : ''}
+          ${j.bounty ? `<span class="jc-ai-badge">💰 Scout</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  renderPagination(total);
+}
+
+// ═══════════════════════════════════════
+// RENDER JOB DETAIL (with AI tabs)
+// ═══════════════════════════════════════
+function renderJobDetail(id) {
+  const j = ALL_JOBS.find(x=>x.id===id);
+  if (!j) return;
+  const matchColor = j.match>=80?'var(--green)':j.match>=65?'var(--amber)':'var(--red)';
+  const matchLabel = j.match>=80?'🎯 Excellent match !':j.match>=65?'✅ Bon profil':'⚡ Match partiel';
+  const matchLabelColor = j.match>=80?'var(--green)':j.match>=65?'var(--amber)':'var(--red)';
+  const r = 20; const circ = 2*Math.PI*r; const dash = j.match/100*circ;
+
+  document.getElementById('job-detail-panel').innerHTML = `
+    <!-- STICKY HEADER -->
+    <div class="jd-header">
+      <div class="jd-top">
+        <div class="jd-logo" style="background:${j.logo}">${j.lt}</div>
+        <div class="jd-title-area">
+          <div class="jd-title">${j.title}</div>
+          <div class="jd-company">${j.company}</div>
+          <div class="jd-meta-line">
+            <span>${j.location}</span><span class="jd-meta-sep">·</span>
+            <span>${j.applicants}</span><span class="jd-meta-sep">·</span>
+            <span>${j.posted}</span>
+          </div>
+        </div>
+      </div>
+      <div class="jd-actions">
+        <button class="btn-primary">Postuler</button>
+        <button class="btn-secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          Sauvegarder
+        </button>
+        <button class="btn-icon" title="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+        <button class="btn-icon" title="Plus"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+      </div>
+
+      <!-- AI Score -->
+      <div class="ai-score-banner">
+        <div class="ai-score-circle">
+          <svg width="46" height="46" viewBox="0 0 46 46">
+            <circle cx="23" cy="23" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="4"/>
+            <circle cx="23" cy="23" r="${r}" fill="none" stroke="${matchColor}" stroke-width="4"
+              stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round"/>
+          </svg>
+          <div class="ai-score-val" style="color:${matchColor}">${j.match}%</div>
+        </div>
+        <div class="ai-score-text">
+          <div class="ai-score-label" style="color:${matchLabelColor}">${matchLabel}</div>
+          <div class="ai-score-sub">Score IA basé sur compétences, contexte & trajectoire</div>
+        </div>
+        <div class="ai-score-actions">
+          <button class="ai-mini-btn decode" onclick="openDecoder(${j.id})">🤖 Décoder</button>
+          <button class="ai-mini-btn coach" onclick="openCoach(${j.id})">🎓 Coach entretien</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI TABS -->
+    <div style="padding:0 22px;">
+      <div class="ai-tabs-bar">
+        <button class="ai-tab active" onclick="switchAiTab(this,'tab-overview')"><span class="ai-tab-icon">📋</span>Aperçu</button>
+        <button class="ai-tab" onclick="switchAiTab(this,'tab-skills')"><span class="ai-tab-icon">🧠</span>Compétences</button>
+        <button class="ai-tab" onclick="switchAiTab(this,'tab-salary')"><span class="ai-tab-icon">💰</span>Salaire</button>
+        <button class="ai-tab" onclick="switchAiTab(this,'tab-culture')"><span class="ai-tab-icon">🏢</span>Culture</button>
+        <button class="ai-tab" onclick="switchAiTab(this,'tab-gps')"><span class="ai-tab-icon">🗺️</span>Career GPS</button>
+        <button class="ai-tab" onclick="switchAiTab(this,'tab-onboard')"><span class="ai-tab-icon">🚀</span>Onboarding</button>
+      </div>
+    </div>
+
+    <!-- TAB : OVERVIEW -->
+    <div class="ai-tab-content active" id="tab-overview">
+      <!-- Infos clés -->
+      <div class="jd-section" style="padding-top:14px;">
+        <div class="jd-salary-box">
+          <div>
+            <div class="jd-salary-val">${j.salary}</div>
+            <div class="jd-salary-sub">Rémunération annuelle brute</div>
+          </div>
+          <div class="salary-market">${j.salaryMarket}</div>
+        </div>
+        <div class="jd-info-grid">
+          <div class="jd-info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>
+            <div><div class="jd-info-label">Contrat</div><div class="jd-info-val">${j.type}</div></div>
+          </div>
+          <div class="jd-info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <div><div class="jd-info-label">Télétravail</div><div class="jd-info-val">${j.remote}</div></div>
+          </div>
+          <div class="jd-info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div><div class="jd-info-label">Localisation</div><div class="jd-info-val">${j.location}</div></div>
+          </div>
+          <div class="jd-info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <div><div class="jd-info-label">Niveau</div><div class="jd-info-val">${j.level}</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Description -->
+      <div class="jd-section">
+        <div class="jd-section-title">Description du poste</div>
+        <div class="jd-desc">${j.description}</div>
+      </div>
+      <!-- Company -->
+      <div class="jd-section">
+        <div class="jd-section-title">À propos de ${j.company}</div>
+        <div class="company-card">
+          <div class="co-logo" style="background:${j.logo}">${j.lt}</div>
+          <div class="co-info">
+            <div class="co-name">${j.company}</div>
+            <div class="co-sector">${j.sector}</div>
+            <div class="co-stats">${j.followers!=='—'?`<div class="co-stat"><strong>${j.followers}</strong></div>`:''}
+            </div>
+          </div>
+          <button class="co-follow-btn">+ Suivre</button>
+        </div>
+      </div>
+      <!-- Similar -->
+      ${j.similar.length>0?`<div class="jd-section">
+        <div class="jd-section-title">Offres similaires</div>
+        ${j.similar.map(s=>`
+          <div class="similar-job">
+            <div class="sj-logo" style="background:${s.logo}">${s.t}</div>
+            <div style="flex:1"><div class="sj-title">${s.title}</div><div class="sj-co">${s.company}</div><div class="sj-loc">${s.location}</div></div>
+            <div class="sj-time">${s.time}</div>
+          </div>`).join('')}
+      </div>`:''}
+    </div>
+
+    <!-- TAB : SKILLS -->
+    <div class="ai-tab-content" id="tab-skills">
+      <div style="padding:14px 0;">
+        <div style="margin-bottom:14px;padding:12px 14px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);">
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px;">
+            🧠 Analyse IA de votre profil
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);">
+            Vous maîtrisez <strong style="color:var(--green)">${j.skillsHas.length}/${j.skills.length} compétences</strong> requises.
+            ${j.skillsMissing.length>0?`Il vous manque <strong style="color:var(--amber)">${j.skillsMissing.join(', ')}</strong> — estimé <strong>3–6 semaines</strong> pour les acquérir.`:'Votre profil est complet !'}
+          </div>
+        </div>
+
+        <div class="jd-section-title">Compétences requises</div>
+        <div class="skills-grid" style="margin-bottom:16px;">
+          ${j.skills.map(s=>{
+            const has=j.skillsHas.includes(s),miss=j.skillsMissing.includes(s);
+            return `<span class="skill-chip ${has?'has':miss?'missing':''}">${s}</span>`;
+          }).join('')}
+        </div>
+
+        <div class="jd-section-title">Progression par compétence</div>
+        ${j.skills.map(s => {
+          const has=j.skillsHas.includes(s),miss=j.skillsMissing.includes(s);
+          const pct=has?Math.floor(75+Math.random()*25):miss?Math.floor(30+Math.random()*30):Math.floor(50+Math.random()*30);
+          const col=has?'var(--green)':miss?'var(--amber)':'#6b7280';
+          return `<div class="skillgap-row">
+            <div class="skillgap-meta"><span class="skillgap-name">${s}</span><span class="skillgap-pct" style="color:${col}">${pct}%</span></div>
+            <div class="skillgap-bar"><div class="skillgap-fill" style="width:${pct}%;background:${col}"></div></div>
+          </div>`;
+        }).join('')}
+
+        <div style="margin-top:14px;padding:12px 14px;background:var(--blue-soft);border-radius:var(--radius);border:1px solid var(--blue-mid);">
+          <div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:4px;">💡 Recommandations IA</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">
+            ${j.skillsMissing.length>0
+              ? j.skillsMissing.map(s=>`• <strong>${s}</strong> : disponible sur Coursera & Udemy (certif. en 4–8 semaines, +8k€ sur votre TJM estimé)`).join('<br>')
+              : '• Profil complet — postulez directement !'}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB : SALARY -->
+    <div class="ai-tab-content" id="tab-salary">
+      <div style="padding:14px 0;">
+        <div style="margin-bottom:12px;padding:14px;background:#f0fdf4;border:1px solid rgba(5,118,66,0.2);border-radius:var(--radius);">
+          <div style="font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Offre proposée</div>
+          <div style="font-size:22px;font-weight:800;color:var(--green)">${j.salary}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${j.salaryMarket}</div>
+        </div>
+
+        <div class="jd-section-title">Benchmark marché — ${j.level} à Paris</div>
+        ${[
+          {label:'10e percentile',pct:20,val:'52k€',col:'#dc2626'},
+          {label:'Médiane marché',pct:52,val:'70k€',col:'#b45309'},
+          {label:'Cette offre',pct:72,val:j.salary.split('–')[0].trim(),col:'var(--green)',marker:true},
+          {label:'Top 10%',pct:90,val:'110k€',col:'#0a66c2'},
+        ].map(row=>`
+          <div class="salary-intel-row">
+            <div class="si-label">${row.label}</div>
+            <div class="si-bar-wrap">
+              <div class="si-bar">
+                <div class="si-fill" style="width:${row.pct}%;background:${row.col}"></div>
+                ${row.marker?`<div class="si-marker" style="left:calc(${row.pct}% - 6px);background:${row.col}"></div>`:''}
+              </div>
+            </div>
+            <div class="si-val" style="color:${row.col}">${row.val}</div>
+          </div>`).join('')}
+
+        <div style="margin-top:14px;">
+          <div class="jd-section-title">Impact des compétences sur le salaire</div>
+          ${[
+            {skill:'Kubernetes',boost:'+6–9k€',time:'6–8 sem'},
+            {skill:'GraphQL',boost:'+4–7k€',time:'4–6 sem'},
+            {skill:'Architecture',boost:'+10–15k€',time:'Expérience'},
+          ].map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);margin-bottom:6px;">
+            <div style="flex:1;font-size:13px;font-weight:500;color:var(--text)">${r.skill}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--green)">${r.boost}</div>
+            <div style="font-size:11px;color:var(--text-sub)">${r.time}</div>
+          </div>`).join('')}
+        </div>
+
+        <div style="margin-top:10px;padding:12px 14px;background:var(--purple-soft);border-radius:var(--radius);border:1px solid rgba(109,40,217,.15);">
+          <div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:3px;">🤖 Conseil négociation IA</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">Basé sur votre profil et le budget estimé de l'entreprise, vous pouvez viser <strong>${(j.salaryNum*1.08/1000).toFixed(0)}–${(j.salaryNum*1.15/1000).toFixed(0)}k€</strong>. Argument fort : votre maîtrise de ${j.skillsHas.slice(0,2).join(' et ')} est rare sur le marché (+12% de rareté vs. candidats types).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB : CULTURE -->
+    <div class="ai-tab-content" id="tab-culture">
+      <div style="padding:14px 0;">
+        <div style="margin-bottom:12px;padding:12px 14px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);">
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;">🏢 Analyse culture — ${j.company}</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">Données issues de l'analyse sémantique des offres d'emploi, LinkedIn, Glassdoor et articles de presse publics.</div>
+        </div>
+
+        <div class="jd-section-title" style="margin-bottom:8px;">Axes culturels détectés</div>
+        <div class="culture-grid">
+          ${[
+            {label:'Autonomie',val:'Élevée',score:82,col:'var(--green)'},
+            {label:'Rythme',val:'Soutenu',score:74,col:'var(--amber)'},
+            {label:'Innovation',val:'Forte',score:88,col:'var(--blue)'},
+            {label:'Process',val:'Léger',score:35,col:'var(--green)'},
+            {label:'Remote culture',val:'Mature',score:78,col:'var(--green)'},
+            {label:'Management',val:'Bienveillant',score:81,col:'var(--green)'},
+          ].map(c=>`<div class="culture-item">
+            <div class="culture-label">${c.label}</div>
+            <div class="culture-val">${c.val}</div>
+            <div class="culture-score"><div class="culture-fill" style="width:${c.score}%;background:${c.col}"></div></div>
+          </div>`).join('')}
+        </div>
+
+        <div style="margin-top:14px;">
+          <div class="jd-section-title" style="margin-bottom:8px;">Note Glassdoor & signaux</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+            ${[
+              {emoji:'⭐',label:'Note Glassdoor',val:'4.1 / 5'},
+              {emoji:'💬',label:'Recommandent l\'entreprise',val:'84%'},
+              {emoji:'👔',label:'Approuvent le CEO',val:'91%'},
+              {emoji:'📈',label:'Perspectives positives',val:'78%'},
+            ].map(s=>`<div style="padding:9px 12px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);">
+              <div style="font-size:14px;margin-bottom:2px;">${s.emoji}</div>
+              <div style="font-size:10px;color:var(--text-sub);text-transform:uppercase;letter-spacing:.5px;font-weight:600;">${s.label}</div>
+              <div style="font-size:14px;font-weight:700;color:var(--text);margin-top:1px;">${s.val}</div>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div style="padding:12px 14px;background:${j.match>=75?'var(--green-soft)':'var(--amber-soft)'};border-radius:var(--radius);border:1px solid ${j.match>=75?'rgba(5,118,66,0.2)':'rgba(180,83,9,0.2)'};">
+          <div style="font-size:12px;font-weight:700;color:${j.match>=75?'var(--green)':'var(--amber)'};margin-bottom:3px;">🤖 Culture Fit Score — ${j.match>=75?'Excellent':'Correct'}</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">
+            Basé sur votre profil, vous êtes ${j.match>=75?'fortement aligné':'partiellement aligné'} avec la culture ${j.company}. Priorité autonomie + innovation = correspondance parfaite avec vos préférences déclarées.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB : CAREER GPS -->
+    <div class="ai-tab-content" id="tab-gps">
+      <div style="padding:14px 0;">
+        <div style="margin-bottom:12px;padding:12px 14px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);">
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px;">🗺️ Trajectoire de carrière prédictive</div>
+          <div style="font-size:12px;color:var(--text-muted);">Basé sur l'analyse de 500k+ trajectoires de profils similaires au vôtre.</div>
+        </div>
+
+        <div class="gps-path">
+          ${[
+            {label:'Maintenant',color:'var(--blue)',bg:'var(--blue-soft)',title:'Vous — ce poste',sub:`${j.title} chez ${j.company}`,badge:'Accessible',badgeCol:'var(--blue)',badgeBg:'var(--blue-soft)'},
+            {label:'12–18 mois',color:'var(--green)',bg:'var(--green-soft)',title:'Lead ou Staff Engineer',sub:'Entreprise similaire ou promotion interne',badge:'+15–25k€',badgeCol:'var(--green)',badgeBg:'var(--green-soft)'},
+            {label:'2–3 ans',color:'var(--amber)',bg:'var(--amber-soft)',title:'Engineering Manager ou Architect',sub:'Scale-up ou startup Series B/C',badge:'+35–50k€',badgeCol:'var(--amber)',badgeBg:'var(--amber-soft)'},
+            {label:'4–5 ans',color:'var(--purple)',bg:'var(--purple-soft)',title:'VP Engineering ou CTO',sub:'Startup ou pivot entrepreneurial',badge:'+70–100k€',badgeCol:'var(--purple)',badgeBg:'var(--purple-soft)'},
+          ].map((node,i,arr)=>`
+            <div class="gps-node">
+              <div class="gps-line-wrap">
+                <div class="gps-dot" style="background:${node.color};width:${i===0?14:11}px;height:${i===0?14:11}px;"></div>
+                ${i<arr.length-1?`<div class="gps-connector"></div>`:''}
+              </div>
+              <div class="gps-node-body" style="background:${node.bg};border-radius:var(--radius);padding:9px 12px;border:1px solid ${node.color}30;margin-left:4px;margin-bottom:8px;flex:1;">
+                <div class="gps-node-label" style="color:${node.color}">${node.label}</div>
+                <div class="gps-node-title">${node.title}</div>
+                <div class="gps-node-sub">${node.sub}</div>
+                <div class="gps-badge" style="background:${node.badgeBg};color:${node.badgeCol};border:1px solid ${node.badgeCol}30">${node.badge}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+
+        <div style="margin-top:6px;padding:12px 14px;background:var(--blue-soft);border-radius:var(--radius);border:1px solid var(--blue-mid);">
+          <div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:4px;">📚 Prochaines compétences à acquérir</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.6;">
+            ${j.skillsMissing.concat(['System Design','Leadership']).slice(0,4).map(s=>`• <strong>${s}</strong>`).join('<br>')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB : ONBOARDING -->
+    <div class="ai-tab-content" id="tab-onboard">
+      <div style="padding:14px 0;">
+        <div style="margin-bottom:12px;padding:12px 14px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border-light);">
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px;">🚀 Kit onboarding prédictif</div>
+          <div style="font-size:12px;color:var(--text-muted);">Ce que vous vivrez probablement lors de vos 90 premiers jours chez ${j.company}.</div>
+        </div>
+
+        <div class="onboard-timeline">
+          <div class="onboard-phase" style="background:#f0fdf4;border-radius:var(--radius) 0 0 var(--radius);">
+            <div class="onboard-day" style="color:var(--green)">J+1 à J+30</div>
+            <div class="onboard-icon">🌱</div>
+            <div class="onboard-title">Découverte</div>
+            <div class="onboard-sub">Contexte, équipe, codebase</div>
+          </div>
+          <div class="onboard-phase" style="background:#eff6ff;">
+            <div class="onboard-day" style="color:var(--blue)">J+30 à J+60</div>
+            <div class="onboard-icon">⚡</div>
+            <div class="onboard-title">Montée en charge</div>
+            <div class="onboard-sub">1ères livrables clés</div>
+          </div>
+          <div class="onboard-phase" style="background:#fef3c7;border-radius:0 var(--radius) var(--radius) 0;">
+            <div class="onboard-day" style="color:var(--amber)">J+60 à J+90</div>
+            <div class="onboard-icon">🏆</div>
+            <div class="onboard-title">Autonomie</div>
+            <div class="onboard-sub">Impact mesurable</div>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          ${[
+            {phase:'J+1 à J+30',emoji:'🌱',col:'var(--green)',items:['Rencontrer les 10 personnes clés identifiées','Lire toute la documentation technique existante','Comprendre les 3 projets en cours','Configurer votre environnement de dev']},
+            {phase:'J+30 à J+60',emoji:'⚡',col:'var(--blue)',items:['Livrer votre premier ticket de fond','Proposer 1 amélioration process identifiée','Participer à au moins 2 code reviews','Aligner vos objectifs avec votre manager']},
+            {phase:'J+60 à J+90',emoji:'🏆',col:'var(--amber)',items:['Piloter votre première feature de bout en bout','Mentorer un collègue sur votre domaine d\'expertise','Présenter un bilan en équipe','Négocier vos objectifs N+1']},
+          ].map(p=>`<div style="margin-bottom:10px;border:1px solid var(--border-light);border-radius:var(--radius);overflow:hidden;">
+            <div style="padding:9px 12px;background:var(--bg);display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--text);">
+              <span>${p.emoji}</span> ${p.phase}
+            </div>
+            <div style="padding:10px 12px;">
+              ${p.items.map(item=>`<div style="display:flex;align-items:flex-start;gap:7px;padding:4px 0;font-size:13px;color:var(--text-muted);">
+                <span style="color:${p.col};font-weight:700;flex-shrink:0">✓</span>${item}
+              </div>`).join('')}
+            </div>
+          </div>`).join('')}
+        </div>
+
+        <div style="padding:12px 14px;background:var(--purple-soft);border-radius:var(--radius);border:1px solid rgba(109,40,217,.15);">
+          <div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:3px;">🤖 Point d'attention IA</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">
+            Profils similaires au vôtre rapportent une courbe d'apprentissage plus longue sur ${j.skillsMissing[0]||'les outils internes'} chez ce type d'entreprise. Préparez-vous à 2–3 semaines supplémentaires sur ce sujet.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════
+// AI TABS
+// ═══════════════════════════════════════
+function switchAiTab(btn, tabId) {
+  document.querySelectorAll('.ai-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ai-tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById(tabId);
+  if (el) el.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════
+function openDecoder(id) {
+  const j = ALL_JOBS.find(x=>x.id===id);
+  document.getElementById('decoder-body').innerHTML = [
+    {type:'green',emoji:'✅',label:'Signal positif',text:`Salaire affiché clairement — rare pour ${j.company} dans ce secteur. Signe de transparence réelle.`},
+    {type:'amber',emoji:'⚠️',label:'À surveiller',text:`"Environnement dynamique" détecté 2× dans l'offre — souvent synonyme d'organisation en structuration ou de rythme intense.`},
+    {type:'red',emoji:'🚨',label:'Alerte',text:`Poste ouvert depuis ${Math.floor(Math.random()*30+15)} jours — peut indiquer des attentes élevées ou désaccord interne sur le profil idéal.`},
+    {type:'blue',emoji:'📊',label:'Données marché',text:`Salaire proposé est <strong>${j.salaryMarket}</strong>. Potentiel de négociation identifié : viser +8–12% à l'entretien.`},
+    {type:'purple',emoji:'🏢',label:'Culture & avis',text:`Glassdoor 4.1/5 — bon score. Ex-employés mentionnent positivement l'autonomie. 84% recommandent.`},
+    {type:'green',emoji:'🎯',label:'Recommandation IA',text:`Score de match ${j.match}% — ${j.match>=75?'POSTULEZ, profil très aligné':'profil partiel mais application recommandée avec lettre ciblée'}.`},
+  ].map(r=>`<div class="dm-row ${r.type}">
+    <div class="dm-emoji">${r.emoji}</div>
+    <div><div class="dm-label">${r.label}</div><div class="dm-text">${r.text}</div></div>
+  </div>`).join('');
+  document.getElementById('decoder-overlay').classList.add('open');
+}
+
+function openCoach(id) {
+  const j = ALL_JOBS.find(x=>x.id===id);
+  document.getElementById('coach-body').innerHTML = `
+    <div style="margin-bottom:10px;padding:10px 12px;background:var(--purple-soft);border-radius:var(--radius);border:1px solid rgba(109,40,217,.15);">
+      <div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:2px;">🎓 Préparation entretien — ${j.company}</div>
+      <div style="font-size:12px;color:var(--text-muted);">Questions types identifiées par l'IA pour ce poste, basées sur les retours d'entretiens publics.</div>
+    </div>
+    ${[
+      {q:`Pourquoi ${j.company} plutôt qu'un concurrent ?`, tip:'Montrez que vous connaissez leur mission, valeurs et stack. Mentionnez un produit ou initiative récente spécifique.'},
+      {q:`Décrivez un projet où vous avez utilisé ${j.skillsHas[0] || 'votre compétence principale'} pour résoudre un problème complexe.`, tip:'Utilisez la structure STAR (Situation, Tâche, Action, Résultat). Quantifiez l\'impact (+X% perf, -Y% bugs).'},
+      {q:'Comment gérez-vous les désaccords techniques avec votre équipe ?', tip:'Montrez une capacité d\'écoute, de compromis ET de défense de vos positions basée sur des données.'},
+      {q:`Quelle est votre approche pour ${j.skillsMissing[0] ? 'monter en compétences rapidement sur '+j.skillsMissing[0] : 'apprendre un nouveau domaine'} ?`, tip:'Donnez un exemple concret récent. Montrez votre curiosité et votre méthode d\'apprentissage structurée.'},
+      {q:'Où vous voyez-vous dans 2–3 ans ?', tip:`Alignez votre réponse avec la trajectoire naturelle du poste chez ${j.company}. Montrez ambition ET loyauté.`},
+    ].map((step,i)=>`<div class="coach-step">
+      <div class="coach-num">${i+1}</div>
+      <div class="coach-body">
+        <div class="coach-q">${step.q}</div>
+        <div class="coach-tip">💡 ${step.tip}</div>
+      </div>
+    </div>`).join('')}`;
+  document.getElementById('coach-overlay').classList.add('open');
+}
+
+function closeModal(id, e) {
+  if (!e || e.target === document.getElementById(id)) {
+    document.getElementById(id).classList.remove('open');
+  }
+}
+
+// ═══════════════════════════════════════
+// INTERACTIONS
+// ═══════════════════════════════════════
+function selectJob(id) {
+  state.activeId = id;
+  renderJobList();
+  renderJobDetail(id);
+  document.getElementById('job-detail-panel').scrollTop = 0;
+}
+
+function toggleSave(e, id) {
+  e.stopPropagation();
+  if (state.saved.has(id)) state.saved.delete(id); else state.saved.add(id);
+  renderJobList();
+}
+
+function toggleFilters() {
+  state.filtersOpen = !state.filtersOpen;
+  const panel = document.getElementById('filters-panel');
+  const btn = document.getElementById('filter-toggle');
+  panel.classList.toggle('collapsed', !state.filtersOpen);
+  btn.classList.toggle('on', state.filtersOpen);
+}
+
+function toggleQChip(el, filter) {
+  document.querySelectorAll('.qchip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  state.quickFilter = filter;
+  state.page = 1;
+  renderJobList();
+}
+
+function toggleScoreFilter(el, val) {
+  document.querySelectorAll('.fp-score-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  state.scoreFilter = val;
+  state.page = 1;
+  renderJobList();
+}
+
+function onSearch(q) {
+  state.searchQ = q;
+  state.page = 1;
+  renderJobList();
+}
+
+function onSort(val) {
+  state.sortBy = val;
+  state.page = 1;
+  renderJobList();
+}
+
+function applyFilters() {
+  state.page = 1;
+  renderJobList();
+}
+
+function resetFilters() {
+  state.searchQ = '';
+  state.quickFilter = 'all';
+  state.scoreFilter = 'all';
+  state.page = 1;
+  document.querySelectorAll('.fp-score-chip').forEach(c=>c.classList.remove('active'));
+  document.querySelector('.fp-score-chip:last-child').classList.add('active');
+  document.querySelectorAll('.qchip').forEach(c=>c.classList.remove('active'));
+  document.querySelector('.qchip:first-child').classList.add('active');
+  renderJobList();
+}
+
+function removeFilter(btn) {
+  btn.closest('.af-chip').remove();
+  applyFilters();
+}
+
+function toggleUser(e) {
+  e.stopPropagation();
+  document.getElementById('user-panel').classList.toggle('open');
+}
+
+document.addEventListener('click', ()=>{ document.getElementById('user-panel').classList.remove('open'); });
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+renderJobList();
+renderJobDetail(state.activeId);
+</script>
+</body>
+</html>
