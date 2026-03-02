@@ -13,6 +13,16 @@ const updateSchema = z.object({
   address: z.string().max(500).nullable().optional(),
   description: z.string().max(10000).nullable().optional(),
   coverImageUrl: z.string().max(2000).nullable().optional(),
+  glassdoorUrl: z
+    .union([z.string().url().max(2000), z.literal("")])
+    .nullable()
+    .optional()
+    .transform((v) => (v === "" ? null : v)),
+  reviewsWidgetUrl: z
+    .union([z.string().url().max(2000), z.literal("")])
+    .nullable()
+    .optional()
+    .transform((v) => (v === "" ? null : v)),
 });
 
 /**
@@ -81,6 +91,8 @@ export async function PATCH(request: Request) {
         ...(parsed.data.address !== undefined && { address: parsed.data.address }),
         ...(parsed.data.description !== undefined && { description: parsed.data.description }),
         ...(parsed.data.coverImageUrl !== undefined && { coverImageUrl: parsed.data.coverImageUrl }),
+        ...(parsed.data.glassdoorUrl !== undefined && { glassdoorUrl: parsed.data.glassdoorUrl }),
+        ...(parsed.data.reviewsWidgetUrl !== undefined && { reviewsWidgetUrl: parsed.data.reviewsWidgetUrl }),
       },
     });
     return NextResponse.json(updated);

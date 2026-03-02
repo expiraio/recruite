@@ -76,6 +76,8 @@ type Company = {
   description: string | null;
   logoUrl: string | null;
   coverImageUrl: string | null;
+  glassdoorUrl?: string | null;
+  reviewsWidgetUrl?: string | null;
   createdAt?: string | null;
   jobOffers?: Offer[];
 };
@@ -102,6 +104,8 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
   const [form, setForm] = useState({
     companyName: "",
     companyWebsite: "",
+    glassdoorUrl: "",
+    reviewsWidgetUrl: "",
     industry: "",
     companySize: "",
     headquarters: "",
@@ -123,6 +127,8 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
           setForm({
             companyName: data.companyName ?? "",
             companyWebsite: data.companyWebsite ?? "",
+            glassdoorUrl: data.glassdoorUrl ?? "",
+            reviewsWidgetUrl: data.reviewsWidgetUrl ?? "",
             industry: data.industry ?? "",
             companySize: data.companySize ?? "",
             headquarters: data.headquarters ?? "",
@@ -148,6 +154,8 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
       setForm({
         companyName: company.companyName ?? "",
         companyWebsite: company.companyWebsite ?? "",
+        glassdoorUrl: company.glassdoorUrl ?? "",
+        reviewsWidgetUrl: company.reviewsWidgetUrl ?? "",
         industry: company.industry ?? "",
         companySize: company.companySize ?? "",
         headquarters: company.headquarters ?? "",
@@ -185,6 +193,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
       const ok = await patchCompany({
         companyName: form.companyName.trim() || undefined,
         companyWebsite: form.companyWebsite.trim() || null,
+        glassdoorUrl: form.glassdoorUrl.trim() || null,
         industry: form.industry.trim() || null,
         companySize: form.companySize || null,
         headquarters: form.headquarters.trim() || null,
@@ -782,6 +791,31 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
               placeholder="https://..."
               className="mt-1"
             />
+          </div>
+          <div>
+            <Label htmlFor="g-glassdoorUrl">Avis employeur (Glassdoor / Indeed / Kununu)</Label>
+            <Input
+              id="g-glassdoorUrl"
+              type="url"
+              value={form.glassdoorUrl}
+              onChange={(e) => setForm((f) => ({ ...f, glassdoorUrl: e.target.value }))}
+              placeholder="https://www.glassdoor.fr/..."
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label htmlFor="g-reviewsWidgetUrl">Widget avis (iframe)</Label>
+            <Input
+              id="g-reviewsWidgetUrl"
+              type="url"
+              value={form.reviewsWidgetUrl}
+              onChange={(e) => setForm((f) => ({ ...f, reviewsWidgetUrl: e.target.value }))}
+              placeholder="https://... (URL d'embed iframe pour afficher les avis sur le site carrières)"
+              className="mt-1"
+            />
+            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+              Si votre plateforme d&apos;avis fournit une URL d&apos;embed (iframe), collez-la ici pour afficher le widget sur la page carrières.
+            </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

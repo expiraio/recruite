@@ -47,6 +47,13 @@ export default async function CompanyDetailPage({
         </Link>
         <span aria-hidden>/</span>
         <span className="truncate text-foreground">{company.companyName}</span>
+        <span className="mx-1.5 text-[var(--border)]" aria-hidden>·</span>
+        <Link
+          href={`/careers/${id}`}
+          className="text-[var(--primary)] hover:underline"
+        >
+          Page carrières (public)
+        </Link>
       </nav>
       <CompanyDetailBlock company={company} similarCompanies={similar} />
     </div>

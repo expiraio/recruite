@@ -125,6 +125,7 @@ model User {
   updatedAt     DateTime  @updatedAt @map("updated_at")
   lastLoginAt   DateTime? @map("last_login_at")
   deletedAt     DateTime? @map("deleted_at")
+  referralCode  String?   @unique @map("referral_code")
 
   candidateProfile   CandidateProfile?
   recruiterProfile   RecruiterProfile?
@@ -141,6 +142,7 @@ model User {
   directMessagesSent DirectMessage[]
   scoutProfile       ScoutProfile?
   referralsAsScout   TalentReferral[] @relation("ScoutReferrals")
+  applicationsReferred JobApplication[] @relation("ReferredApplications")
   invoicesAsRecipient Invoice[]
   memberDealsSubmitted MemberDeal[] @relation("DealSubmittedBy")
 
@@ -347,9 +349,14 @@ model CandidateProfile {
   interviews       Interview[]
   connectionRequests RecruiterConnection[]
   jobApplications    JobApplication[]
+  npsResponses       CandidateNPS[]
   preHireSubmissions PreHireSubmission[]
   talentReferralsAsCandidate TalentReferral[]
   references        CandidateReference[]
+  shareLinks         CandidateShareLink[]
+  applicationDrafts  ApplicationDraft[]
+  talentPoolMembers  TalentPoolMember[]
+  outreachRecipients OutreachRecipient[]
 
   @@index([userId])
   @@index([status])
@@ -357,6 +364,41 @@ model CandidateProfile {
   @@index([location])
   @@index([seniority])
   @@map("candidate_profiles")
+}
+
+/// Lien de partage sécurisé pour envoyer un profil candidat à un manager/externe (sans compte).
+model CandidateShareLink {
+  id            String    @id @default(cuid())
+  candidateId   String    @map("candidate_id")
+  token         String    @unique @map("token")
+  expiresAt     DateTime  @map("expires_at")
+  applicationId String?   @map("application_id") // optional: scope to one application context
+  createdByRecruiterId String? @map("created_by_recruiter_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  candidate     CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  application   JobApplication?  @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  createdBy     RecruiterProfile? @relation(fields: [createdByRecruiterId], references: [id], onDelete: SetNull)
+
+  @@index([candidateId])
+  @@index([token])
+  @@index([expiresAt])
+  @@map("candidate_share_links")
+}
+
+/// Brouillon de candidature — reprendre plus tard (03 — Smart Apply).
+model ApplicationDraft {
+  id          String   @id @default(cuid())
+  candidateId String   @map("candidate_id")
+  jobOfferId  String   @map("job_offer_id")
+  payload     Json     @map("payload")   // { message?, blindMode?, screeningAnswers?, diversityConsent?, gender?, applicationSource?, utmSource?, utmMedium?, utmCampaign?, referralCode? }
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobOffer    JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, jobOfferId])
+  @@index([candidateId])
+  @@index([jobOfferId])
+  @@map("application_drafts")
 }
 
 model CandidateProfileVersion {
@@ -572,6 +614,8 @@ model RecruiterCompany {
   specializations String?  @map("specializations") @db.Text // Spécialisations
   logoUrl         String?  @map("logo_url")
   coverImageUrl   String?  @map("cover_image_url") // Bannière 1128x191
+  glassdoorUrl    String?  @map("glassdoor_url")   // Lien page avis Glassdoor / Indeed / Kununu
+  reviewsWidgetUrl String?  @map("reviews_widget_url") // URL iframe embed pour widget avis (Glassdoor, Indeed, Kununu)
   address         String?
   description     String?
   stripeCustomerId String? @map("stripe_customer_id")
@@ -583,8 +627,44 @@ model RecruiterCompany {
   profileViews ProfileView[]
   searchLogs RecruiterSearchLog[]
   jobOffers   JobOffer[]
+  deiGoals    DEIGoal[]
+  agencies    Agency[]
 
   @@map("recruiter_companies")
+}
+
+model DEIGoal {
+  id               String   @id @default(cuid())
+  companyId        String   @map("company_id")
+  dimension        String   @map("dimension")   // e.g. "gender"
+  dimensionValue   String   @map("dimension_value") // e.g. "female"
+  targetPercentage Int      @map("target_percentage") // 0-100
+  deadline         DateTime? @map("deadline")   // optional target date
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  company RecruiterCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@map("dei_goals")
+}
+
+// ---------------------------------------------------------------------------
+// 07 — AgencyHub (minimal): agencies linked to company; applications can be attributed to an agency
+// ---------------------------------------------------------------------------
+model Agency {
+  id          String   @id @default(cuid())
+  companyId   String   @map("company_id")
+  name        String   @map("name")
+  contactEmail String? @map("contact_email")
+  contactPhone String? @map("contact_phone")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  company     RecruiterCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applications JobApplication[]
+
+  @@index([companyId])
+  @@map("agencies")
 }
 
 model RecruiterProfile {
@@ -627,8 +707,15 @@ model RecruiterProfile {
   connectionRequestsSent RecruiterConnection[]
   jobOffers              JobOffer[]
   bounties               Bounty[]
+  candidateShareLinks    CandidateShareLink[]
+  jobOfferApprovalsSubmitted JobOfferApproval[]
+  jobOfferApprovalSteps  JobOfferApprovalStep[]
+  offerLetterApprovalsSubmitted OfferLetterApproval[]
+  offerLetterApprovalSteps  OfferLetterApprovalStep[]
 
   invoices               Invoice[]
+  talentPools            TalentPool[]
+  outreachSequences       OutreachSequence[]
 
   @@index([userId])
   @@index([companyId])
@@ -637,7 +724,103 @@ model RecruiterProfile {
 }
 
 // ---------------------------------------------------------------------------
+// 02 — Talent pools (viviers) — recruiter-scoped lists of candidates
+// ---------------------------------------------------------------------------
+model TalentPool {
+  id          String   @id @default(cuid())
+  recruiterId String   @map("recruiter_id")
+  name        String   @map("name")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  recruiter   RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  members     TalentPoolMember[]
+
+  @@index([recruiterId])
+  @@map("talent_pools")
+}
+
+model TalentPoolMember {
+  id          String   @id @default(cuid())
+  poolId      String   @map("pool_id")
+  candidateId String   @map("candidate_id")
+  addedAt     DateTime @default(now()) @map("added_at")
+  pool        TalentPool       @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([poolId, candidateId])
+  @@index([poolId])
+  @@index([candidateId])
+  @@map("talent_pool_members")
+}
+
+// ---------------------------------------------------------------------------
+// 02 — Outreach sequences (email-only, multi-step with tracking)
+// ---------------------------------------------------------------------------
+model OutreachSequence {
+  id          String   @id @default(cuid())
+  recruiterId String   @map("recruiter_id")
+  name        String   @map("name")
+  jobOfferId  String?  @map("job_offer_id") // optional: for {{jobTitle}} / {{companyName}}
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  recruiter   RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  jobOffer    JobOffer?        @relation(fields: [jobOfferId], references: [id], onDelete: SetNull)
+  steps       OutreachStep[]
+  recipients  OutreachRecipient[]
+
+  @@index([recruiterId])
+  @@index([jobOfferId])
+  @@map("outreach_sequences")
+}
+
+model OutreachStep {
+  id          String   @id @default(cuid())
+  sequenceId  String   @map("sequence_id")
+  stepOrder   Int      @map("step_order") // 0-based
+  delayDays   Int      @map("delay_days") // days after previous step (0 = send immediately when recipient is added)
+  subject     String   @map("subject") @db.Text
+  body        String   @map("body") @db.Text
+  sequence    OutreachSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+
+  @@index([sequenceId])
+  @@map("outreach_steps")
+}
+
+model OutreachRecipient {
+  id               String   @id @default(cuid())
+  sequenceId       String   @map("sequence_id")
+  candidateId      String   @map("candidate_id")
+  status           String   @map("status") // active | completed | replied | unsubscribed
+  currentStepIndex Int      @default(0) @map("current_step_index") // next step to send
+  nextStepAt       DateTime? @map("next_step_at") // when to send next step (null = no more steps or completed)
+  lastSentAt       DateTime? @map("last_sent_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+  sequence         OutreachSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  candidate        CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  events           OutreachEvent[]
+
+  @@unique([sequenceId, candidateId])
+  @@index([sequenceId])
+  @@index([candidateId])
+  @@index([nextStepAt])
+  @@map("outreach_recipients")
+}
+
+model OutreachEvent {
+  id         String   @id @default(cuid())
+  recipientId String  @map("recipient_id")
+  stepIndex  Int      @map("step_index")
+  type       String   @map("type") // sent | opened | clicked | replied
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  recipient  OutreachRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId])
+  @@map("outreach_events")
+}
+
+// ---------------------------------------------------------------------------
 // Connections (LinkedIn-style: recruiter sends request, candidate accepts/declines)
+// ---------------------------------------------------------------------------: recruiter sends request, candidate accepts/declines)
 // ---------------------------------------------------------------------------
 enum ConnectionStatus {
   pending
@@ -702,13 +885,29 @@ model JobOffer {
   updatedAt      DateTime       @updatedAt @map("updated_at")
   // Pre-screening: questions éliminatoires avant validation de la candidature
   screeningQuestions Json?       @map("screening_questions") // [{ id, text, type: "yes_no"|"multiple_choice", options?: string[], knockoutValues: string[] }]
+  // Pipeline personnalisable: [{ value, label, displayOrder }]; si null, étapes par défaut (viewed, shortlisted, …)
+  pipelineStages   Json?        @map("pipeline_stages")
+  // Screening anonyme (04): masquer identité candidat jusqu'à cette étape (viewed | shortlisted | interview | offer). Null = désactivé.
+  anonymousUntilStage String?   @map("anonymous_until_stage")
+  schedulingLinkUrl   String?   @map("scheduling_link_url") // Lien Calendly/Cal.com pour que le candidat choisisse un créneau
+  pipelineAutomations PipelineAutomation[]
   recruiter      RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
   company        RecruiterCompany? @relation(fields: [companyId], references: [id], onDelete: SetNull)
   applications   JobApplication[]
   teamMembers    TeamMember[]
+  scorecardCriteria ScorecardCriterion[]
+  interviewGuides  InterviewGuide[]
   preHireMissions PreHireMission[]
   talentReferrals TalentReferral[]
   bounties        Bounty[]
+  recruitmentCosts RecruitmentCost[]
+  assessments     Assessment[]
+  applicationDrafts ApplicationDraft[]
+  jobPostings       JobPosting[]
+  outreachSequences  OutreachSequence[]
+  currentApproval   JobOfferApproval? @relation("JobOfferCurrentApproval", fields: [currentApprovalId], references: [id], onDelete: SetNull)
+  currentApprovalId String?           @unique @map("current_approval_id")
+  approvalRequests  JobOfferApproval[] @relation("JobOfferApprovalRequests")
 
   @@index([recruiterId])
   @@index([companyId])
@@ -748,6 +947,117 @@ model TeamMember {
 
   @@index([jobOfferId])
   @@map("team_members")
+}
+
+// 07 — Workflow d'approbation des postes : une offre en brouillon peut être soumise pour approbation (manager, RH, etc.)
+model JobOfferApproval {
+  id                    String   @id @default(cuid())
+  jobOfferId            String   @map("job_offer_id")
+  jobOffer              JobOffer @relation("JobOfferApprovalRequests", fields: [jobOfferId], references: [id], onDelete: Cascade)
+  jobOfferAsCurrent     JobOffer? @relation("JobOfferCurrentApproval")
+  status                String   @map("status") // pending_approval | approved | rejected
+  submittedAt           DateTime @default(now()) @map("submitted_at")
+  submittedByRecruiterId String  @map("submitted_by_recruiter_id")
+  submittedBy           RecruiterProfile @relation(fields: [submittedByRecruiterId], references: [id], onDelete: Cascade)
+  steps                 JobOfferApprovalStep[]
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@index([jobOfferId])
+  @@index([submittedByRecruiterId])
+  @@index([status])
+  @@map("job_offer_approvals")
+}
+
+model JobOfferApprovalStep {
+  id              String   @id @default(cuid())
+  approvalId      String   @map("approval_id")
+  approval        JobOfferApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  stepOrder       Int      @map("step_order") // 0-based
+  approverRecruiterId String @map("approver_recruiter_id")
+  approver        RecruiterProfile @relation(fields: [approverRecruiterId], references: [id], onDelete: Cascade)
+  status          String   @map("status") // pending | approved | rejected
+  commentedAt     DateTime? @map("commented_at")
+  comment         String?  @map("comment") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([approvalId, stepOrder])
+  @@index([approvalId])
+  @@index([approverRecruiterId])
+  @@map("job_offer_approval_steps")
+}
+
+// Pipeline automations: trigger email when candidate enters a stage (01 — ATS)
+model PipelineAutomation {
+  id           String   @id @default(cuid())
+  jobOfferId   String   @map("job_offer_id")
+  jobOffer     JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  triggerType  String   @default("stage_entered") @map("trigger_type") // stage_entered
+  sourceStage  String   @map("source_stage")       // pipeline stage value that triggers
+  action       String   @default("send_email")     @map("action")       // send_email
+  config       Json     @map("config")             // { templateKey?: string, subject?: string, body?: string }
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([jobOfferId])
+  @@index([jobOfferId, triggerType, sourceStage])
+  @@map("pipeline_automations")
+}
+
+// Cost-per-hire: track recruitment costs per offer (08 — Analytics)
+model RecruitmentCost {
+  id          String   @id @default(cuid())
+  jobOfferId  String   @map("job_offer_id")
+  jobOffer    JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  amountCents Int      @map("amount_cents")  // e.g. 20000 = 200€
+  type        RecruitmentCostType @map("type") // board | agency | internal
+  source      String?  @map("source")        // e.g. "LinkedIn", "Cabinet X"
+  note        String?  @map("note") @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([jobOfferId])
+  @@index([createdAt])
+  @@map("recruitment_costs")
+}
+
+enum RecruitmentCostType {
+  board    // job board / sponsoring
+  agency   // honoraires agence
+  internal // temps recruteur (estimation)
+}
+
+// 03 — Multiposting: boards where offer can be published (manual export or future API)
+model JobBoard {
+  id             String   @id @default(cuid())
+  name           String   @map("name")
+  slug           String   @unique @map("slug")   // e.g. linkedin, indeed — used for utm_source
+  urlTemplate    String?  @map("url_template") @db.Text // optional base URL for the board
+  displayOrder   Int      @default(0) @map("display_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  postings       JobPosting[]
+
+  @@map("job_boards")
+}
+
+// One posting per offer per board (status, optional cost and external ref)
+model JobPosting {
+  id          String    @id @default(cuid())
+  jobOfferId  String    @map("job_offer_id")
+  jobBoardId  String    @map("job_board_id")
+  status      String    @default("not_published") @map("status") // not_published | published
+  postedAt    DateTime? @map("posted_at")
+  costCents   Int?      @map("cost_cents")
+  externalId  String?   @map("external_id")  // optional ref from the board
+  note        String?   @map("note") @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  jobOffer    JobOffer  @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  jobBoard    JobBoard  @relation(fields: [jobBoardId], references: [id], onDelete: Cascade)
+
+  @@unique([jobOfferId, jobBoardId])
+  @@index([jobOfferId])
+  @@index([jobBoardId])
+  @@map("job_postings")
 }
 
 // Pre-Hire Project — Mini-mission payée pour candidater
@@ -831,11 +1141,13 @@ model JobApplication {
   status        JobApplicationStatus @default(saved)
   message       String?              @map("message") @db.Text
   pipelineStage String?              @map("pipeline_stage") // viewed | shortlisted | interview | offer | hired | rejected — visible par le candidat
+  pipelineStageEnteredAt DateTime?   @map("pipeline_stage_entered_at") // when candidate entered current stage (for stage_stale automations)
   blindMode     Boolean              @default(false) @map("blind_mode") // candidature anonyme jusqu'à révélation
   identityRevealedAt DateTime?       @map("identity_revealed_at") // quand le recruteur a cliqué "Révéler l'identité"
   interestExpressedAt DateTime?      @map("interest_expressed_at") // premier passage en shortlist/interview (pour score d'équité)
   // Attribution: source de la candidature pour ROI par canal
-  applicationSource String?           @map("application_source")   // e.g. "linkedin", "indeed", "career_site", "direct"
+  applicationSource String?           @map("application_source")   // e.g. "linkedin", "indeed", "career_site", "direct", "agency"
+  agencyId    String?               @map("agency_id") // when application was submitted by an agency (AgencyHub)
   utmSource    String?               @map("utm_source")
   utmMedium    String?               @map("utm_medium")
   utmCampaign  String?               @map("utm_campaign")
@@ -843,26 +1155,263 @@ model JobApplication {
   // Réponses aux questions de présélection (questionId -> value)
   screeningAnswers Json?            @map("screening_answers")
   screeningKnockout Boolean          @default(false) @map("screening_knockout") // true si rejeté par une réponse éliminatoire
+  hiredAt          DateTime?        @map("hired_at") // when pipelineStage was set to hired (for NPS reminder)
+  npsReminderSentAt DateTime?       @map("nps_reminder_sent_at") // when we sent the "30 days after hire" NPS email
+  reviewRequestSentAt DateTime?     @map("review_request_sent_at") // when we sent the "leave a review" (Glassdoor) email
+  // DEI — collecte volontaire, anonymisée, utilisée uniquement en agrégat, anonymisée, utilisée uniquement en agrégat
+  diversityConsentAt DateTime?      @map("diversity_consent_at") // when candidate consented to share diversity data
+  gender           String?          @map("gender")  // male | female | non_binary | prefer_not_to_say
+  referredByUserId String?          @map("referred_by_user_id") // user who shared the referral link (?ref=code)
   candidate     CandidateProfile     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   jobOffer      JobOffer             @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  referredBy    User?                @relation("ReferredApplications", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  agency        Agency?              @relation(fields: [agencyId], references: [id], onDelete: SetNull)
   notes         ApplicationNote[]
+  npsResponses CandidateNPS[]
+  scorecardEvaluations ScorecardEvaluation[]
+  offerLetter   OfferLetter?
+  shareLinks    CandidateShareLink[]
+  interviews    Interview[]
+  assessmentResults AssessmentResult[]
 
   @@unique([candidateId, jobOfferId])
   @@index([candidateId])
   @@index([jobOfferId])
+  @@index([referredByUserId])
+  @@index([agencyId])
   @@map("job_applications")
 }
 
+enum NoteVisibility {
+  private  // only author sees
+  team     // all recruiters with access to this application
+  manager  // only the job offer owner (recruiter)
+}
+
 model ApplicationNote {
-  id             String         @id @default(cuid())
-  applicationId  String         @map("application_id")
-  authorUserId   String         @map("author_user_id") // User who wrote the note (recruiter)
-  content        String         @map("content") @db.Text
-  createdAt      DateTime       @default(now()) @map("created_at")
-  application    JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  id             String              @id @default(cuid())
+  applicationId  String              @map("application_id")
+  authorUserId   String              @map("author_user_id") // User who wrote the note (recruiter)
+  content        String              @map("content") @db.Text
+  visibility     NoteVisibility      @default(team) @map("visibility") // private = author only; team = all with access; manager = offer owner only
+  createdAt      DateTime            @default(now()) @map("created_at")
+  application    JobApplication      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@index([applicationId])
   @@map("application_notes")
+}
+
+/// Grille d'évaluation par poste — critères partagés pour tous les candidats.
+model ScorecardCriterion {
+  id          String   @id @default(cuid())
+  jobOfferId  String   @map("job_offer_id")
+  name        String   @map("name")
+  description String?  @map("description") @db.Text
+  displayOrder Int     @default(0) @map("display_order")
+  jobOffer    JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  evaluations ScorecardEvaluation[]
+  interviewGuideQuestions InterviewGuideQuestion[]
+  interviewFeedbackSubmissions InterviewFeedbackSubmission[]
+
+  @@index([jobOfferId])
+  @@map("scorecard_criteria")
+}
+
+/// Test / assessment configuré pour une offre (04 — tests techniques).
+model Assessment {
+  id           String   @id @default(cuid())
+  jobOfferId   String   @map("job_offer_id")
+  name         String   @map("name")   // ex. "Test technique", "Cas pratique"
+  type         String   @map("type")  // technical | case_study | personality
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  jobOffer     JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  results      AssessmentResult[]
+
+  @@index([jobOfferId])
+  @@map("assessments")
+}
+
+/// Résultat d'un test pour une candidature (saisi par le recruteur ou importé).
+model AssessmentResult {
+  id           String     @id @default(cuid())
+  applicationId String    @map("application_id")
+  assessmentId  String    @map("assessment_id")
+  score        Int?      @map("score")       // ex. 0-100
+  recruiterNote String?  @map("recruiter_note") @db.Text
+  completedAt  DateTime? @map("completed_at") // when candidate completed or result entered
+  createdAt    DateTime  @default(now()) @map("created_at")
+  application  JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, assessmentId])
+  @@index([applicationId])
+  @@index([assessmentId])
+  @@map("assessment_results")
+}
+
+enum ScorecardRating {
+  strong_yes
+  yes
+  no
+  strong_no
+}
+
+/// Évaluation d'un critère pour une candidature (un évaluateur = le recruteur propriétaire de l'offre).
+model ScorecardEvaluation {
+  id              String          @id @default(cuid())
+  applicationId   String          @map("application_id")
+  criterionId     String          @map("criterion_id")
+  evaluatorUserId String          @map("evaluator_user_id")
+  rating          ScorecardRating @map("rating")
+  comment         String?         @map("comment") @db.Text
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  application     JobApplication  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  criterion       ScorecardCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, criterionId])
+  @@index([applicationId])
+  @@index([criterionId])
+  @@map("scorecard_evaluations")
+}
+
+/// NPS candidat : micro-sondage après refus ou embauche (expérience candidat).
+model CandidateNPS {
+  id            String             @id @default(cuid())
+  applicationId String             @unique @map("application_id")
+  candidateId   String             @map("candidate_id")
+  score         Int                @map("score") // 0-10
+  comment       String?            @map("comment") @db.Text
+  createdAt     DateTime           @default(now()) @map("created_at")
+  application   JobApplication     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  candidate     CandidateProfile   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+  @@index([applicationId])
+  @@map("candidate_nps")
+}
+
+/// Lettre d'offre envoyée au candidat (lien par token pour consultation).
+enum OfferLetterStatus {
+  draft
+  pending_approval
+  sent
+  signed
+  expired
+  withdrawn
+}
+
+model OfferLetter {
+  id            String            @id @default(cuid())
+  applicationId String            @unique @map("application_id")
+  status        OfferLetterStatus @default(draft)
+  bodyHtml      String            @map("body_html") @db.Text
+  viewToken     String?           @unique @map("view_token") // token for candidate link
+  sentAt        DateTime?        @map("sent_at")
+  signedAt      DateTime?        @map("signed_at") // when candidate accepted (e-sign / accept flow)
+  expiresAt    DateTime?         @map("expires_at")
+  expiryReminderSentAt DateTime? @map("expiry_reminder_sent_at") // when we sent the J-1 reminder
+  startDateReminderJ7SentAt DateTime? @map("start_date_reminder_j7_sent_at")
+  startDateReminderJ3SentAt DateTime? @map("start_date_reminder_j3_sent_at")
+  startDateReminderJ1SentAt DateTime? @map("start_date_reminder_j1_sent_at")
+  handoffUrl          String?   @map("handoff_url") // link to onboarding / next steps when offer accepted
+  startDate           DateTime? @map("start_date") @db.Date // date de démarrage (alertes J-7, J-3, J-1)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+  application   JobApplication   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  onboardingChecklistItems OnboardingChecklistItem[]
+  currentApproval   OfferLetterApproval? @relation("OfferLetterCurrentApproval", fields: [currentApprovalId], references: [id], onDelete: SetNull)
+  currentApprovalId String?               @unique @map("current_approval_id")
+  approvalRequests  OfferLetterApproval[] @relation("OfferLetterApprovalRequests")
+
+  @@index([applicationId])
+  @@index([viewToken])
+  @@map("offer_letters")
+}
+
+/// Checklist d'onboarding par lettre d'offre (09 — handoff).
+model OnboardingChecklistItem {
+  id           String     @id @default(cuid())
+  offerLetterId String     @map("offer_letter_id")
+  role         String     @map("role") @db.VarChar(80)   // e.g. IT, Manager, Finance
+  label        String     @map("label") @db.VarChar(500) // e.g. "Create accounts"
+  done         Boolean    @default(false) @map("done")
+  displayOrder Int        @default(0) @map("display_order")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  offerLetter  OfferLetter @relation(fields: [offerLetterId], references: [id], onDelete: Cascade)
+
+  @@index([offerLetterId])
+  @@map("onboarding_checklist_items")
+}
+
+// 09 — Approbation multi-niveaux lettre : validation manager/DRH avant envoi au candidat
+model OfferLetterApproval {
+  id                    String   @id @default(cuid())
+  offerLetterId         String   @unique @map("offer_letter_id")
+  offerLetter            OfferLetter @relation("OfferLetterApprovalRequests", fields: [offerLetterId], references: [id], onDelete: Cascade)
+  offerLetterAsCurrent   OfferLetter? @relation("OfferLetterCurrentApproval")
+  status                String   @map("status") // pending_approval | approved | rejected
+  submittedAt           DateTime @default(now()) @map("submitted_at")
+  submittedByRecruiterId String  @map("submitted_by_recruiter_id")
+  submittedBy           RecruiterProfile @relation(fields: [submittedByRecruiterId], references: [id], onDelete: Cascade)
+  steps                 OfferLetterApprovalStep[]
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  @@index([offerLetterId])
+  @@index([submittedByRecruiterId])
+  @@index([status])
+  @@map("offer_letter_approvals")
+}
+
+model OfferLetterApprovalStep {
+  id              String   @id @default(cuid())
+  approvalId      String   @map("approval_id")
+  approval        OfferLetterApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  stepOrder       Int      @map("step_order")
+  approverRecruiterId String @map("approver_recruiter_id")
+  approver        RecruiterProfile @relation(fields: [approverRecruiterId], references: [id], onDelete: Cascade)
+  status          String   @map("status") // pending | approved | rejected
+  commentedAt     DateTime? @map("commented_at")
+  comment         String?  @map("comment") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([approvalId, stepOrder])
+  @@index([approvalId])
+  @@index([approverRecruiterId])
+  @@map("offer_letter_approval_steps")
+}
+
+// ---------------------------------------------------------------------------
+// Interview guides (05 — structured questions per offer, linked to scorecard)
+// ---------------------------------------------------------------------------
+model InterviewGuide {
+  id           String   @id @default(cuid())
+  jobOfferId   String   @map("job_offer_id")
+  name         String   @map("name") @db.VarChar(200)
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  jobOffer     JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  questions    InterviewGuideQuestion[]
+
+  @@index([jobOfferId])
+  @@map("interview_guides")
+}
+
+model InterviewGuideQuestion {
+  id          String   @id @default(cuid())
+  guideId     String   @map("guide_id")
+  criterionId String?  @map("criterion_id") // optional link to scorecard criterion
+  questionText String  @map("question_text") @db.Text
+  starHint    String?  @map("star_hint") @db.VarChar(500) // STAR hint (Situation-Tâche-Action-Résultat)
+  displayOrder Int     @default(0) @map("display_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  guide       InterviewGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  criterion   ScorecardCriterion? @relation(fields: [criterionId], references: [id], onDelete: SetNull)
+
+  @@index([guideId])
+  @@index([criterionId])
+  @@map("interview_guide_questions")
 }
 
 // ---------------------------------------------------------------------------
@@ -1086,6 +1635,8 @@ enum InterviewStatus {
 
 model Interview {
   id                  String           @id @default(cuid())
+  applicationId       String?          @map("application_id") // optional link to application (for pipeline view)
+  application         JobApplication?  @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   candidateProfileId  String           @map("candidate_profile_id")
   candidate           CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
   recruiterProfileId  String           @map("recruiter_profile_id")
@@ -1094,14 +1645,18 @@ model Interview {
   endAt               DateTime         @map("end_at")
   durationMinutes     Int              @map("duration_minutes")
   title               String           @default("Entretien")
+  meetingUrl          String?          @map("meeting_url") @db.Text // Zoom, Meet, etc.
   status              InterviewStatus  @default(scheduled)
   externalEventId     String?          @map("external_event_id") // Google or Outlook event id
   createdByUserId     String?          @map("created_by_user_id")
-  reminder24hSentAt   DateTime?        @map("reminder_24h_sent_at")
-  reminder1hSentAt    DateTime?        @map("reminder_1h_sent_at")
+  reminder24hSentAt    DateTime?        @map("reminder_24h_sent_at")
+  reminder1hSentAt     DateTime?        @map("reminder_1h_sent_at")
   createdAt           DateTime         @default(now()) @map("created_at")
   updatedAt           DateTime         @updatedAt @map("updated_at")
 
+  feedbackTokens InterviewFeedbackToken[]
+
+  @@index([applicationId])
   @@index([candidateProfileId])
   @@index([recruiterProfileId])
   @@index([scheduledAt])
@@ -1109,8 +1664,41 @@ model Interview {
   @@map("interviews")
 }
 
-// ---------------------------------------------------------------------------
-// Analytics: recruiter search tracking (top skills, funnel, platform metrics)
+/// Lien magique pour qu'un intervieweur externe (ex. manager) envoie son feedback sans compte ATS (05 — interviewer kit).
+model InterviewFeedbackToken {
+  id           String    @id @default(cuid())
+  interviewId  String    @map("interview_id")
+  interview    Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  token        String    @unique
+  expiresAt    DateTime  @map("expires_at")
+  invitedEmail String?   @map("invited_email") @db.VarChar(255)
+  submittedAt  DateTime? @map("submitted_at")
+  feedbackReminderSentAt DateTime? @map("feedback_reminder_sent_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  submissions InterviewFeedbackSubmission[]
+
+  @@index([interviewId])
+  @@index([token])
+  @@map("interview_feedback_tokens")
+}
+
+/// Feedback soumis via un lien intervieweur (un par critère par token).
+model InterviewFeedbackSubmission {
+  id             String           @id @default(cuid())
+  tokenId        String           @map("token_id")
+  token          InterviewFeedbackToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  criterionId    String           @map("criterion_id")
+  criterion      ScorecardCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  rating         ScorecardRating  @map("rating")
+  comment        String?          @map("comment") @db.Text
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@unique([tokenId, criterionId])
+  @@index([tokenId])
+  @@index([criterionId])
+  @@map("interview_feedback_submissions")
+}
 // ---------------------------------------------------------------------------
 model RecruiterSearchLog {
   id                String   @id @default(cuid())

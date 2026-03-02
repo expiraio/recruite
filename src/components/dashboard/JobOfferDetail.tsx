@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Building2, MapPin, ExternalLink, Sparkles, MessageSquare, ChevronDown, ChevronUp, Briefcase, Users, Code2, FileText, Brain, Banknote, Building, Navigation, Rocket, Heart, GraduationCap, Mic, X, ScanSearch, Binoculars } from "lucide-react";
+import { Building2, MapPin, ExternalLink, Sparkles, MessageSquare, ChevronDown, ChevronUp, Briefcase, Users, Code2, FileText, Brain, Banknote, Building, Navigation, Rocket, Heart, GraduationCap, Mic, X, ScanSearch, Binoculars, Linkedin, Github } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
@@ -122,9 +122,13 @@ export function JobOfferDetail({
   const [applicationStatus, setApplicationStatus] = useState<"none" | "saved" | "applied">("none");
   const [loading, setLoading] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
+  const [applyStep, setApplyStep] = useState<1 | 2>(1);
+  const [applySourceOverride, setApplySourceOverride] = useState<"linkedin" | "github" | null>(null);
   const [applyMessage, setApplyMessage] = useState("");
   const [screeningAnswers, setScreeningAnswers] = useState<Record<string, string>>({});
   const [applyBlindMode, setApplyBlindMode] = useState(false);
+  const [diversityConsent, setDiversityConsent] = useState(false);
+  const [diversityGender, setDiversityGender] = useState("");
   const [generatingMessage, setGeneratingMessage] = useState(false);
   const [interviewPrep, setInterviewPrep] = useState<{ tips: string[]; questions: string[]; items?: { question: string; tip: string }[] } | null>(null);
   const [loadingInterviewPrep, setLoadingInterviewPrep] = useState(false);
@@ -143,6 +147,7 @@ export function JobOfferDetail({
     whatTheyReallyWant: string;
   } | null>(null);
   const [loadingJobDecode, setLoadingJobDecode] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
 
   const aiTabs = [
     ...(offer.scout ? [{ id: "scout" as const, label: "Scout", icon: Binoculars, tooltip: "Pourquoi cette offre est repérée et comment en profiter." }] : []),
@@ -164,6 +169,25 @@ export function JobOfferDetail({
       .catch(() => {});
   }, [offer.id]);
 
+  // When apply modal opens, load draft to prefill form (refetch each time to get latest)
+  useEffect(() => {
+    if (!showApplyModal || !offer.id) return;
+    fetch(`/api/candidates/job-offers/${offer.id}/draft`)
+      .then((r) => r.json())
+      .then((data: { draft?: { payload?: Record<string, unknown> } }) => {
+        const p = data.draft?.payload;
+        if (!p || typeof p !== "object") return;
+        if (typeof p.message === "string") setApplyMessage(p.message);
+        if (p.blindMode === true) setApplyBlindMode(true);
+        if (p.diversityConsent === true) setDiversityConsent(true);
+        if (typeof p.gender === "string" && ["male", "female", "non_binary", "prefer_not_to_say"].includes(p.gender)) setDiversityGender(p.gender);
+        if (p.screeningAnswers && typeof p.screeningAnswers === "object" && !Array.isArray(p.screeningAnswers)) {
+          setScreeningAnswers(p.screeningAnswers as Record<string, string>);
+        }
+      })
+      .catch(() => {});
+  }, [showApplyModal, offer.id]);
+
   async function apply(action: "save" | "apply", message?: string) {
     setLoading(true);
     try {
@@ -183,6 +207,8 @@ export function JobOfferDetail({
           utmMedium: utmMedium ?? undefined,
           utmCampaign: utmCampaign ?? undefined,
           ...(action === "apply" && Object.keys(screeningAnswers).length > 0 ? { screeningAnswers } : {}),
+          ...(action === "apply" && diversityConsent ? { diversityConsent: true, gender: diversityGender || undefined } : {}),
+          referralCode: searchParams.get("ref") ?? undefined,
         }),
       });
       if (res.ok) {
@@ -190,14 +216,25 @@ export function JobOfferDetail({
         if (data.screeningKnockout) {
           toast.info("Votre candidature ne correspond pas aux critères de présélection. Nous vous remercions pour votre intérêt.");
           setShowApplyModal(false);
+          setApplyStep(1);
+          setApplySourceOverride(null);
           setApplyMessage("");
           setScreeningAnswers({});
+          setDiversityConsent(false);
+          setDiversityGender("");
         } else {
           setApplicationStatus(action === "apply" ? "applied" : "saved");
           setShowApplyModal(false);
+          setApplyStep(1);
+          setApplySourceOverride(null);
           setApplyMessage("");
           setApplyBlindMode(false);
           setScreeningAnswers({});
+          setDiversityConsent(false);
+          setDiversityGender("");
+          if (action === "apply") {
+            fetch(`/api/candidates/job-offers/${offer.id}/draft`, { method: "DELETE" }).catch(() => {});
+          }
           toast.success(action === "apply" ? "Candidature envoyée" : "Offre enregistrée");
         }
       } else {
@@ -214,7 +251,6 @@ export function JobOfferDetail({
   }
 
   async function generateAIMessage() {
-    setGeneratingMessage(true);
     try {
       const res = await fetch(`/api/candidates/job-offers/${offer.id}/generate-application-message`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
@@ -224,6 +260,36 @@ export function JobOfferDetail({
       } else toast.error(data?.error ?? "Génération indisponible");
     } finally {
       setGeneratingMessage(false);
+    }
+  }
+
+  async function saveDraft() {
+    setSavingDraft(true);
+    try {
+      const utmSource = applySourceOverride ?? searchParams.get("utm_source");
+      const utmMedium = searchParams.get("utm_medium");
+      const utmCampaign = searchParams.get("utm_campaign");
+      const res = await fetch(`/api/candidates/job-offers/${offer.id}/draft`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: applyMessage,
+          blindMode: applyBlindMode,
+          screeningAnswers: Object.keys(screeningAnswers).length > 0 ? screeningAnswers : undefined,
+          diversityConsent: diversityConsent || undefined,
+          gender: diversityGender || undefined,
+          applicationSource: utmSource ?? "direct",
+          utmSource: utmSource ?? undefined,
+          utmMedium: utmMedium ?? undefined,
+          utmCampaign: utmCampaign ?? undefined,
+          referralCode: searchParams.get("ref") ?? undefined,
+        }),
+      });
+      if (res.ok) {
+        toast.success("Brouillon enregistré. Vous pourrez reprendre plus tard.");
+      } else toast.error("Erreur lors de l'enregistrement du brouillon");
+    } finally {
+      setSavingDraft(false);
     }
   }
 
@@ -453,6 +519,16 @@ export function JobOfferDetail({
                     Postuler
                   </Button>
                   </Tooltip>
+                  <Tooltip content="Ouvrir le formulaire en indiquant que vous venez de LinkedIn (source enregistrée)" side="top">
+                  <Button variant="outline" size="sm" onClick={() => { setApplySourceOverride("linkedin"); setShowApplyModal(true); }} disabled={loading} className="min-h-[44px] gap-1.5 rounded-xl">
+                    <Linkedin className="h-4 w-4" /> LinkedIn
+                  </Button>
+                  </Tooltip>
+                  <Tooltip content="Ouvrir le formulaire en indiquant que vous venez de GitHub (source enregistrée)" side="top">
+                  <Button variant="outline" size="sm" onClick={() => { setApplySourceOverride("github"); setShowApplyModal(true); }} disabled={loading} className="min-h-[44px] gap-1.5 rounded-xl">
+                    <Github className="h-4 w-4" /> GitHub
+                  </Button>
+                  </Tooltip>
                 </>
               )}
               {applicationStatus === "saved" && (
@@ -488,6 +564,12 @@ export function JobOfferDetail({
                     Postuler
                   </Button>
                   </Tooltip>
+                  <Button variant="outline" size="sm" onClick={() => { setApplySourceOverride("linkedin"); setShowApplyModal(true); }} disabled={loading} className="min-h-[44px] gap-1.5 rounded-xl">
+                    <Linkedin className="h-4 w-4" /> LinkedIn
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => { setApplySourceOverride("github"); setShowApplyModal(true); }} disabled={loading} className="min-h-[44px] gap-1.5 rounded-xl">
+                    <Github className="h-4 w-4" /> GitHub
+                  </Button>
                   <Tooltip content="Retirer cette offre de votre liste d'enregistrements" side="top">
                   <button
                     type="button"
@@ -1136,11 +1218,20 @@ export function JobOfferDetail({
       {showApplyModal && (
         <Card className="card-linkedin border-[var(--primary)]/20">
           <CardContent className="pt-6">
-            <h3 className="font-semibold">Envoyer votre candidature</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Un message optionnel sera visible par le recruteur.
-            </p>
-            {offer.screeningQuestions && offer.screeningQuestions.length > 0 && (
+            {(applySourceOverride === "linkedin" || applySourceOverride === "github") && (
+              <p className="mb-3 text-xs text-[var(--muted-foreground)]">
+                Candidature enregistrée comme provenant de {applySourceOverride === "linkedin" ? "LinkedIn" : "GitHub"}.
+              </p>
+            )}
+            <h3 className="font-semibold">
+              {applyStep === 1 ? "Étape 1 — Message et présélection" : "Étape 2 — Options et envoi"}
+            </h3>
+            {applyStep === 1 ? (
+              <>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Un message optionnel sera visible par le recruteur.
+                </p>
+                {offer.screeningQuestions && offer.screeningQuestions.length > 0 && (
               <div className="mt-3 space-y-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 p-3">
                 <p className="text-xs font-medium text-[var(--muted-foreground)]">Questions de présélection (obligatoires)</p>
                 {offer.screeningQuestions.map((q) => (
@@ -1182,25 +1273,14 @@ export function JobOfferDetail({
                 ))}
               </div>
             )}
-            <textarea
+                <textarea
               value={applyMessage}
               onChange={(e) => setApplyMessage(e.target.value)}
               placeholder="Présentez-vous en quelques mots ou précisez votre disponibilité…"
               className="mt-3 w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm"
               maxLength={2000}
             />
-            <label className="mt-3 flex cursor-pointer items-start gap-2">
-              <input
-                type="checkbox"
-                checked={applyBlindMode}
-                onChange={(e) => setApplyBlindMode(e.target.checked)}
-                className="mt-0.5 rounded border-input"
-              />
-              <span className="text-sm text-muted-foreground">
-                Postuler en mode anonyme (Blind First) — le recruteur ne verra votre nom et profil qu’après avoir exprimé son intérêt.
-              </span>
-            </label>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -1220,20 +1300,63 @@ export function JobOfferDetail({
               </Button>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button onClick={() => apply("apply", applyMessage)} disabled={loading}>
-                {loading ? (
+              <Button onClick={() => setApplyStep(2)} disabled={loading}>
+                Suivant
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={saveDraft}
+                disabled={savingDraft || loading}
+              >
+                {savingDraft ? (
                   <>
                     <Spinner size="sm" />
-                    Envoi…
+                    Enregistrement…
                   </>
                 ) : (
-                  "Envoyer la candidature"
+                  "Enregistrer le brouillon"
                 )}
               </Button>
-              <Button variant="outline" onClick={() => { setShowApplyModal(false); setApplyMessage(""); setScreeningAnswers({}); }} disabled={loading}>
+              <Button variant="outline" onClick={() => { setShowApplyModal(false); setApplyStep(1); setApplySourceOverride(null); setApplyMessage(""); setScreeningAnswers({}); setDiversityConsent(false); setDiversityGender(""); }} disabled={loading}>
                 Annuler
               </Button>
             </div>
+                </>
+              ) : (
+              <>
+                <p className="mt-1 text-sm text-muted-foreground">Options optionnelles et récapitulatif avant envoi.</p>
+                <label className="mt-3 flex cursor-pointer items-start gap-2">
+                  <input type="checkbox" checked={applyBlindMode} onChange={(e) => setApplyBlindMode(e.target.checked)} className="mt-0.5 rounded border-input" />
+                  <span className="text-sm text-muted-foreground">Postuler en mode anonyme (Blind First).</span>
+                </label>
+                <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-3">
+                  <p className="text-xs font-medium text-[var(--muted-foreground)]">Statistiques diversité (optionnel)</p>
+                  <label className="mt-2 flex cursor-pointer items-start gap-2">
+                    <input type="checkbox" checked={diversityConsent} onChange={(e) => setDiversityConsent(e.target.checked)} className="mt-0.5 rounded border-input" />
+                    <span className="text-sm text-muted-foreground">Partager genre (anonymisées).</span>
+                  </label>
+                  {diversityConsent && (
+                    <div className="mt-2">
+                      <label className="block text-xs text-[var(--muted-foreground)]">Genre</label>
+                      <select value={diversityGender} onChange={(e) => setDiversityGender(e.target.value)} className="mt-0.5 w-full max-w-[200px] rounded-md border border-input bg-background px-2 py-1.5 text-sm">
+                        <option value="">—</option>
+                        <option value="female">Femme</option>
+                        <option value="male">Homme</option>
+                        <option value="non_binary">Non binaire</option>
+                        <option value="prefer_not_to_say">Ne pas préciser</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                <p className="mt-3 text-xs text-[var(--muted-foreground)]">Récap : message {applyMessage.length > 0 ? `${applyMessage.length} car.` : "non renseigné"} {applyBlindMode ? " · Anonyme" : ""} {diversityConsent ? " · Diversité" : ""}.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button onClick={() => apply("apply", applyMessage)} disabled={loading}>{loading ? <><Spinner size="sm" /> Envoi…</> : "Envoyer la candidature"}</Button>
+                  <Button variant="outline" onClick={() => setApplyStep(1)} disabled={loading}>Retour</Button>
+                  <Button variant="outline" onClick={() => { setShowApplyModal(false); setApplyStep(1); setApplySourceOverride(null); setApplyMessage(""); setScreeningAnswers({}); setDiversityConsent(false); setDiversityGender(""); }} disabled={loading}>Annuler</Button>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       )}

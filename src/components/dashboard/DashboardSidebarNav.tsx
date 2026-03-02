@@ -218,6 +218,8 @@ export function DashboardSidebarNav({
         <AccordionGroup title="Recherche & réseau" icon={Search} defaultOpen={true} variant={v}>
           <NavLink href="/dashboard/search" icon={Search} label="Recherche" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/favorites" icon={Heart} label="Favoris" onNavigate={onNavigate} variant={v} subItem />
+          <NavLink href="/dashboard/talent-pools" icon={Users} label="Viviers" onNavigate={onNavigate} variant={v} subItem />
+          <NavLink href="/dashboard/outreach-sequences" icon={Mail} label="Séquences d'outreach" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/connections" icon={Users} label="Réseau" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/messages" icon={MessageSquare} label="Messages" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/chat" icon={BotMessageSquare} label="Assistant IA" onNavigate={onNavigate} variant={v} subItem />

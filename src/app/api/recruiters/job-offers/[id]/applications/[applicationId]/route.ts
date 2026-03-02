@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
 import { getScoutLevelFromPlacements, computeCommissionFullCents, type ScoutLevel } from "@/lib/talent-broker";
 import { getNextInvoiceNumber, createPlatformInvoice } from "@/lib/invoice-utils";
+import { runPipelineAutomationsForStage } from "@/lib/pipeline-automations";
+import { notifyRecruitersOnHire } from "@/lib/hire-notifications";
 
-const PIPELINE_STAGES = ["viewed", "shortlisted", "interview", "offer", "hired", "rejected"] as const;
 const patchSchema = z.object({
-  pipelineStage: z.enum(PIPELINE_STAGES).nullable().optional(),
+  pipelineStage: z.string().min(1).max(80).nullable().optional(),
   revealIdentity: z.literal(true).optional(),
+  agencyId: z.string().cuid().nullable().optional(),
 });
 
 /** Micro-gains in cents (doc: 5€ submitted, 25€ interview, 75€ final). */
@@ -38,6 +40,7 @@ export async function PATCH(
 
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
+      include: { company: { select: { companyName: true } } },
     });
     if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -50,16 +53,39 @@ export async function PATCH(
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
 
+    if (parsed.data.agencyId !== undefined) {
+      if (parsed.data.agencyId !== null && offer.companyId) {
+        const agency = await prisma.agency.findFirst({
+          where: { id: parsed.data.agencyId, companyId: offer.companyId },
+        });
+        if (!agency) return NextResponse.json({ error: "Agence introuvable ou non associée à votre entreprise" }, { status: 400 });
+      }
+    }
+
     const appWithMeta = app as typeof app & { interestExpressedAt?: Date | null; blindMode?: boolean; identityRevealedAt?: Date | null };
-    const data: { pipelineStage?: string | null; identityRevealedAt?: Date; interestExpressedAt?: Date } = {};
+    const data: { pipelineStage?: string | null; pipelineStageEnteredAt?: Date; identityRevealedAt?: Date; interestExpressedAt?: Date; hiredAt?: Date; agencyId?: string | null; applicationSource?: string } = {};
     if (parsed.data.pipelineStage !== undefined) {
       data.pipelineStage = parsed.data.pipelineStage ?? null;
+      data.pipelineStageEnteredAt = new Date(); // when stage changes, record entry time (for stage_stale automations)
       if (parsed.data.pipelineStage && ["shortlisted", "interview"].includes(parsed.data.pipelineStage) && !appWithMeta.interestExpressedAt) {
         data.interestExpressedAt = new Date();
       }
+      if (parsed.data.pipelineStage === "hired") {
+        const current = app as { hiredAt?: Date | null };
+        if (current.hiredAt == null) data.hiredAt = new Date();
+      }
     }
-    if (parsed.data.revealIdentity === true && appWithMeta.blindMode && !appWithMeta.identityRevealedAt) {
-      data.identityRevealedAt = new Date();
+    if (parsed.data.revealIdentity === true && !appWithMeta.identityRevealedAt) {
+      const offerWithAnonymous = offer as { anonymousUntilStage?: string | null };
+      if (appWithMeta.blindMode || offerWithAnonymous.anonymousUntilStage) {
+        data.identityRevealedAt = new Date();
+      }
+    }
+    if (parsed.data.agencyId !== undefined) {
+      data.agencyId = parsed.data.agencyId ?? null;
+      if (parsed.data.agencyId != null && !app.applicationSource) {
+        data.applicationSource = "agency";
+      }
     }
 
     const updated = await prisma.jobApplication.update({
@@ -67,8 +93,49 @@ export async function PATCH(
       data,
     });
 
-    // Sync Talent Referral status when pipeline moves to interview / offer / hired
+    // Email candidate on pipeline stage change (via automations or default)
     const newStage = parsed.data.pipelineStage ?? null;
+    if (newStage != null) {
+      const candidate = await prisma.candidateProfile.findUnique({
+        where: { id: updated.candidateId },
+        select: {
+          firstName: true,
+          lastName: true,
+          phone: true,
+          user: { select: { email: true } },
+        },
+      });
+      if (candidate) {
+        await runPipelineAutomationsForStage({
+          jobOfferId,
+          newStage,
+          offer: { title: offer.title, companyName: offer.company?.companyName },
+          candidate: {
+            firstName: candidate.firstName,
+            lastName: candidate.lastName,
+            email: candidate.user?.email ?? null,
+            phone: candidate.phone ?? null,
+          },
+        });
+      }
+      if (newStage === "hired") {
+        const cand = candidate ?? await prisma.candidateProfile.findUnique({
+          where: { id: updated.candidateId },
+          select: { firstName: true, lastName: true },
+        });
+        const candidateName = [cand?.firstName, cand?.lastName].filter(Boolean).join(" ").trim() || "Le candidat";
+        await notifyRecruitersOnHire({
+          jobOfferId,
+          applicationId,
+          companyId: offer.companyId ?? null,
+          offerOwnerRecruiterId: profile.id,
+          candidateName,
+          jobTitle: offer.title,
+        });
+      }
+    }
+
+    // Sync Talent Referral status when pipeline moves to interview / offer / hired
     if (newStage && newStage in PIPELINE_TO_REFERRAL_STATUS) {
       const referralStatus = PIPELINE_TO_REFERRAL_STATUS[newStage as keyof typeof PIPELINE_TO_REFERRAL_STATUS];
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,6 +13,7 @@ type AppItem = {
   status: string;
   pipelineStage: string | null;
   createdAt: string;
+  npsResponses?: { id: string }[];
   jobOffer: {
     id: string;
     title: string;
@@ -30,6 +31,82 @@ const PIPELINE_STAGE_LABELS: Record<string, string> = {
   hired: "Embauché",
   rejected: "Refusé",
 };
+
+/** Prochaine étape / message pour le candidat selon l'étape actuelle (portail candidat). */
+const NEXT_STEP_BY_STAGE: Record<string, string> = {
+  viewed: "Votre dossier est en cours d'examen. L'équipe recrutement vous recontactera si votre profil correspond au poste.",
+  shortlisted: "Vous avez été présélectionné. Vous serez prochainement contacté pour organiser un échange.",
+  interview: "Préparez votre entretien. Consultez l'offre et votre profil pour anticiper les questions.",
+  offer: "Examinez l'offre reçue et répondez à l'équipe recrutement dans les délais indiqués.",
+  hired: "Félicitations ! Bienvenue dans l'équipe.",
+  rejected: "Nous vous remercions pour votre intérêt. Nous vous encourageons à consulter nos autres offres.",
+};
+
+function NpsSurveyBlock({
+  applicationId,
+  onSubmit,
+}: {
+  applicationId: string;
+  onSubmit: (applicationId: string, score: number, comment: string) => Promise<boolean>;
+}) {
+  const [score, setScore] = useState<number | null>(null);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    if (score === null) return;
+    setSubmitting(true);
+    const ok = await onSubmit(applicationId, score, comment);
+    setSubmitting(false);
+    if (ok) {
+      setScore(null);
+      setComment("");
+    }
+  };
+
+  return (
+    <div className="mt-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-3 py-2">
+      <p className="text-xs font-medium text-[var(--foreground)]">
+        Comment s&apos;est passée votre expérience ? (NPS 0-10)
+      </p>
+      <div className="mt-1.5 flex flex-wrap gap-1">
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setScore(n)}
+            disabled={submitting}
+            className={`h-7 w-7 rounded text-xs font-medium transition-colors ${
+              score === n
+                ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                : "bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <textarea
+        placeholder="Commentaire (optionnel)"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        disabled={submitting}
+        maxLength={2000}
+        className="mt-1.5 w-full resize-none rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-xs placeholder:text-[var(--muted-foreground)] disabled:opacity-50"
+        rows={2}
+      />
+      <Button
+        type="button"
+        size="sm"
+        className="mt-1.5 h-7 text-xs"
+        disabled={score === null || submitting}
+        onClick={handleSubmit}
+      >
+        {submitting ? "Envoi…" : "Envoyer"}
+      </Button>
+    </div>
+  );
+}
 
 export function MyApplicationsList({
   className = "",
@@ -68,6 +145,35 @@ export function MyApplicationsList({
 
   const appliedCount = list.filter((a) => a.status === "applied").length;
   const savedCount = list.filter((a) => a.status === "saved").length;
+
+  const markNpsSubmitted = useCallback((applicationId: string) => {
+    setList((prev) =>
+      prev.map((a) =>
+        a.id === applicationId
+          ? { ...a, npsResponses: a.npsResponses?.length ? a.npsResponses : [{ id: "done" }] }
+          : a
+      )
+    );
+  }, []);
+
+  const submitNps = useCallback(
+    async (applicationId: string, score: number, comment: string) => {
+      const res = await fetch(`/api/candidates/applications/${applicationId}/nps`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ score, comment: comment.trim() || undefined }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error ?? "Erreur lors de l'envoi");
+        return false;
+      }
+      toast.success("Merci pour votre avis !");
+      markNpsSubmitted(applicationId);
+      return true;
+    },
+    [markNpsSubmitted]
+  );
 
   if (loading) {
     return (
@@ -231,6 +337,25 @@ export function MyApplicationsList({
                           <> · <span className="font-medium text-foreground">{PIPELINE_STAGE_LABELS[app.pipelineStage] ?? app.pipelineStage}</span></>
                         )}
                       </p>
+                      {app.status === "applied" && (() => {
+                        const stage = app.pipelineStage ?? "viewed";
+                        const nextStep = NEXT_STEP_BY_STAGE[stage] ?? NEXT_STEP_BY_STAGE.viewed;
+                        return nextStep ? (
+                          <div className="mt-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2">
+                            <p className="text-xs font-medium text-[var(--foreground)]">Prochaine étape</p>
+                            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{nextStep}</p>
+                          </div>
+                        ) : null;
+                      })()}
+                      {(app.status === "applied" &&
+                        (app.pipelineStage === "rejected" || app.pipelineStage === "hired") &&
+                        (!app.npsResponses || app.npsResponses.length === 0)) ? (
+                        <NpsSurveyBlock applicationId={app.id} onSubmit={submitNps} />
+                      ) : app.status === "applied" &&
+                        (app.pipelineStage === "rejected" || app.pipelineStage === "hired") &&
+                        app.npsResponses?.length ? (
+                        <p className="mt-2 text-xs text-[var(--muted-foreground)]">Merci pour votre avis.</p>
+                      ) : null}
                       </div>
                     </div>
                     <Link

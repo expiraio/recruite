@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
-import { User, Briefcase, ChevronRight, ChevronDown, ChevronLeft, Download, Eye, List, LayoutGrid, Sparkles, Check, AlertTriangle, MapPin, RefreshCw, Search, Star, X, SlidersHorizontal } from "lucide-react";
+import { User, Briefcase, ChevronRight, ChevronDown, ChevronLeft, Download, Eye, List, LayoutGrid, Sparkles, Check, AlertTriangle, MapPin, RefreshCw, Search, Star, X, SlidersHorizontal, Building2, Link2, Copy, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -15,7 +16,8 @@ type ApplicationItem = {
   message: string | null;
   pipelineStage: string | null;
   createdAt: string;
-  jobOffer: { id: string; title: string; status: string };
+  jobOffer: { id: string; title: string; status: string; schedulingLinkUrl?: string | null };
+  agency: { id: string; name: string } | null;
   candidate: {
     id: string;
     firstName: string;
@@ -63,6 +65,13 @@ const PIPELINE_STAGE_OPTIONS: { value: string; label: string }[] = [
   { value: "rejected", label: "Refusé" },
 ];
 
+const PERIOD_OPTIONS: { value: string; label: string }[] = [
+  { value: "", label: "Toute période" },
+  { value: "7", label: "7 derniers jours" },
+  { value: "30", label: "30 derniers jours" },
+  { value: "90", label: "90 derniers jours" },
+];
+
 function escapeCsvCell(value: string | number): string {
   const s = String(value);
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
@@ -75,8 +84,16 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [offerFilter, setOfferFilter] = useState<string>("");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [statusFilter, setStatusFilter] = useState<string>(() => searchParams.get("status") ?? "");
+  const [offerFilter, setOfferFilter] = useState<string>(() => searchParams.get("offerId") ?? "");
+  const [agencyFilter, setAgencyFilter] = useState<string>(() => searchParams.get("agencyId") ?? "");
+  const [stageFilter, setStageFilter] = useState<string>(() => searchParams.get("pipelineStage") ?? "");
+  const [daysFilter, setDaysFilter] = useState<string>(() => searchParams.get("days") ?? "");
+  const [staleFilter, setStaleFilter] = useState(() => searchParams.get("stale") === "1");
+  const [scopeFilter, setScopeFilter] = useState<"me" | "company">(() => (searchParams.get("scope") === "company" ? "company" : "me"));
+  const [hasCompany, setHasCompany] = useState(false);
   const [offerComboOpen, setOfferComboOpen] = useState(false);
   const [offerComboSearch, setOfferComboSearch] = useState("");
   const offerComboRef = useRef<HTMLDivElement>(null);
@@ -92,6 +109,9 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
   });
   const [previewApp, setPreviewApp] = useState<ApplicationItem | null>(null);
   const [updatingStageId, setUpdatingStageId] = useState<string | null>(null);
+  const [companyAgencies, setCompanyAgencies] = useState<Array<{ id: string; name: string }>>([]);
+  const [companyAgenciesLoading, setCompanyAgenciesLoading] = useState(false);
+  const [agencyUpdating, setAgencyUpdating] = useState(false);
   const [offers, setOffers] = useState<{ id: string; title: string }[]>([]);
   const [offersLoading, setOffersLoading] = useState(true);
   const [matchScore, setMatchScore] = useState<{
@@ -117,18 +137,55 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
 
   const limit = 50;
   const totalPages = Math.ceil(total / limit) || 1;
+  const staleDays = Math.min(365, Math.max(1, parseInt(searchParams.get("staleDays") ?? "5", 10) || 5));
+
+  useEffect(() => {
+    setStatusFilter(searchParams.get("status") ?? "");
+    setOfferFilter(searchParams.get("offerId") ?? "");
+    setAgencyFilter(searchParams.get("agencyId") ?? "");
+    setStageFilter(searchParams.get("pipelineStage") ?? "");
+    setDaysFilter(searchParams.get("days") ?? "");
+    setStaleFilter(searchParams.get("stale") === "1");
+    setScopeFilter(searchParams.get("scope") === "company" ? "company" : "me");
+  }, [searchParams]);
+
+  // Sync filter state to URL so links can be shared and refresh preserves filters
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (scopeFilter === "company") params.set("scope", "company");
+    if (statusFilter) params.set("status", statusFilter);
+    if (offerFilter) params.set("offerId", offerFilter);
+    if (agencyFilter) params.set("agencyId", agencyFilter);
+    if (stageFilter) params.set("pipelineStage", stageFilter);
+    if (daysFilter) params.set("days", daysFilter);
+    if (staleFilter) {
+      params.set("stale", "1");
+      params.set("staleDays", String(staleDays));
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/dashboard/applications?${qs}` : "/dashboard/applications", { scroll: false });
+  }, [scopeFilter, statusFilter, offerFilter, agencyFilter, stageFilter, daysFilter, staleFilter, staleDays, router]);
 
   const fetchApplications = useCallback((p: number) => {
     setLoading(true);
     const params = new URLSearchParams({ page: String(p), limit: String(limit) });
+    if (scopeFilter === "company") params.set("scope", "company");
     if (statusFilter) params.set("status", statusFilter);
     if (offerFilter) params.set("offerId", offerFilter);
+    if (agencyFilter) params.set("agencyId", agencyFilter);
+    if (stageFilter) params.set("pipelineStage", stageFilter);
+    if (daysFilter) params.set("days", daysFilter);
+    if (staleFilter) {
+      params.set("stale", "1");
+      params.set("staleDays", String(staleDays));
+    }
     return fetch(`/api/recruiters/applications?${params}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Erreur réseau"))))
       .then((data) => {
         setList(data.applications ?? []);
         setTotal(data.total ?? 0);
         setPage(data.page ?? 1);
+        if (data.hasCompany === true) setHasCompany(true);
       })
       .catch(() => {
         setList([]);
@@ -137,7 +194,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
         toast.error("Impossible de charger les candidatures. Réessayez.");
       })
       .finally(() => setLoading(false));
-  }, [statusFilter, offerFilter]);
+  }, [scopeFilter, statusFilter, offerFilter, agencyFilter, stageFilter, daysFilter, staleFilter, staleDays]);
 
   useEffect(() => {
     fetchApplications(1);
@@ -145,7 +202,8 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
 
   useEffect(() => {
     setOffersLoading(true);
-    fetch("/api/recruiters/job-offers")
+    const scope = scopeFilter === "company" ? "company" : "me";
+    fetch(`/api/recruiters/job-offers?scope=${scope}`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => setOffers(Array.isArray(data) ? data.map((o: { id: string; title: string }) => ({ id: o.id, title: o.title || "Sans titre" })) : []))
       .catch(() => {
@@ -153,6 +211,15 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
         toast.error("Impossible de charger la liste des offres.");
       })
       .finally(() => setOffersLoading(false));
+  }, [scopeFilter]);
+
+  useEffect(() => {
+    fetch("/api/recruiters/company/agencies")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.agencies)) setCompanyAgencies(data.agencies);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -281,6 +348,21 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
     return () => { cancelled = true; };
   }, [previewApp?.candidate?.id, previewApp?.jobOffer?.id]);
 
+  useEffect(() => {
+    if (!previewApp?.id) {
+      return;
+    }
+    let cancelled = false;
+    setCompanyAgenciesLoading(true);
+    fetch("/api/recruiters/company/agencies")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.agencies)) setCompanyAgencies(data.agencies);
+      })
+      .finally(() => { if (!cancelled) setCompanyAgenciesLoading(false); });
+    return () => { cancelled = true; };
+  }, [previewApp?.id]);
+
   const sortedList = useMemo(() => {
     const arr = [...list];
     if (sortBy === "name") {
@@ -343,7 +425,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
   function exportCsv() {
     const toExport = filteredList;
     const hasScores = toExport.some((app) => getAppMatchScore(app, matchByKey) != null);
-    const headers = ["Prénom", "Nom", "Poste actuel", "Lieu", "Expérience (ans)", "Offre", hasScores ? "Score match %" : "", "Statut", "Étape pipeline", "Date", "Message"].filter(Boolean);
+    const headers = ["Prénom", "Nom", "Poste actuel", "Lieu", "Expérience (ans)", "Offre", "Agence", hasScores ? "Score match %" : "", "Statut", "Étape pipeline", "Date", "Message"].filter(Boolean);
     const rows = toExport.map((app) => {
       const score = getAppMatchScore(app, matchByKey);
       const stageLabel = app.pipelineStage ? PIPELINE_STAGE_OPTIONS.find((o) => o.value === app.pipelineStage)?.label ?? app.pipelineStage : "";
@@ -354,6 +436,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
         app.candidate.location ?? "",
         app.candidate.yearsOfExperience != null ? String(app.candidate.yearsOfExperience) : "",
         app.jobOffer.title ?? "",
+        app.agency?.name ?? "",
       ];
       if (hasScores) base.push(score != null ? String(score) : "");
       base.push(
@@ -404,6 +487,29 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
     }
   }
 
+  async function updateApplicationAgency(applicationId: string, jobOfferId: string, agencyId: string | null) {
+    setAgencyUpdating(true);
+    try {
+      const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${applicationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agencyId: agencyId || null }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        const agencyResolved = updated.agency ?? (updated.agencyId
+          ? (companyAgencies.find((a) => a.id === updated.agencyId) ?? null)
+          : null);
+        const agency = agencyResolved ? { id: agencyResolved.id, name: agencyResolved.name } : null;
+        setList((prev) => prev.map((a) => (a.id === applicationId ? { ...a, agency } : a)));
+        if (previewApp?.id === applicationId) setPreviewApp((p) => (p ? { ...p, agency } : null));
+        toast.success(agency ? "Agence mise à jour" : "Agence retirée");
+      }
+    } finally {
+      setAgencyUpdating(false);
+    }
+  }
+
   if (loading && list.length === 0) {
     return (
       <div className={`space-y-2 ${className}`}>
@@ -424,8 +530,22 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
           <span className="text-sm font-medium text-[var(--foreground)]">Filtres et recherche</span>
         </div>
         <div className="flex flex-col gap-4">
-          {/* Row 1: Status, Offer, Score, Sort, View */}
+          {/* Row 1: Scope (when company), Status, Offer, Score, Sort, View */}
           <div className="flex flex-wrap items-end gap-4">
+            {hasCompany && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-[var(--muted-foreground)]">Périmètre</label>
+                <select
+                  value={scopeFilter}
+                  onChange={(e) => setScopeFilter(e.target.value as "me" | "company")}
+                  className="h-9 min-w-[180px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                  aria-label={"Périmètre : mes postes ou toute l'entreprise"}
+                >
+                  <option value="me">Mes postes</option>
+                  <option value="company">Toute l&apos;entreprise</option>
+                </select>
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-[var(--muted-foreground)]">Statut</label>
               <div className="flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
@@ -573,6 +693,49 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                 </div>
               </div>
             </Tooltip>
+            {companyAgencies.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-[var(--muted-foreground)]">Agence</label>
+                <select
+                  value={agencyFilter}
+                  onChange={(e) => setAgencyFilter(e.target.value)}
+                  className="h-9 min-w-[140px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                  aria-label="Filtrer par agence"
+                >
+                  <option value="">Toutes les agences</option>
+                  {companyAgencies.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--muted-foreground)]">Étape</label>
+              <select
+                value={stageFilter}
+                onChange={(e) => setStageFilter(e.target.value)}
+                className="h-9 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                aria-label="Filtrer par étape du pipeline"
+              >
+                <option value="">Toutes les étapes</option>
+                {PIPELINE_STAGE_OPTIONS.filter((o) => o.value).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--muted-foreground)]">Période</label>
+              <select
+                value={daysFilter}
+                onChange={(e) => setDaysFilter(e.target.value)}
+                className="h-9 min-w-[150px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                aria-label="Filtrer par période"
+              >
+                {PERIOD_OPTIONS.map((o) => (
+                  <option key={o.value || "all"} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-[var(--muted-foreground)]">Score min.</label>
               <Tooltip content="Afficher uniquement les candidatures avec un score ≥ seuil" side="bottom">
@@ -661,9 +824,40 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
             )}
           </div>
           {/* Active filters chips */}
-          {(statusFilter || offerFilter || scoreMinFilter || searchQuery.trim()) && (
+          {(scopeFilter === "company" || staleFilter || statusFilter || offerFilter || agencyFilter || stageFilter || daysFilter || scoreMinFilter || searchQuery.trim()) && (
             <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
               <span className="text-xs font-medium text-[var(--muted-foreground)]">Filtres actifs :</span>
+              {scopeFilter === "company" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
+                  <Building2 className="h-3 w-3 shrink-0" />
+                  Toute l&apos;entreprise
+                  <button type="button" onClick={() => setScopeFilter("me")} className="shrink-0 rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Revenir à Mes postes">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+              {staleFilter && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                  En attente (sans mise à jour {staleDays} j+)
+                  <button
+                    type="button"
+                    onClick={() => { router.replace("/dashboard/applications"); setStaleFilter(false); }}
+                    className="rounded-full p-0.5 hover:bg-amber-500/25"
+                    aria-label="Retirer le filtre en attente"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+              {scopeFilter === "company" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
+                  <Building2 className="h-3 w-3 shrink-0" />
+                  Toute l&apos;entreprise
+                  <button type="button" onClick={() => setScopeFilter("me")} className="shrink-0 rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Revenir à Mes postes">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
               {statusFilter && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
                   {statusFilter === "applied" ? "Postulées" : "Enregistrées"}
@@ -676,6 +870,32 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
                   <span className="max-w-[140px] truncate">{selectedOffer.title}</span>
                   <button type="button" onClick={() => setOfferFilter("")} className="shrink-0 rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Retirer le filtre offre">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+              {agencyFilter && companyAgencies.find((a) => a.id === agencyFilter) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
+                  <Building2 className="h-3 w-3 shrink-0" />
+                  <span className="max-w-[120px] truncate">{companyAgencies.find((a) => a.id === agencyFilter)!.name}</span>
+                  <button type="button" onClick={() => setAgencyFilter("")} className="shrink-0 rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Retirer le filtre agence">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+              {stageFilter && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
+                  Étape : {PIPELINE_STAGE_OPTIONS.find((o) => o.value === stageFilter)?.label ?? stageFilter}
+                  <button type="button" onClick={() => setStageFilter("")} className="shrink-0 rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Retirer le filtre étape">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+              {daysFilter && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-1 text-xs font-medium text-[var(--primary)]">
+                  <Calendar className="h-3 w-3 shrink-0" />
+                  {PERIOD_OPTIONS.find((o) => o.value === daysFilter)?.label ?? `${daysFilter} jours`}
+                  <button type="button" onClick={() => setDaysFilter("")} className="shrink-0 rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Retirer le filtre période">
                     <X className="h-3 w-3" />
                   </button>
                 </span>
@@ -699,8 +919,13 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
               <button
                 type="button"
                 onClick={() => {
+                  setScopeFilter("me");
                   setStatusFilter("");
                   setOfferFilter("");
+                  setAgencyFilter("");
+                  setStageFilter("");
+                  setDaysFilter("");
+                  setStaleFilter(false);
                   setScoreMinFilter("");
                   setSearchQuery("");
                 }}
@@ -725,7 +950,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
             {scoresLoadedCount} avec score sur cette page
           </span>
         )}
-        {filteredList.length > 0 && (statusFilter || offerFilter || scoreMinFilter || searchQuery.trim()) && (
+        {filteredList.length > 0 && (scopeFilter === "company" || staleFilter || statusFilter || offerFilter || agencyFilter || stageFilter || daysFilter || scoreMinFilter || searchQuery.trim()) && (
           <span className="text-sm text-[var(--muted-foreground)]">
             → {filteredList.length} affichée{filteredList.length !== 1 ? "s" : ""}
           </span>
@@ -795,8 +1020,13 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
               size="sm"
               className="mt-4 rounded-lg"
               onClick={() => {
+                setScopeFilter("me");
                 setStatusFilter("");
                 setOfferFilter("");
+                setAgencyFilter("");
+                setStageFilter("");
+                setDaysFilter("");
+                setStaleFilter(false);
                 setScoreMinFilter("");
                 setSearchQuery("");
               }}
@@ -933,7 +1163,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                             <p className="text-sm text-muted-foreground">{app.candidate.currentTitle}</p>
                           )}
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            Offre : {app.jobOffer.title}
+                            Offre : {app.jobOffer.title}{app.agency ? ` · Agence : ${app.agency.name}` : ""}
                           </p>
                           {app.message && (
                             <p className="mt-1 line-clamp-1 text-sm italic text-muted-foreground">
@@ -1045,7 +1275,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                 {previewApp.candidate.currentTitle && (
                   <p className="text-sm font-medium text-[var(--muted-foreground)]">{previewApp.candidate.currentTitle}</p>
                 )}
-                <p className="text-xs font-medium text-[var(--primary)] mt-0.5">Offre : {previewApp.jobOffer.title}</p>
+                <p className="text-xs font-medium text-[var(--primary)] mt-0.5">Offre : {previewApp.jobOffer.title}{previewApp.agency ? ` · Agence : ${previewApp.agency.name}` : ""}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   {previewApp.candidate.location && (
                     <span className="flex items-center gap-1 text-[var(--muted-foreground)]">
@@ -1069,6 +1299,27 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                 </div>
               </div>
             </div>
+
+            {(companyAgencies.length > 0 || companyAgenciesLoading || previewApp.agency) && (
+              <div className="border-t border-[var(--border)] pt-4">
+                <label className="text-xs font-medium text-[var(--muted-foreground)]">Soumis par l&apos;agence</label>
+                {companyAgenciesLoading ? (
+                  <p className="mt-1 text-sm text-[var(--muted-foreground)]">Chargement…</p>
+                ) : (
+                  <select
+                    className="mt-1.5 w-full max-w-xs rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                    value={previewApp.agency?.id ?? ""}
+                    onChange={(e) => updateApplicationAgency(previewApp.id, previewApp.jobOffer.id, e.target.value || null)}
+                    disabled={agencyUpdating}
+                  >
+                    <option value="">Aucune</option>
+                    {companyAgencies.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
 
             <div className="border-t border-[var(--border)] pt-4">
             {matchLoading && (
@@ -1221,6 +1472,44 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                     <option key={o.value || "empty"} value={o.value}>{o.label}</option>
                   ))}
                 </select>
+              </div>
+            )}
+            {previewApp.jobOffer.schedulingLinkUrl && (
+              <div className="border-t border-[var(--border)] pt-4">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <Link2 className="h-3.5 w-3.5" />
+                  Lien de planification
+                </h4>
+                <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                  Envoyez ce lien au candidat pour qu&apos;il choisisse un créneau (Calendly, Cal.com, etc.).
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <a
+                    href={previewApp.jobOffer.schedulingLinkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-w-0 truncate text-sm text-[var(--primary)] underline"
+                  >
+                    {previewApp.jobOffer.schedulingLinkUrl}
+                  </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 gap-1"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(previewApp.jobOffer.schedulingLinkUrl!);
+                        toast.success("Lien copié");
+                      } catch {
+                        toast.error("Copie impossible");
+                      }
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copier
+                  </Button>
+                </div>
               </div>
             )}
             <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4">

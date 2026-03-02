@@ -20,6 +20,7 @@ export async function GET(
 
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
+      select: { id: true, anonymousUntilStage: true, pipelineStages: true },
     });
     if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -42,23 +43,55 @@ export async function GET(
             expectedSalaryMax: true,
           },
         },
+        agency: { select: { id: true, name: true } },
+        referredBy: {
+          select: {
+            id: true,
+            recruiterProfile: { select: { firstName: true, lastName: true } },
+          },
+        },
       },
     });
 
     const masked = applications.map((app) => {
       const blind = app.blindMode && !app.identityRevealedAt;
+      const offerWithStages = offer as { anonymousUntilStage?: string | null; pipelineStages?: Array<{ value: string; label: string; displayOrder: number }> | null };
+      const pipelineStages = offerWithStages.pipelineStages ?? null;
+      const anonymousUntil = offerWithStages.anonymousUntilStage ?? null;
+      const anonymousByStage =
+        !!anonymousUntil &&
+        !app.identityRevealedAt &&
+        getStageOrder(app.pipelineStage, pipelineStages) < getStageOrder(anonymousUntil, pipelineStages);
+      const mask = blind || anonymousByStage;
+      const r = app.referredBy;
+      const referredBy = r
+        ? {
+            id: r.id,
+            firstName: (r as { recruiterProfile?: { firstName: string; lastName: string } | null }).recruiterProfile?.firstName ?? null,
+            lastName: (r as { recruiterProfile?: { firstName: string; lastName: string } | null }).recruiterProfile?.lastName ?? null,
+          }
+        : null;
       return {
         ...app,
+        referredBy,
         candidate: app.candidate
           ? {
               ...app.candidate,
-              ...(blind
+              ...(mask
                 ? {
-                    firstName: "Candidat",
-                    lastName: "#" + app.id.slice(-6).toUpperCase(),
-                    location: app.candidate.location,
-                    expectedSalaryMin: app.candidate.expectedSalaryMin,
-                    expectedSalaryMax: app.candidate.expectedSalaryMax,
+                    firstName: blind
+                      ? "Candidat"
+                      : (app.candidate.firstName?.[0] ?? "").toUpperCase() || "?",
+                    lastName: blind
+                      ? "#" + app.id.slice(-6).toUpperCase()
+                      : (app.candidate.lastName?.[0] ?? "").toUpperCase() || "?",
+                    ...(blind
+                      ? {
+                          location: app.candidate.location,
+                          expectedSalaryMin: app.candidate.expectedSalaryMin,
+                          expectedSalaryMax: app.candidate.expectedSalaryMax,
+                        }
+                      : {}),
                   }
                 : {}),
             }

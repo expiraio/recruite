@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog } from "@/components/ui/dialog";
-import { MessageSquare, Heart, UserPlus, Mail, Phone, Sparkles, Copy, Check, CreditCard } from "lucide-react";
+import { MessageSquare, Heart, UserPlus, Mail, Phone, Sparkles, Copy, Check, CreditCard, Share2, Users } from "lucide-react";
 import { dispatchFavoriteChange } from "@/components/dashboard/CandidateProfileSidebar";
 
 export function CandidateProfileActions({
@@ -42,6 +42,20 @@ export function CandidateProfileActions({
   const [generatedMessage, setGeneratedMessage] = useState<string | null>(null);
   const [messageCopied, setMessageCopied] = useState(false);
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
+  const [shareLinkOpen, setShareLinkOpen] = useState(false);
+  const [shareLinkExpiresDays, setShareLinkExpiresDays] = useState(14);
+  const [shareLinkCreating, setShareLinkCreating] = useState(false);
+  const [shareLinkUrl, setShareLinkUrl] = useState<string | null>(null);
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const [poolDialogOpen, setPoolDialogOpen] = useState(false);
+  const [poolsForCandidate, setPoolsForCandidate] = useState<{ id: string; name: string; memberCount: number }[]>([]);
+  const [candidatePoolIds, setCandidatePoolIds] = useState<string[]>([]);
+  const [poolDialogLoading, setPoolDialogLoading] = useState(false);
+  const [addingToPoolId, setAddingToPoolId] = useState<string | null>(null);
+  const [sequenceDialogOpen, setSequenceDialogOpen] = useState(false);
+  const [sequencesForCandidate, setSequencesForCandidate] = useState<{ id: string; name: string; stepCount: number; recipientCount: number }[]>([]);
+  const [sequenceDialogLoading, setSequenceDialogLoading] = useState(false);
+  const [addingToSequenceId, setAddingToSequenceId] = useState<string | null>(null);
 
   function copyToClipboard(value: string, field: "email" | "phone") {
     navigator.clipboard.writeText(value).then(() => {
@@ -69,6 +83,68 @@ export function CandidateProfileActions({
       .then((r) => (r.ok ? r.json() : null))
       .then(setUsage);
   }, [candidateId]);
+
+  useEffect(() => {
+    if (!poolDialogOpen) return;
+    setPoolDialogLoading(true);
+    Promise.all([
+      fetch("/api/recruiters/talent-pools").then((r) => (r.ok ? r.json() : [])),
+      fetch(`/api/recruiters/candidates/${candidateId}/talent-pools`).then((r) => (r.ok ? r.json() : { poolIds: [] })),
+    ])
+      .then(([pools, data]) => {
+        setPoolsForCandidate(Array.isArray(pools) ? pools : []);
+        setCandidatePoolIds(Array.isArray(data?.poolIds) ? data.poolIds : []);
+      })
+      .finally(() => setPoolDialogLoading(false));
+  }, [poolDialogOpen, candidateId]);
+
+  useEffect(() => {
+    if (!sequenceDialogOpen) return;
+    setSequenceDialogLoading(true);
+    fetch("/api/recruiters/outreach-sequences")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setSequencesForCandidate(Array.isArray(data) ? data : []))
+      .finally(() => setSequenceDialogLoading(false));
+  }, [sequenceDialogOpen]);
+
+  async function addCandidateToSequence(sequenceId: string) {
+    setAddingToSequenceId(sequenceId);
+    try {
+      const res = await fetch(`/api/recruiters/outreach-sequences/${sequenceId}/recipients`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId }),
+      });
+      if (res.ok) {
+        toast.success("Candidat ajouté à la séquence");
+        setSequenceDialogOpen(false);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error === "Candidate already in this sequence" ? "Déjà dans cette séquence" : data.error ?? "Erreur");
+      }
+    } finally {
+      setAddingToSequenceId(null);
+    }
+  }
+
+  async function addCandidateToPool(poolId: string) {
+    setAddingToPoolId(poolId);
+    try {
+      const res = await fetch(`/api/recruiters/talent-pools/${poolId}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId }),
+      });
+      if (res.ok) {
+        setCandidatePoolIds((prev) => (prev.includes(poolId) ? prev : [...prev, poolId]));
+        toast.success("Candidat ajouté au vivier");
+      } else {
+        toast.error("Erreur");
+      }
+    } finally {
+      setAddingToPoolId(null);
+    }
+  }
 
   async function toggleFavorite() {
     if (isFavorite && !confirm("Retirer ce candidat des favoris ?")) return;
@@ -229,6 +305,26 @@ export function CandidateProfileActions({
               type="button"
               variant="outline"
               size="sm"
+              onClick={() => setPoolDialogOpen(true)}
+              className="gap-2 rounded-full"
+            >
+              <Users className="h-4 w-4" />
+              Viviers
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSequenceDialogOpen(true)}
+              className="gap-2 rounded-full"
+            >
+              <Mail className="h-4 w-4" />
+              Séquences
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => { setMessageAiOpen(true); setGeneratedMessage(null); }}
               className="gap-2 rounded-full"
             >
@@ -314,6 +410,95 @@ export function CandidateProfileActions({
           )}
         </div>
       </div>
+      <Dialog open={poolDialogOpen} onOpenChange={setPoolDialogOpen} title="Ajouter à un vivier">
+        <div className="space-y-3">
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Ce candidat sera ajouté aux viviers que vous sélectionnez. Créez des viviers depuis la page Viviers.
+          </p>
+          {poolDialogLoading ? (
+            <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
+          ) : poolsForCandidate.length === 0 ? (
+            <p className="text-sm text-[var(--muted-foreground)]">
+              Vous n&apos;avez pas encore de vivier. <Link href="/dashboard/talent-pools" className="text-[var(--primary)] underline">Créer un vivier</Link>
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {poolsForCandidate.map((pool) => {
+                const isInPool = candidatePoolIds.includes(pool.id);
+                return (
+                  <li key={pool.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)]/50 px-3 py-2 text-sm">
+                    <span className="font-medium">{pool.name}</span>
+                    <span className="text-[var(--muted-foreground)]">({pool.memberCount} candidat{pool.memberCount !== 1 ? "s" : ""})</span>
+                    {isInPool ? (
+                      <span className="text-xs text-[var(--muted-foreground)]">Déjà dans ce vivier</span>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => addCandidateToPool(pool.id)}
+                        disabled={addingToPoolId === pool.id}
+                      >
+                        {addingToPoolId === pool.id ? "Ajout…" : "Ajouter"}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="flex justify-end pt-2">
+            <Button type="button" variant="outline" onClick={() => setPoolDialogOpen(false)}>Fermer</Button>
+            {poolsForCandidate.length > 0 && (
+              <Button asChild type="button" className="ml-2">
+                <Link href="/dashboard/talent-pools">Voir mes viviers</Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </Dialog>
+      <Dialog open={sequenceDialogOpen} onOpenChange={setSequenceDialogOpen} title="Ajouter à une séquence d'outreach">
+        <div className="space-y-3">
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Ce candidat recevra les emails de la séquence (étape 1, puis relances selon le délai configuré). Créez des séquences depuis la page Séquences d&apos;outreach.
+          </p>
+          {sequenceDialogLoading ? (
+            <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
+          ) : sequencesForCandidate.length === 0 ? (
+            <p className="text-sm text-[var(--muted-foreground)]">
+              Vous n&apos;avez pas encore de séquence. <Link href="/dashboard/outreach-sequences" className="text-[var(--primary)] underline">Créer une séquence</Link>
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {sequencesForCandidate.map((seq) => (
+                <li key={seq.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)]/50 px-3 py-2 text-sm">
+                  <span className="font-medium">{seq.name}</span>
+                  <span className="text-[var(--muted-foreground)]">
+                    {seq.stepCount} étape(s) · {seq.recipientCount} dest.
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addCandidateToSequence(seq.id)}
+                    disabled={addingToSequenceId === seq.id}
+                  >
+                    {addingToSequenceId === seq.id ? "Ajout…" : "Ajouter"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex justify-end pt-2">
+            <Button type="button" variant="outline" onClick={() => setSequenceDialogOpen(false)}>Fermer</Button>
+            {sequencesForCandidate.length > 0 && (
+              <Button asChild type="button" className="ml-2">
+                <Link href="/dashboard/outreach-sequences">Voir mes séquences</Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </Dialog>
       <Dialog open={messageAiOpen} onOpenChange={setMessageAiOpen} title="Générer un message avec l'IA">
           <div className="space-y-4">
             <div>
@@ -385,6 +570,78 @@ export function CandidateProfileActions({
                     Régénérer
                   </Button>
                 </div>
+              </>
+            )}
+          </div>
+        </Dialog>
+      <Dialog open={shareLinkOpen} onOpenChange={(open) => { setShareLinkOpen(open); if (!open) setShareLinkUrl(null); }} title="Lien de partage">
+          <div className="space-y-4">
+            <p className="text-sm text-[var(--muted-foreground)]">
+              Créez un lien sécurisé pour partager ce profil (manager, externe). Le lien donne accès à une version lecture seule et expire après la durée choisie.
+            </p>
+            {!shareLinkUrl ? (
+              <>
+                <div>
+                  <Label className="text-sm font-medium text-[var(--foreground)]">Validité du lien</Label>
+                  <select
+                    value={shareLinkExpiresDays}
+                    onChange={(e) => setShareLinkExpiresDays(Number(e.target.value))}
+                    className="mt-1.5 w-full rounded-xl border border-[var(--input)] bg-[var(--background)] px-3 py-2 text-sm"
+                  >
+                    <option value={7}>7 jours</option>
+                    <option value={14}>14 jours</option>
+                    <option value={30}>30 jours</option>
+                    <option value={90}>90 jours</option>
+                  </select>
+                </div>
+                <Button
+                  type="button"
+                  onClick={async () => {
+                    setShareLinkCreating(true);
+                    try {
+                      const res = await fetch(`/api/recruiters/candidates/${candidateId}/share-link`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ expiresInDays: shareLinkExpiresDays }),
+                      });
+                      const data = await res.json().catch(() => ({}));
+                      if (res.ok && data.url) {
+                        const fullUrl = data.url.startsWith("http") ? data.url : `${typeof window !== "undefined" ? window.location.origin : ""}${data.url}`;
+                        setShareLinkUrl(fullUrl);
+                        toast.success("Lien créé");
+                      } else toast.error(data.error ?? "Erreur");
+                    } finally {
+                      setShareLinkCreating(false);
+                    }
+                  }}
+                  disabled={shareLinkCreating}
+                  className="w-full gap-2 rounded-full"
+                >
+                  {shareLinkCreating ? "Création…" : "Créer le lien"}
+                </Button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2">
+                  <input type="text" readOnly value={shareLinkUrl} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(shareLinkUrl).then(() => {
+                        setShareLinkCopied(true);
+                        toast.success("Lien copié");
+                        setTimeout(() => setShareLinkCopied(false), 2000);
+                      });
+                    }}
+                  >
+                    {shareLinkCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    {shareLinkCopied ? "Copié" : "Copier"}
+                  </Button>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => setShareLinkUrl(null)} className="rounded-full">
+                  Créer un autre lien
+                </Button>
               </>
             )}
           </div>

@@ -17,7 +17,7 @@ export default async function EditOfferPage({
   if (role !== "recruiter") redirect("/dashboard");
 
   const { id } = await params;
-  const offer = await getOfferForEdit(id);
+  const { offer, pendingApprovalStepId } = await getOfferForEdit(id);
   if (!offer) notFound();
 
   const applicationCount = offer._count?.applications ?? 0;
@@ -43,8 +43,8 @@ export default async function EditOfferPage({
       </h1>
       <p className="mt-1 text-[var(--muted-foreground)]">{offer.title}</p>
       <OfferEditTabs
-        formContent={<EditJobOfferForm offer={offer} className="mt-0" />}
-        applicationsContent={<OfferApplicationsBlock jobOfferId={id} offerTitle={offer.title} screeningQuestions={offer.screeningQuestions as Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> | null} className="mt-0" />}
+        formContent={<EditJobOfferForm offer={offer} pendingApprovalStepId={pendingApprovalStepId} className="mt-0" />}
+        applicationsContent={<OfferApplicationsBlock jobOfferId={id} offerTitle={offer.title} screeningQuestions={offer.screeningQuestions as Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> | null} pipelineStages={(offer as { pipelineStages?: Array<{ value: string; label: string; displayOrder: number }> | null }).pipelineStages ?? null} anonymousUntilStage={(offer as { anonymousUntilStage?: string | null }).anonymousUntilStage ?? null} schedulingLinkUrl={(offer as { schedulingLinkUrl?: string | null }).schedulingLinkUrl ?? null} className="mt-0" />}
         applicationCount={applicationCount}
       />
     </div>

@@ -25,7 +25,7 @@ import {
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> };
 
 const getCachedPublishedOffer = cache(async (id: string) => {
   return prisma.jobOffer.findFirst({
@@ -64,8 +64,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function OffreDetailPage({ params }: Props) {
+export default async function OffreDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const ref = typeof resolvedSearchParams?.ref === "string" ? resolvedSearchParams.ref : undefined;
   const offer = await getCachedPublishedOffer(id);
   if (!offer) notFound();
 
@@ -363,32 +365,32 @@ export default async function OffreDetailPage({ params }: Props) {
               </Card>
             )}
 
-            <Card id="postuler" className="overflow-hidden rounded-2xl border-2 border-[var(--primary)]/30 bg-[var(--secondary)]/30 p-6 sm:p-8">
+            <Card id="postuler" className="overflow-hidden rounded-2xl border-2 border-[var(--primary)]/30 bg-[var(--secondary)]/30 p-6 shadow-[var(--shadow-sm)] sm:p-8">
               <h2 className="text-lg font-semibold text-[var(--foreground)]">Postuler à cette offre</h2>
-              <p className="mt-2 text-[var(--gray-600)]">
+              <p className="mt-2 text-[var(--muted-foreground)]">
                 Pour déposer votre candidature, enregistrer l&apos;offre en favori ou accéder à votre espace candidat, connectez-vous ou créez un compte gratuit.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Button asChild className="gap-2 rounded-full bg-[var(--primary)]">
-                  <Link href={`/login?callbackUrl=${encodeURIComponent(`/dashboard/jobs?offerId=${offer.id}`)}`}>
+                <Button asChild className="gap-2 rounded-full bg-[var(--primary)] shadow-sm hover:bg-[var(--primary-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2">
+                  <Link href={`/login?callbackUrl=${encodeURIComponent(`/dashboard/jobs?offerId=${offer.id}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`)}`}>
                     <LogIn className="h-4 w-4" />
                     Se connecter pour postuler
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="rounded-full">
-                  <Link href={`/register?role=candidate&callbackUrl=${encodeURIComponent(`/dashboard/jobs?offerId=${offer.id}`)}`}>
+                <Button asChild variant="outline" className="rounded-full border-[var(--border)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2">
+                  <Link href={`/register?role=candidate&callbackUrl=${encodeURIComponent(`/dashboard/jobs?offerId=${offer.id}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`)}`}>
                     Créer un compte candidat
                   </Link>
                 </Button>
               </div>
-              <p className="mt-4 text-sm text-[var(--gray-500)]">
+              <p className="mt-4 text-sm text-[var(--muted-foreground)]">
                 <CopyOfferLink url={`${SITE_URL}/offres/${offer.id}`} className="text-[var(--primary)]" />
                 {" · "}
-                <Link href="/offres" className="text-[var(--primary)] hover:underline">
+                <Link href="/offres" className="text-[var(--primary)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2 rounded">
                   Voir toutes les offres
                 </Link>
                 {" · "}
-                <Link href="/fonctionnalites" className="text-[var(--primary)] hover:underline">
+                <Link href="/fonctionnalites" className="text-[var(--primary)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2 rounded">
                   Fonctionnalités
                 </Link>
               </p>

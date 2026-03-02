@@ -11,27 +11,27 @@ function RegisterContent() {
   const role = searchParams.get("role");
 
   return (
-    <div className="min-h-screen-safe min-h-screen bg-[var(--feed-bg)]">
-      <header className="border-b border-[var(--gray-200)] bg-[var(--card)] shadow-[var(--shadow-card)] pt-safe">
+    <div className="min-h-screen-safe min-h-screen bg-[var(--feed-bg)] bg-gradient-to-b from-[var(--feed-bg)] via-[var(--background)] to-[var(--feed-bg)]">
+      <header className="border-b border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-sm)] pt-safe">
         <div className="layout-container flex h-14 min-h-[56px] max-w-6xl items-center">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-tight text-[var(--foreground)] min-tap-target inline-flex items-center py-2"
+            className="text-lg font-semibold tracking-tight text-[var(--foreground)] min-tap-target inline-flex items-center py-2 rounded-lg hover:opacity-90 transition-opacity"
           >
             CVthèque
           </Link>
         </div>
       </header>
 
-      <main className="layout-container max-w-md py-8 pb-safe sm:py-10">
+      <main className="layout-container max-w-md py-10 pb-safe sm:py-12">
         <h1 className="text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">Créer un compte</h1>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+        <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">
           Choisissez votre profil pour accéder à l&apos;espace candidat ou recruteur.
         </p>
-        <div className="mt-6 mb-6 flex gap-0.5 rounded-xl bg-[var(--muted)] p-1.5">
+        <div className="mt-6 mb-6 flex gap-0.5 rounded-2xl bg-[var(--muted)] p-1.5">
           <Link
             href="/register?role=candidate"
-            className={`flex flex-1 flex-col items-center rounded-lg py-3 px-2 text-center text-sm font-medium transition-all min-h-[48px] min-tap-target justify-center ${
+            className={`flex flex-1 flex-col items-center rounded-xl py-3.5 px-3 text-center text-sm font-medium transition-all min-h-[48px] min-tap-target justify-center ${
               !role || role === "candidate"
                 ? "bg-[var(--card)] text-[var(--foreground)] shadow-[var(--shadow-sm)]"
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
@@ -43,7 +43,7 @@ function RegisterContent() {
           </Link>
           <Link
             href="/register?role=recruiter"
-            className={`flex flex-1 flex-col items-center rounded-lg py-3 px-2 text-center text-sm font-medium transition-all min-h-[48px] min-tap-target justify-center ${
+            className={`flex flex-1 flex-col items-center rounded-xl py-3.5 px-3 text-center text-sm font-medium transition-all min-h-[48px] min-tap-target justify-center ${
               role === "recruiter"
                 ? "bg-[var(--card)] text-[var(--foreground)] shadow-[var(--shadow-sm)]"
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"

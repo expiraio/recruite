@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3, MessageSquare } from "lucide-react";
+import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3, MessageSquare, ClipboardList, FileText, CalendarClock, Trash2, Copy, Link2, Code2 } from "lucide-react";
 import { toast } from "sonner";
 import { Drawer } from "@/components/ui/drawer";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -21,6 +21,7 @@ type ApplicationItem = {
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
+  agency?: { id: string; name: string } | null;
   screeningAnswers?: Record<string, string> | null;
   screeningKnockout?: boolean;
   candidate: {
@@ -35,7 +36,7 @@ type ApplicationItem = {
   };
 };
 
-const PIPELINE_STAGE_OPTIONS: { value: string; label: string }[] = [
+const DEFAULT_PIPELINE_STAGE_OPTIONS: { value: string; label: string }[] = [
   { value: "", label: "— Étape —" },
   { value: "viewed", label: "En cours d'examen" },
   { value: "shortlisted", label: "Présélectionné" },
@@ -78,13 +79,43 @@ export function OfferApplicationsBlock({
   jobOfferId,
   offerTitle,
   screeningQuestions: offerScreeningQuestions = null,
+  pipelineStages: offerPipelineStages = null,
+  anonymousUntilStage = null,
+  schedulingLinkUrl = null,
   className = "",
 }: {
   jobOfferId: string;
   offerTitle?: string;
   screeningQuestions?: Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> | null;
+  pipelineStages?: Array<{ value: string; label: string; displayOrder: number }> | null;
+  anonymousUntilStage?: string | null;
+  schedulingLinkUrl?: string | null;
   className?: string;
 }) {
+  const PIPELINE_STAGE_OPTIONS = useMemo(() => {
+    if (offerPipelineStages && offerPipelineStages.length > 0) {
+      const sorted = [...offerPipelineStages].sort((a, b) => a.displayOrder - b.displayOrder);
+      return [{ value: "", label: "— Étape —" }, ...sorted.map((s) => ({ value: s.value, label: s.label }))];
+    }
+    return DEFAULT_PIPELINE_STAGE_OPTIONS;
+  }, [offerPipelineStages]);
+  /** Order of pipeline stages for anonymous-until-stage: lower = earlier. Unknown stages get 999. */
+  const pipelineStageOrder = useMemo(() => {
+    const order: Record<string, number> = {};
+    PIPELINE_STAGE_OPTIONS.forEach((opt, i) => {
+      if (opt.value) order[opt.value] = i;
+    });
+    return order;
+  }, [PIPELINE_STAGE_OPTIONS]);
+  function getStageOrder(stage: string | null): number {
+    if (!stage) return -1;
+    return pipelineStageOrder[stage] ?? 999;
+  }
+  function showAnonymized(app: ApplicationItem): boolean {
+    if (!anonymousUntilStage) return false;
+    if (app.identityRevealedAt) return false;
+    return getStageOrder(app.pipelineStage) < getStageOrder(anonymousUntilStage);
+  }
   const [list, setList] = useState<ApplicationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("");
@@ -111,9 +142,95 @@ export function OfferApplicationsBlock({
   } | null>(null);
   const [matchLoading, setMatchLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "list" | "kanban">("cards");
-  const [applicationNotes, setApplicationNotes] = useState<Array<{ id: string; content: string; createdAt: string }>>([]);
+  const [kanbanDrag, setKanbanDrag] = useState<{ applicationId: string; fromStage: string | null } | null>(null);
+  const [kanbanDropTarget, setKanbanDropTarget] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const [applicationNotes, setApplicationNotes] = useState<Array<{ id: string; content: string; createdAt: string; visibility?: string }>>([]);
+  const [applicationInterviews, setApplicationInterviews] = useState<Array<{ id: string; scheduledAt: string; endAt: string; durationMinutes: number; title: string; meetingUrl?: string | null; status: string }>>([]);
+  const [applicationInterviewsLoading, setApplicationInterviewsLoading] = useState(false);
+  const [feedbackLinks, setFeedbackLinks] = useState<Array<{ id: string; title: string; scheduledAt: string; tokens: Array<{ id: string; url: string; expiresAt: string; invitedEmail: string | null; submittedAt: string | null; createdAt: string }> }>>([]);
+  const [feedbackLinkCreating, setFeedbackLinkCreating] = useState(false);
+  const [feedbackLinkInterviewId, setFeedbackLinkInterviewId] = useState<string>("");
+  const [feedbackLinkEmail, setFeedbackLinkEmail] = useState("");
+  const [newInterviewDate, setNewInterviewDate] = useState("");
+  const [newInterviewTime, setNewInterviewTime] = useState("10:00");
+  const [newInterviewDuration, setNewInterviewDuration] = useState(45);
+  const [newInterviewTitle, setNewInterviewTitle] = useState("Entretien");
+  const [newInterviewMeetingUrl, setNewInterviewMeetingUrl] = useState("");
+  const [addingInterview, setAddingInterview] = useState(false);
   const [noteInput, setNoteInput] = useState("");
+  const [noteVisibility, setNoteVisibility] = useState<"private" | "team" | "manager">("team");
   const [noteSubmitting, setNoteSubmitting] = useState(false);
+  const [companyAgencies, setCompanyAgencies] = useState<Array<{ id: string; name: string }>>([]);
+  const [companyAgenciesLoading, setCompanyAgenciesLoading] = useState(false);
+  const [agencyUpdating, setAgencyUpdating] = useState(false);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [comparisonData, setComparisonData] = useState<{
+    assessments: Array<{ id: string; name: string; type: string; displayOrder: number }>;
+    rows: Array<{
+      applicationId: string;
+      candidateId: string | null;
+      candidateName: string;
+      results: Record<string, { score: number | null; completedAt: string | null; recruiterNote: string | null }>;
+    }>;
+  } | null>(null);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
+  type ScorecardCriterion = { id: string; name: string; description: string | null; displayOrder: number };
+  type ScorecardEval = { criterionId: string; rating: string; comment: string | null };
+  const [scorecardCriteria, setScorecardCriteria] = useState<ScorecardCriterion[]>([]);
+  const [scorecardForm, setScorecardForm] = useState<Record<string, { rating: string; comment: string }>>({});
+  const [scorecardLoading, setScorecardLoading] = useState(false);
+  const [scorecardSaving, setScorecardSaving] = useState(false);
+  type OnboardingChecklistItem = { id: string; role: string; label: string; done: boolean; displayOrder: number };
+  type OfferLetterApprovalStep = { id: string; stepOrder: number; approver: { id: string; firstName: string; lastName: string }; status: string; commentedAt: string | null; comment: string | null };
+  type OfferLetterItem = {
+    id: string;
+    status: string;
+    bodyHtml: string;
+    sentAt: string | null;
+    signedAt?: string | null;
+    expiresAt: string | null;
+    handoffUrl?: string | null;
+    startDate?: string | null;
+    onboardingChecklistItems?: OnboardingChecklistItem[];
+    currentApproval?: {
+      id: string;
+      status: string;
+      submittedAt: string;
+      submittedBy: { id: string; firstName: string; lastName: string };
+      steps: OfferLetterApprovalStep[];
+    } | null;
+  };
+  const [offerLetter, setOfferLetter] = useState<OfferLetterItem | null>(null);
+  const [offerLetterBody, setOfferLetterBody] = useState("");
+  const [handoffUrlInput, setHandoffUrlInput] = useState("");
+  const [handoffUrlSaving, setHandoffUrlSaving] = useState(false);
+  const [startDateInput, setStartDateInput] = useState("");
+  const [startDateSaving, setStartDateSaving] = useState(false);
+  const [newChecklistRole, setNewChecklistRole] = useState("IT");
+  const [newChecklistLabel, setNewChecklistLabel] = useState("");
+  const [checklistAdding, setChecklistAdding] = useState(false);
+  const [checklistTogglingId, setChecklistTogglingId] = useState<string | null>(null);
+  const [offerLetterLoading, setOfferLetterLoading] = useState(false);
+  const [offerLetterSaving, setOfferLetterSaving] = useState(false);
+  type OfferLetterTemplateItem = { id: string; label: string; body: string };
+  const [offerLetterTemplates, setOfferLetterTemplates] = useState<OfferLetterTemplateItem[]>([]);
+  const [currentRecruiterId, setCurrentRecruiterId] = useState<string | null>(null);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [companyRecruitersForApproval, setCompanyRecruitersForApproval] = useState<Array<{ id: string; firstName: string; lastName: string }>>([]);
+  const [selectedApproverIds, setSelectedApproverIds] = useState<Set<string>>(new Set());
+  const [approvalSubmitting, setApprovalSubmitting] = useState(false);
+  const [approvalResponding, setApprovalResponding] = useState(false);
+  const [approvalComment, setApprovalComment] = useState("");
+  const [showApprovalPicker, setShowApprovalPicker] = useState(false);
+  type InterviewGuideForDrawer = { id: string; name: string; questions: { id: string; questionText: string; criterionName: string | null; starHint: string | null }[] };
+  const [interviewGuidesForDrawer, setInterviewGuidesForDrawer] = useState<InterviewGuideForDrawer[]>([]);
+  const [interviewGuidesForDrawerLoading, setInterviewGuidesForDrawerLoading] = useState(false);
+  type AssessmentForDrawer = { id: string; name: string; type: string; displayOrder: number; result: { id: string; score: number | null; recruiterNote: string | null; completedAt: string | null; createdAt: string } | null };
+  const [applicationAssessments, setApplicationAssessments] = useState<AssessmentForDrawer[]>([]);
+  const [applicationAssessmentsLoading, setApplicationAssessmentsLoading] = useState(false);
+  const [assessmentResultSavingId, setAssessmentResultSavingId] = useState<string | null>(null);
   /** Match scores for list: candidateId -> result or "loading" */
   const [matchByCandidateId, setMatchByCandidateId] = useState<Record<string, {
     overallScore?: number;
@@ -139,6 +256,51 @@ export function OfferApplicationsBlock({
       }
     } finally {
       setRevealingId(null);
+    }
+  }
+
+  function toggleSelection(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function selectAllFiltered() {
+    setSelectedIds(new Set(filteredList.map((a) => a.id)));
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
+
+  async function bulkUpdateStage(pipelineStage: string) {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBulkSubmitting(true);
+    try {
+      const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationIds: ids, pipelineStage }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.updated != null) {
+        toast.success(`${data.updated} candidature(s) mise(s) à jour`);
+        setSelectedIds(new Set());
+        setPreviewApp(null);
+        const params = new URLSearchParams();
+        if (statusFilter) params.set("status", statusFilter);
+        const listRes = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications?${params}`);
+        const listData = await listRes.json().catch(() => ({}));
+        setList(listData.applications ?? []);
+      } else {
+        toast.error(data.error ?? "Erreur lors de la mise à jour");
+      }
+    } finally {
+      setBulkSubmitting(false);
     }
   }
 
@@ -216,15 +378,15 @@ export function OfferApplicationsBlock({
   }, [sortedList, scoreMinFilter, matchByCandidateId]);
 
   const kanbanData = useMemo(() => {
-    const order = ["viewed", "shortlisted", "interview", "offer", "hired", "rejected"] as const;
+    const order = PIPELINE_STAGE_OPTIONS.filter((o) => o.value).map((o) => o.value);
     const byStage: Record<string, ApplicationItem[]> = {};
     order.forEach((s) => (byStage[s] = []));
     listForKanban.forEach((app) => {
-      const s = (app.pipelineStage && (order as readonly string[]).includes(app.pipelineStage)) ? app.pipelineStage : "viewed";
+      const s = app.pipelineStage && order.includes(app.pipelineStage) ? app.pipelineStage : (order[0] ?? "viewed");
       byStage[s].push(app);
     });
     return { order, byStage };
-  }, [listForKanban]);
+  }, [listForKanban, PIPELINE_STAGE_OPTIONS]);
 
   const listCandidateIdsKey = useMemo(
     () => [...new Set(pipelineFilteredList.map((a: ApplicationItem) => a.candidate?.id).filter(Boolean))].sort().join(","),
@@ -255,6 +417,166 @@ export function OfferApplicationsBlock({
       .then((data) => setApplicationNotes(data.notes ?? []))
       .catch(() => setApplicationNotes([]));
   }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setApplicationInterviews([]);
+      return;
+    }
+    setApplicationInterviewsLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/interviews`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setApplicationInterviews(Array.isArray(data) ? data : []))
+      .catch(() => setApplicationInterviews([]))
+      .finally(() => setApplicationInterviewsLoading(false));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setFeedbackLinks([]);
+      return;
+    }
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/feedback-links`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setFeedbackLinks(Array.isArray(data) ? data : []))
+      .catch(() => setFeedbackLinks([]));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setScorecardCriteria([]);
+      setScorecardForm({});
+      return;
+    }
+    setScorecardLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/scorecard`)
+      .then((r) => (r.ok ? r.json() : { criteria: [], evaluations: [] }))
+      .then((data) => {
+        const criteria = data.criteria ?? [];
+        const evaluations = data.evaluations ?? [];
+        setScorecardCriteria(criteria);
+        const form: Record<string, { rating: string; comment: string }> = {};
+        criteria.forEach((c: ScorecardCriterion) => {
+          const ev = evaluations.find((e: ScorecardEval) => e.criterionId === c.id);
+          form[c.id] = { rating: ev?.rating ?? "", comment: ev?.comment ?? "" };
+        });
+        setScorecardForm(form);
+      })
+      .catch(() => {
+        setScorecardCriteria([]);
+        setScorecardForm({});
+      })
+      .finally(() => setScorecardLoading(false));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    if (!comparisonOpen || !jobOfferId) return;
+    setComparisonLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/assessment-comparison`)
+      .then((r) => (r.ok ? r.json() : { assessments: [], rows: [] }))
+      .then((data) => setComparisonData({ assessments: data.assessments ?? [], rows: data.rows ?? [] }))
+      .catch(() => setComparisonData({ assessments: [], rows: [] }))
+      .finally(() => setComparisonLoading(false));
+  }, [comparisonOpen, jobOfferId]);
+
+  useEffect(() => {
+    setComparisonData(null);
+  }, [jobOfferId]);
+
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setOfferLetter(null);
+      setOfferLetterBody("");
+      return;
+    }
+    setOfferLetterLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`)
+      .then((r) => (r.ok ? r.json() : { letter: null }))
+      .then((data) => {
+        const letter = data.letter ?? null;
+        setOfferLetter(letter);
+        setOfferLetterBody(letter?.bodyHtml ?? "");
+        setHandoffUrlInput(letter?.handoffUrl ?? "");
+        setStartDateInput(letter?.startDate ? new Date(letter.startDate).toISOString().slice(0, 10) : "");
+        setShowApprovalPicker(false);
+      })
+      .catch(() => {
+        setOfferLetter(null);
+        setOfferLetterBody("");
+      })
+      .finally(() => setOfferLetterLoading(false));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    fetch("/api/recruiters/offer-letter-templates")
+      .then((r) => (r.ok ? r.json() : { templates: [] }))
+      .then((data) => setOfferLetterTemplates(data.templates ?? []))
+      .catch(() => setOfferLetterTemplates([]));
+  }, []);
+
+  useEffect(() => {
+    if (offerLetter?.status === "draft" || offerLetter?.status === "pending_approval") {
+      fetch("/api/users/me")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const id = data?.recruiterProfile?.id ?? null;
+          setCurrentRecruiterId(id);
+          if (data?.referralCode) setReferralCode(data.referralCode);
+        })
+        .catch(() => setCurrentRecruiterId(null));
+    } else {
+      setCurrentRecruiterId(null);
+    }
+  }, [offerLetter?.status]);
+
+  useEffect(() => {
+    if (referralCode) return;
+    fetch("/api/users/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data?.referralCode && setReferralCode(data.referralCode))
+      .catch(() => {});
+    // Load referral code once on mount for "Partager (cooptation)" button
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setInterviewGuidesForDrawer([]);
+      return;
+    }
+    setInterviewGuidesForDrawerLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/interview-guides`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setInterviewGuidesForDrawer(Array.isArray(data) ? data : []))
+      .catch(() => setInterviewGuidesForDrawer([]))
+      .finally(() => setInterviewGuidesForDrawerLoading(false));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setApplicationAssessments([]);
+      return;
+    }
+    setApplicationAssessmentsLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/assessment-results`)
+      .then((r) => (r.ok ? r.json() : { assessments: [] }))
+      .then((data) => setApplicationAssessments(data.assessments ?? []))
+      .catch(() => setApplicationAssessments([]))
+      .finally(() => setApplicationAssessmentsLoading(false));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
+    if (!previewApp?.id) {
+      setCompanyAgencies([]);
+      return;
+    }
+    setCompanyAgenciesLoading(true);
+    fetch("/api/recruiters/company/agencies")
+      .then((r) => (r.ok ? r.json() : { agencies: [] }))
+      .then((data) => setCompanyAgencies(Array.isArray(data.agencies) ? data.agencies : []))
+      .catch(() => setCompanyAgencies([]))
+      .finally(() => setCompanyAgenciesLoading(false));
+  }, [previewApp?.id]);
 
   // Load match scores for list candidates (non-blind) with limited concurrency
   useEffect(() => {
@@ -333,6 +655,29 @@ export function OfferApplicationsBlock({
     }
   }
 
+  async function updateApplicationAgency(applicationId: string, agencyId: string | null) {
+    setAgencyUpdating(true);
+    try {
+      const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${applicationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agencyId }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        const agency = agencyId ? companyAgencies.find((a) => a.id === agencyId) : null;
+        setList((prev) => prev.map((a) => (a.id === applicationId ? { ...a, agency: agency ?? null } : a)));
+        if (previewApp?.id === applicationId) setPreviewApp((p) => (p ? { ...p, agency: agency ?? null } : null));
+        toast.success(agency ? `Soumis par : ${agency.name}` : "Agence retirée");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err?.error ?? "Erreur");
+      }
+    } finally {
+      setAgencyUpdating(false);
+    }
+  }
+
   function quickShortlist(app: ApplicationItem) {
     if (app.status !== "applied") return;
     updatePipelineStage(app.id, "shortlisted");
@@ -344,7 +689,7 @@ export function OfferApplicationsBlock({
     const headers = ["Nom", "Prénom", "Poste actuel", "Lieu", "Expérience (ans)", "Statut", "Étape", hasScores ? "Score match %" : "", "Source", "Présélection", "Message", "Date"].filter(Boolean);
     const rows = toExport.map((app) => {
       const score = getAppMatchScore(app, matchByCandidateId);
-      const sourceLabel = app.applicationSource ?? (app.utmSource ? app.utmSource : null) ?? "—";
+      const sourceLabel = app.agency ? `Agence : ${app.agency.name}` : (app.applicationSource ?? (app.utmSource ? app.utmSource : null) ?? "—");
       const preselectLabel = app.screeningKnockout ? "Rejeté (présélection)" : "—";
       const base = [
         app.candidate.lastName,
@@ -499,6 +844,17 @@ export function OfferApplicationsBlock({
               </button>
             </Tooltip>
           </div>
+          <Tooltip content="Tableau des résultats des tests côte à côte" side="bottom">
+            <button
+              type="button"
+              onClick={() => setComparisonOpen((o) => !o)}
+              className={`rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm gap-1.5 inline-flex items-center ${comparisonOpen ? "bg-[var(--secondary)] text-[var(--primary)]" : "bg-muted/50 text-muted-foreground hover:text-foreground"}`}
+              aria-label="Tableau des tests"
+            >
+              <Code2 className="h-4 w-4" />
+              Tableau des tests
+            </button>
+          </Tooltip>
           {filteredList.length > 0 && (
             <Tooltip content="Télécharger la liste des candidatures en fichier CSV (Excel)" side="bottom">
               <Button variant="outline" size="sm" onClick={exportCsv} className="gap-1.5">
@@ -507,8 +863,138 @@ export function OfferApplicationsBlock({
               </Button>
             </Tooltip>
           )}
+          <Tooltip content={referralCode ? "Copier le lien de l'offre avec votre code cooptation (les candidatures seront reliées à vous)" : "Chargement du code cooptation…"} side="bottom">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={!referralCode}
+              onClick={() => {
+                if (!referralCode) return;
+                const url = `${typeof window !== "undefined" ? window.location.origin : ""}/offres/${jobOfferId}?ref=${encodeURIComponent(referralCode)}`;
+                void navigator.clipboard.writeText(url).then(() => toast.success("Lien cooptation copié"));
+              }}
+            >
+              <Link2 className="h-4 w-4" />
+              Partager (cooptation)
+            </Button>
+          </Tooltip>
+          {filteredList.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={selectedIds.size > 0 ? clearSelection : selectAllFiltered}
+              className="gap-1.5"
+            >
+              {selectedIds.size > 0 ? "Tout désélectionner" : "Sélectionner tout"}
+            </Button>
+          )}
         </div>
       </div>
+      {comparisonOpen && (
+        <Card className="mb-4 overflow-hidden rounded-xl border-[var(--card-border)]">
+          <CardContent className="p-0">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
+              <span className="text-sm font-medium text-[var(--foreground)] flex items-center gap-2">
+                <Code2 className="h-4 w-4 text-[var(--muted-foreground)]" />
+                Comparaison des résultats des tests
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setComparisonOpen(false)}>
+                Fermer
+              </Button>
+            </div>
+            {comparisonLoading ? (
+              <div className="p-6 text-center text-sm text-[var(--muted-foreground)]">Chargement…</div>
+            ) : !comparisonData ? null : comparisonData.assessments.length === 0 ? (
+              <p className="p-4 text-sm text-[var(--muted-foreground)]">Aucun test configuré pour cette offre. Ajoutez des tests dans la fiche offre.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--muted)]/30">
+                      <th className="text-left px-3 py-2 font-medium text-[var(--foreground)]">Candidat</th>
+                      {comparisonData.assessments.map((a) => (
+                        <th key={a.id} className="text-left px-3 py-2 font-medium text-[var(--foreground)] whitespace-nowrap" title={a.type}>
+                          {a.name}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparisonData.rows.map((row) => (
+                      <tr key={row.applicationId} className="border-b border-[var(--border)] hover:bg-[var(--muted)]/20">
+                        <td className="px-3 py-2 font-medium text-[var(--foreground)]">
+                          <button
+                            type="button"
+                            className="text-left hover:underline"
+                            onClick={() => {
+                              const app = list.find((a) => a.id === row.applicationId);
+                              if (app) setPreviewApp(app);
+                            }}
+                          >
+                            {row.candidateName}
+                          </button>
+                        </td>
+                        {comparisonData.assessments.map((a) => {
+                          const res = row.results[a.id];
+                          return (
+                            <td key={a.id} className="px-3 py-2 text-[var(--muted-foreground)]">
+                              {res?.score != null ? (
+                                <span className="font-medium text-[var(--foreground)]">{res.score}/100</span>
+                              ) : (
+                                <span className="text-[var(--muted-foreground)]">—</span>
+                              )}
+                              {res?.completedAt && (
+                                <span className="ml-1 text-xs text-[var(--muted-foreground)]">
+                                  ({new Date(res.completedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })})
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+      {selectedIds.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 px-3 py-2">
+          <span className="text-sm font-medium text-[var(--foreground)]">
+            {selectedIds.size} sélectionnée{selectedIds.size > 1 ? "s" : ""}
+          </span>
+          <select
+            value=""
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v) bulkUpdateStage(v);
+              e.target.value = "";
+            }}
+            disabled={bulkSubmitting}
+            className="rounded-md border border-[var(--input)] bg-[var(--background)] px-2 py-1.5 text-sm"
+          >
+            <option value="">Déplacer vers…</option>
+            {PIPELINE_STAGE_OPTIONS.filter((o) => o.value).map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => bulkUpdateStage("rejected")}
+            disabled={bulkSubmitting}
+            className="text-[var(--destructive)] hover:bg-[var(--destructive)]/10"
+          >
+            Rejeter
+          </Button>
+          <Button variant="ghost" size="sm" onClick={clearSelection}>
+            Annuler
+          </Button>
+        </div>
+      )}
       {(sortBy === "scoreDesc" || sortBy === "scoreAsc") && scoresLoadingCount > 0 && filteredList.length > 0 && (
         <p className="mb-2 flex items-center gap-2 rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/5 px-3 py-2 text-sm text-[var(--muted-foreground)]">
           <Sparkles className="h-4 w-4 shrink-0 text-[var(--primary)]" />
@@ -563,10 +1049,29 @@ export function OfferApplicationsBlock({
             {kanbanData.order.map((stageKey) => {
               const stageLabel = PIPELINE_STAGE_OPTIONS.find((o) => o.value === stageKey)?.label ?? stageKey;
               const apps = kanbanData.byStage[stageKey] ?? [];
+              const isDropTarget = kanbanDropTarget === stageKey;
               return (
                 <div
                   key={stageKey}
-                  className="flex min-w-[180px] flex-col rounded-xl border border-[var(--border)] bg-[var(--card)]"
+                  className={`flex min-w-[180px] flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] transition-colors ${isDropTarget ? "ring-2 ring-[var(--primary)] bg-[var(--primary)]/5" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    setKanbanDropTarget(stageKey);
+                  }}
+                  onDragLeave={() => setKanbanDropTarget(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setKanbanDropTarget(null);
+                    const raw = e.dataTransfer.getData("application/json");
+                    if (!raw) return;
+                    try {
+                      const d = JSON.parse(raw) as { applicationId?: string; fromStage?: string | null };
+                      if (d.applicationId && d.fromStage !== stageKey) updatePipelineStage(d.applicationId, stageKey);
+                    } catch {
+                      // ignore
+                    }
+                  }}
                 >
                   <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2">
                     <span className="text-sm font-semibold text-[var(--foreground)]">{stageLabel}</span>
@@ -580,14 +1085,34 @@ export function OfferApplicationsBlock({
                       const matchPct = typeof matchData === "object" && matchData
                         ? (matchData.matchReel?.overall ?? (matchData.overallScore != null ? (matchData.overallScore <= 1 ? Math.round(matchData.overallScore * 100) : Math.round(matchData.overallScore)) : null))
                         : null;
+                      const isDragging = kanbanDrag?.applicationId === app.id;
                       return (
-                        <li key={app.id}>
+                        <li
+                          key={app.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData("application/json", JSON.stringify({ applicationId: app.id, fromStage: app.pipelineStage ?? null }));
+                            e.dataTransfer.effectAllowed = "move";
+                            setKanbanDrag({ applicationId: app.id, fromStage: app.pipelineStage ?? null });
+                          }}
+                          onDragEnd={() => setKanbanDrag(null)}
+                          className={isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"}
+                        >
                           <Card className="overflow-hidden transition-shadow hover:shadow-md">
                             <CardContent className="p-2">
-                              <button
+                              <div className="flex items-start gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedIds.has(app.id)}
+                                  onChange={() => toggleSelection(app.id)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="mt-1 h-3.5 w-3.5 shrink-0 rounded border-[var(--input)]"
+                                  aria-label={`Sélectionner ${app.candidate.firstName} ${app.candidate.lastName}`}
+                                />
+                                <button
                                 type="button"
                                 onClick={() => setPreviewApp(app)}
-                                className="flex w-full items-start gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-lg -m-1 p-1"
+                                className="min-w-0 flex-1 flex items-start gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-lg -m-1 p-1"
                                 aria-label={`Aperçu de ${app.candidate.firstName} ${app.candidate.lastName}`}
                               >
                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] text-xs font-medium">
@@ -610,6 +1135,7 @@ export function OfferApplicationsBlock({
                                   )}
                                 </div>
                               </button>
+                              </div>
                               <select
                                 value={app.pipelineStage ?? ""}
                                 onChange={(e) => updatePipelineStage(app.id, e.target.value || null)}
@@ -659,6 +1185,14 @@ export function OfferApplicationsBlock({
                     className="flex w-full items-center gap-3 border-b border-[var(--border)] bg-[var(--card)] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[var(--muted)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
                     aria-label={`Aperçu de ${app.candidate.firstName} ${app.candidate.lastName}`}
                   >
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(app.id)}
+                      onChange={() => toggleSelection(app.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-4 w-4 shrink-0 rounded border-[var(--input)]"
+                      aria-label={`Sélectionner ${app.candidate.firstName} ${app.candidate.lastName}`}
+                    />
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] text-sm font-medium">
                       {(app.candidate.firstName?.[0] ?? "").toUpperCase()}{(app.candidate.lastName?.[0] ?? "").toUpperCase() || "?"}
                     </div>
@@ -712,7 +1246,7 @@ export function OfferApplicationsBlock({
         ) : (
         <ul className="space-y-2">
           {filteredList.map((app) => {
-            const isBlindAnonymous = app.blindMode && !app.identityRevealedAt;
+            const isBlindAnonymous = (app.blindMode && !app.identityRevealedAt) || showAnonymized(app);
             const matchData = !app.blindMode && app.candidate?.id ? matchByCandidateId[app.candidate.id] : undefined;
             const matchPct = typeof matchData === "object" && matchData
               ? (matchData.matchReel?.overall ?? (matchData.overallScore != null ? (matchData.overallScore <= 1 ? Math.round(matchData.overallScore * 100) : Math.round(matchData.overallScore)) : null))
@@ -773,6 +1307,14 @@ export function OfferApplicationsBlock({
               <Card className="card-linkedin transition-shadow hover:shadow-md">
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(app.id)}
+                      onChange={() => toggleSelection(app.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-4 w-4 shrink-0 rounded border-[var(--input)]"
+                      aria-label={`Sélectionner ${app.candidate.firstName} ${app.candidate.lastName}`}
+                    />
                     <button
                       type="button"
                       onClick={() => setPreviewApp(app)}
@@ -941,11 +1483,28 @@ export function OfferApplicationsBlock({
                   )}
                   <span className="text-xs text-[var(--muted-foreground)]">
                     Candidature le {new Date(previewApp.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
-                    {(previewApp.applicationSource || previewApp.utmSource) && (
-                      <> · Source : {previewApp.applicationSource ?? previewApp.utmSource}</>
+                    {(previewApp.applicationSource || previewApp.utmSource || previewApp.agency) && (
+                      <> · {previewApp.agency ? `Soumis par l'agence : ${previewApp.agency.name}` : `Source : ${previewApp.applicationSource ?? previewApp.utmSource}`}</>
                     )}
                   </span>
                 </div>
+                {(companyAgencies.length > 0 || previewApp.agency) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-[var(--muted-foreground)]">Soumis par l&apos;agence :</span>
+                    <select
+                      value={previewApp.agency?.id ?? ""}
+                      onChange={(e) => updateApplicationAgency(previewApp.id, e.target.value || null)}
+                      disabled={agencyUpdating}
+                      className="rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)]"
+                    >
+                      <option value="">Aucune</option>
+                      {companyAgencies.map((a) => (
+                        <option key={a.id} value={a.id}>{a.name}</option>
+                      ))}
+                    </select>
+                    {companyAgenciesLoading && <span className="text-xs text-[var(--muted-foreground)]">Chargement…</span>}
+                  </div>
+                )}
               </div>
             </div>
             {previewApp.screeningAnswers && Object.keys(previewApp.screeningAnswers).length > 0 && (
@@ -966,6 +1525,355 @@ export function OfferApplicationsBlock({
                 </ul>
               </div>
             )}
+            {schedulingLinkUrl && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <Link2 className="h-3.5 w-3.5" />
+                  Lien de planification
+                </h4>
+                <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                  Envoyez ce lien au candidat pour qu&apos;il choisisse un créneau (Calendly, Cal.com, etc.).
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <a
+                    href={schedulingLinkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-w-0 truncate text-sm text-[var(--primary)] underline"
+                  >
+                    {schedulingLinkUrl}
+                  </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 gap-1"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(schedulingLinkUrl);
+                        toast.success("Lien copié");
+                      } catch {
+                        toast.error("Copie impossible");
+                      }
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copier
+                  </Button>
+                </div>
+              </div>
+            )}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                <CalendarClock className="h-3.5 w-3.5" />
+                Entretiens
+              </h4>
+              {applicationInterviewsLoading ? (
+                <p className="mt-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+              ) : (
+                <>
+                  <ul className="mt-2 max-h-28 space-y-2 overflow-y-auto">
+                    {applicationInterviews.length === 0 && (
+                      <li className="text-xs text-[var(--muted-foreground)]">Aucun entretien planifié.</li>
+                    )}
+                    {applicationInterviews.map((i) => (
+                      <li key={i.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1.5 text-sm">
+                        <p className="font-medium text-[var(--foreground)]">{i.title}</p>
+                        <p className="text-[10px] text-[var(--muted-foreground)]">
+                          {new Date(i.scheduledAt).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} — {i.durationMinutes} min
+                        </p>
+                        {i.meetingUrl && (
+                          <a href={i.meetingUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-[10px] text-[var(--primary)] underline">
+                            Lien de réunion
+                          </a>
+                        )}
+                        <span className="ml-1 rounded bg-[var(--muted)] px-1.5 py-0.5 text-[10px] text-[var(--muted-foreground)]">{i.status === "scheduled" ? "Planifié" : i.status === "completed" ? "Terminé" : i.status === "cancelled" ? "Annulé" : "No-show"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <form
+                    className="mt-2 flex flex-wrap gap-2"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!previewApp?.id || !jobOfferId || !newInterviewDate.trim()) return;
+                      const scheduledAt = new Date(`${newInterviewDate}T${newInterviewTime}`);
+                      if (isNaN(scheduledAt.getTime())) {
+                        toast.error("Date ou heure invalide");
+                        return;
+                      }
+                      setAddingInterview(true);
+                      try {
+                        const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/interviews`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            scheduledAt: scheduledAt.toISOString(),
+                            durationMinutes: newInterviewDuration,
+                            title: newInterviewTitle.trim() || "Entretien",
+                            meetingUrl: newInterviewMeetingUrl.trim() || undefined,
+                          }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                          setApplicationInterviews((prev) => [data, ...prev]);
+                          setNewInterviewDate("");
+                          setNewInterviewTime("10:00");
+                          setNewInterviewTitle("Entretien");
+                          setNewInterviewMeetingUrl("");
+                          toast.success("Entretien ajouté");
+                        } else toast.error(data?.error ?? "Erreur");
+                      } finally {
+                        setAddingInterview(false);
+                      }
+                    }}
+                  >
+                    <input
+                      type="date"
+                      value={newInterviewDate}
+                      onChange={(e) => setNewInterviewDate(e.target.value)}
+                      className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                      required
+                    />
+                    <input
+                      type="time"
+                      value={newInterviewTime}
+                      onChange={(e) => setNewInterviewTime(e.target.value)}
+                      className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                    />
+                    <select
+                      value={newInterviewDuration}
+                      onChange={(e) => setNewInterviewDuration(Number(e.target.value))}
+                      className="rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                    >
+                      <option value={30}>30 min</option>
+                      <option value={45}>45 min</option>
+                      <option value={60}>1 h</option>
+                      <option value={90}>1 h 30</option>
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Titre"
+                      value={newInterviewTitle}
+                      onChange={(e) => setNewInterviewTitle(e.target.value)}
+                      className="min-w-[80px] rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                    />
+                    <input
+                      type="url"
+                      placeholder="Lien réunion (optionnel)"
+                      value={newInterviewMeetingUrl}
+                      onChange={(e) => setNewInterviewMeetingUrl(e.target.value)}
+                      className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                    />
+                    <Button type="submit" size="sm" disabled={addingInterview || !newInterviewDate.trim()}>
+                      {addingInterview ? "…" : "Ajouter"}
+                    </Button>
+                  </form>
+                </>
+              )}
+            </div>
+            {applicationInterviews.length > 0 && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <Link2 className="h-3.5 w-3.5" />
+                  Lien feedback intervieweur
+                </h4>
+                <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+                  Envoyer un lien à un manager / intervieweur pour qu&apos;il dépose son feedback sans compte.
+                </p>
+                <div className="mt-2 space-y-2">
+                  {applicationInterviews.map((inv) => {
+                    const linkData = feedbackLinks.find((f) => f.id === inv.id);
+                    const tokens = linkData?.tokens ?? [];
+                    return (
+                    <div key={inv.id}>
+                      <p className="text-[10px] font-medium text-[var(--foreground)]">{inv.title} — {new Date(inv.scheduledAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
+                      {tokens.length === 0 ? (
+                        <p className="text-[10px] text-[var(--muted-foreground)]">Aucun lien créé.</p>
+                      ) : (
+                        <ul className="mt-0.5 space-y-1">
+                          {tokens.map((t) => (
+                            <li key={t.id} className="flex flex-wrap items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[10px]">
+                              <span className="text-[var(--muted-foreground)]">{t.invitedEmail || "Lien"}</span>
+                              <span className="text-[var(--muted-foreground)]">· expire {new Date(t.expiresAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
+                              {t.submittedAt ? <span className="rounded bg-[var(--status-success-bg)] px-1 text-[var(--status-success)]">Reçu</span> : <span className="rounded bg-[var(--muted)] px-1 text-[var(--muted-foreground)]">En attente</span>}
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 gap-0.5 px-1"
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(t.url);
+                                    toast.success("Lien copié");
+                                  } catch { toast.error("Copie impossible"); }
+                                }}
+                              >
+                                <Copy className="h-3 w-3" /> Copier
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <input
+                          type="email"
+                          placeholder="Email (optionnel)"
+                          value={feedbackLinkInterviewId === inv.id ? feedbackLinkEmail : ""}
+                          onChange={(e) => { setFeedbackLinkInterviewId(inv.id); setFeedbackLinkEmail(e.target.value); }}
+                          className="min-w-[120px] rounded border border-input bg-background px-2 py-1 text-[10px]"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-6 text-[10px]"
+                          disabled={feedbackLinkCreating}
+                          onClick={async () => {
+                            if (!jobOfferId || !previewApp?.id) return;
+                            setFeedbackLinkCreating(true);
+                            try {
+                              const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/interviews/${inv.id}/feedback-link`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ expiresInDays: 7, invitedEmail: feedbackLinkEmail.trim() || undefined }),
+                              });
+                              const data = await res.json().catch(() => ({}));
+                              if (res.ok && data.url) {
+                                setFeedbackLinks((prev) => {
+                                  const existing = prev.find((p) => p.id === inv.id);
+                                  const newToken = { id: data.id, url: data.url, expiresAt: data.expiresAt, invitedEmail: data.invitedEmail ?? null, submittedAt: null, createdAt: new Date().toISOString() };
+                                  if (existing) return prev.map((p) => (p.id === inv.id ? { ...p, tokens: [newToken, ...p.tokens] } : p));
+                                  return [...prev, { id: inv.id, title: inv.title, scheduledAt: inv.scheduledAt, tokens: [newToken] }];
+                                });
+                                await navigator.clipboard.writeText(data.url);
+                                toast.success("Lien créé et copié");
+                                setFeedbackLinkInterviewId("");
+                                setFeedbackLinkEmail("");
+                              } else toast.error(data?.error ?? "Erreur");
+                            } finally {
+                              setFeedbackLinkCreating(false);
+                            }
+                          }}
+                        >
+                          {feedbackLinkCreating ? "…" : "Créer"}
+                        </Button>
+                      </div>
+                    </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {interviewGuidesForDrawerLoading ? (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <ClipboardList className="h-3.5 w-3.5" />
+                  Guide pour cet entretien
+                </h4>
+                <p className="mt-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+              </div>
+            ) : interviewGuidesForDrawer.length > 0 ? (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <ClipboardList className="h-3.5 w-3.5" />
+                  Guide pour cet entretien
+                </h4>
+                <div className="mt-2 max-h-48 space-y-3 overflow-y-auto">
+                  {interviewGuidesForDrawer.map((guide) => (
+                    <div key={guide.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1.5">
+                      <p className="text-xs font-medium text-[var(--foreground)]">{guide.name}</p>
+                      {guide.questions.length === 0 ? (
+                        <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">Aucune question.</p>
+                      ) : (
+                        <ol className="mt-1 list-decimal list-inside space-y-0.5 text-xs text-[var(--foreground)]">
+                          {guide.questions.map((q) => (
+                            <li key={q.id}>
+                              {q.questionText}
+                              {q.criterionName && <span className="text-[10px] text-[var(--muted-foreground)]"> ({q.criterionName})</span>}
+                              {q.starHint && <span className="block text-[10px] text-[var(--muted-foreground)] pl-4">STAR: {q.starHint}</span>}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {applicationAssessmentsLoading ? (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <Code2 className="h-3.5 w-3.5" />
+                  Tests
+                </h4>
+                <p className="mt-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+              </div>
+            ) : applicationAssessments.length > 0 ? (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <Code2 className="h-3.5 w-3.5" />
+                  Tests
+                </h4>
+                <div className="mt-2 space-y-3">
+                  {applicationAssessments.map((a) => (
+                    <div key={a.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2">
+                      <p className="text-xs font-medium text-[var(--foreground)]">{a.name}</p>
+                      <p className="text-[10px] text-[var(--muted-foreground)]">
+                        {a.type === "technical" ? "Technique" : a.type === "case_study" ? "Cas pratique" : "Personnalité"}
+                      </p>
+                      {a.result ? (
+                        <div className="mt-1.5 text-xs">
+                          {a.result.score != null && <span className="font-medium">{a.result.score}/100</span>}
+                          {a.result.recruiterNote && <p className="mt-0.5 text-[var(--muted-foreground)]">{a.result.recruiterNote}</p>}
+                          {a.result.completedAt && <p className="text-[10px] text-[var(--muted-foreground)]">{new Date(a.result.completedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</p>}
+                        </div>
+                      ) : null}
+                      <form
+                        className="mt-2 flex flex-wrap gap-2 items-end"
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const form = e.currentTarget;
+                          const scoreVal = (form.querySelector('input[name="score"]') as HTMLInputElement)?.value;
+                          const noteVal = (form.querySelector('textarea[name="note"]') as HTMLTextAreaElement)?.value;
+                          if (!previewApp?.id || !jobOfferId) return;
+                          setAssessmentResultSavingId(a.id);
+                          try {
+                            const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/assessment-results`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                assessmentId: a.id,
+                                score: scoreVal !== "" && scoreVal != null ? parseInt(scoreVal, 10) : null,
+                                recruiterNote: noteVal?.trim() || null,
+                              }),
+                            });
+                            const postData = await res.json().catch(() => ({}));
+                            if (res.ok) {
+                              const data = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/assessment-results`).then((r) => r.json()).catch(() => ({ assessments: [] }));
+                              setApplicationAssessments(data.assessments ?? []);
+                              toast.success("Résultat enregistré");
+                            } else toast.error(postData?.error ?? "Erreur");
+                          } finally {
+                            setAssessmentResultSavingId(null);
+                          }
+                        }}
+                      >
+                        <label className="flex flex-col gap-0.5">
+                          <span className="text-[10px] text-[var(--muted-foreground)]">Score (0-100)</span>
+                          <input type="number" name="score" min={0} max={100} defaultValue={a.result?.score ?? ""} className="w-16 rounded border border-input bg-background px-1.5 py-1 text-xs" placeholder="—" />
+                        </label>
+                        <label className="flex flex-1 min-w-0 flex-col gap-0.5">
+                          <span className="text-[10px] text-[var(--muted-foreground)]">Note</span>
+                          <textarea name="note" rows={2} defaultValue={a.result?.recruiterNote ?? ""} className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-1 text-xs" placeholder="Commentaire optionnel" />
+                        </label>
+                        <Button type="submit" size="sm" disabled={assessmentResultSavingId === a.id}>
+                          {assessmentResultSavingId === a.id ? "…" : a.result ? "Modifier" : "Enregistrer"}
+                        </Button>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
               <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                 <MessageSquare className="h-3.5 w-3.5" />
@@ -978,14 +1886,21 @@ export function OfferApplicationsBlock({
                 {applicationNotes.map((n) => (
                   <li key={n.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1.5 text-sm">
                     {n.content}
-                    <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
-                      {new Date(n.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      {n.visibility && (
+                        <span className="rounded bg-[var(--muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted-foreground)]">
+                          {n.visibility === "private" ? "Privé" : n.visibility === "manager" ? "Manager" : "Équipe"}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-[var(--muted-foreground)]">
+                        {new Date(n.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
               <form
-                className="mt-2 flex gap-2"
+                className="mt-2 flex flex-wrap gap-2"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const content = noteInput.trim();
@@ -995,14 +1910,14 @@ export function OfferApplicationsBlock({
                     const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/notes`, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ content }),
+                      body: JSON.stringify({ content, visibility: noteVisibility }),
                     });
+                    const data = await res.json().catch(() => ({}));
                     if (res.ok) {
-                      const note = await res.json();
-                      setApplicationNotes((prev) => [{ id: note.id, content: note.content, createdAt: note.createdAt }, ...prev]);
+                      setApplicationNotes((prev) => [{ id: data.id, content: data.content, createdAt: data.createdAt, visibility: data.visibility }, ...prev]);
                       setNoteInput("");
                       toast.success("Note ajoutée");
-                    } else toast.error("Erreur");
+                    } else toast.error(data?.error ?? "Erreur");
                   } finally {
                     setNoteSubmitting(false);
                   }
@@ -1012,15 +1927,590 @@ export function OfferApplicationsBlock({
                   type="text"
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Ajouter une note…"
+                  placeholder="Ajouter une note… (@userId pour mentionner un collègue)"
                   className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
                   maxLength={5000}
                   disabled={noteSubmitting}
                 />
+                <select
+                  value={noteVisibility}
+                  onChange={(e) => setNoteVisibility(e.target.value as "private" | "team" | "manager")}
+                  className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                  title="Visible par"
+                  aria-label="Visibilité de la note"
+                >
+                  <option value="team">Équipe</option>
+                  <option value="manager">Manager</option>
+                  <option value="private">Privé</option>
+                </select>
                 <Button type="submit" size="sm" disabled={noteSubmitting || !noteInput.trim()}>
                   Ajouter
                 </Button>
               </form>
+            </div>
+            {scorecardCriteria.length > 0 && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <ClipboardList className="h-3.5 w-3.5" />
+                  Grille d&apos;évaluation
+                </h4>
+                {scorecardLoading ? (
+                  <p className="mt-2 text-sm text-[var(--muted-foreground)]">Chargement…</p>
+                ) : (
+                  <div className="mt-2 space-y-3">
+                    {scorecardCriteria.map((c) => (
+                      <div key={c.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-2">
+                        <p className="text-sm font-medium text-[var(--foreground)]">{c.name}{c.description ? ` — ${c.description}` : ""}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <select
+                            value={scorecardForm[c.id]?.rating ?? ""}
+                            onChange={(e) => setScorecardForm((prev) => ({ ...prev, [c.id]: { ...prev[c.id], rating: e.target.value } }))}
+                            className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                          >
+                            <option value="">—</option>
+                            <option value="strong_yes">Strong Yes</option>
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                            <option value="strong_no">Strong No</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={scorecardForm[c.id]?.comment ?? ""}
+                            onChange={(e) => setScorecardForm((prev) => ({ ...prev, [c.id]: { ...prev[c.id], comment: e.target.value } }))}
+                            placeholder="Commentaire (optionnel)"
+                            className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm"
+                            maxLength={2000}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    <Button
+                      size="sm"
+                      disabled={scorecardSaving}
+                      onClick={async () => {
+                        if (!previewApp?.id || !jobOfferId) return;
+                        setScorecardSaving(true);
+                        try {
+                          const evaluations = scorecardCriteria
+                            .filter((c) => (scorecardForm[c.id]?.rating ?? "") !== "")
+                            .map((c) => ({
+                              criterionId: c.id,
+                              rating: scorecardForm[c.id].rating,
+                              comment: scorecardForm[c.id].comment?.trim() || undefined,
+                            }));
+                          const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/scorecard`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ evaluations }),
+                          });
+                          const data = await res.json().catch(() => ({}));
+                          if (res.ok) {
+                            const form: Record<string, { rating: string; comment: string }> = {};
+                            scorecardCriteria.forEach((c) => {
+                              const ev = (data.evaluations ?? []).find((e: ScorecardEval) => e.criterionId === c.id);
+                              form[c.id] = { rating: ev?.rating ?? "", comment: ev?.comment ?? "" };
+                            });
+                            setScorecardForm(form);
+                            toast.success("Scorecard enregistrée");
+                          } else toast.error(data?.error ?? "Erreur");
+                        } finally {
+                          setScorecardSaving(false);
+                        }
+                      }}
+                    >
+                      {scorecardSaving ? "Enregistrement…" : "Enregistrer la grille"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                <FileText className="h-3.5 w-3.5" />
+                Lettre d&apos;offre
+              </h4>
+              {offerLetterLoading ? (
+                <p className="mt-2 text-sm text-[var(--muted-foreground)]">Chargement…</p>
+              ) : offerLetter && offerLetter.status !== "draft" && offerLetter.status !== "pending_approval" ? (
+                <div className="mt-2 space-y-2">
+                  <p className="text-sm text-[var(--foreground)]">
+                    Envoyée le {offerLetter.sentAt ? new Date(offerLetter.sentAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—"}
+                    {offerLetter.status === "expired" && " (expirée)"}
+                    {offerLetter.status === "signed" && (
+                      <> — Signée par le candidat{offerLetter.signedAt ? ` le ${new Date(offerLetter.signedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}</>
+                    )}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="text-xs font-medium text-[var(--muted-foreground)]">Lien onboarding :</label>
+                    <input
+                      type="url"
+                      placeholder="https://..."
+                      value={handoffUrlInput}
+                      onChange={(e) => setHandoffUrlInput(e.target.value)}
+                      className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={handoffUrlSaving}
+                      onClick={async () => {
+                        if (!previewApp?.id || !jobOfferId) return;
+                        setHandoffUrlSaving(true);
+                        try {
+                          const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ handoffUrl: handoffUrlInput.trim() || null }),
+                          });
+                          const data = await res.json().catch(() => ({}));
+                          if (res.ok) {
+                            setOfferLetter((prev) => prev ? { ...prev, handoffUrl: data.letter?.handoffUrl ?? null } : null);
+                            toast.success("Lien enregistré");
+                          } else toast.error(data?.error ?? "Erreur");
+                        } finally {
+                          setHandoffUrlSaving(false);
+                        }
+                      }}
+                    >
+                      {handoffUrlSaving ? "…" : "Enregistrer"}
+                    </Button>
+                  </div>
+                  {offerLetter.handoffUrl && (
+                    <p className="text-xs">
+                      <a href={offerLetter.handoffUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--primary)] underline">
+                        Ouvrir le lien onboarding
+                      </a>
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--border)]">
+                    <label className="text-xs font-medium text-[var(--muted-foreground)]">Date de démarrage :</label>
+                    <input
+                      type="date"
+                      value={startDateInput}
+                      onChange={(e) => setStartDateInput(e.target.value)}
+                      className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={startDateSaving}
+                      onClick={async () => {
+                        if (!previewApp?.id || !jobOfferId) return;
+                        setStartDateSaving(true);
+                        try {
+                          const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ startDate: startDateInput.trim() || null }),
+                          });
+                          const data = await res.json().catch(() => ({}));
+                          if (res.ok) {
+                            setOfferLetter((prev) => prev ? { ...prev, startDate: data.letter?.startDate ?? null } : null);
+                            toast.success("Date enregistrée");
+                          } else toast.error(data?.error ?? "Erreur");
+                        } finally {
+                          setStartDateSaving(false);
+                        }
+                      }}
+                    >
+                      {startDateSaving ? "…" : "Enregistrer"}
+                    </Button>
+                  </div>
+                  <div className="pt-2 border-t border-[var(--border)]">
+                    <p className="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Checklist onboarding</p>
+                    {(offerLetter.onboardingChecklistItems ?? []).length === 0 ? (
+                      <p className="text-xs text-[var(--muted-foreground)]">Aucune tâche. Ajoutez-en ci-dessous.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {(offerLetter.onboardingChecklistItems ?? []).map((item) => (
+                          <li key={item.id} className="flex items-center gap-2 text-sm">
+                            <button
+                              type="button"
+                              disabled={checklistTogglingId === item.id}
+                              onClick={async () => {
+                                if (!previewApp?.id || !jobOfferId) return;
+                                setChecklistTogglingId(item.id);
+                                try {
+                                  const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter/checklist/${item.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ done: !item.done }),
+                                  });
+                                  if (res.ok) {
+                                    const data = await res.json();
+                                    setOfferLetter((prev) => prev && prev.onboardingChecklistItems
+                                      ? { ...prev, onboardingChecklistItems: prev.onboardingChecklistItems.map((i) => i.id === item.id ? { ...i, done: data.item?.done ?? !item.done } : i) }
+                                      : prev);
+                                  }
+                                } finally {
+                                  setChecklistTogglingId(null);
+                                }
+                              }}
+                              className="shrink-0 rounded border border-[var(--border)] bg-background p-0.5 min-w-[18px] min-h-[18px] flex items-center justify-center"
+                              aria-label={item.done ? "Marquer non fait" : "Marquer fait"}
+                            >
+                              {item.done ? <Check className="h-3.5 w-3.5 text-[var(--primary)]" /> : null}
+                            </button>
+                            <span className={item.done ? "line-through text-[var(--muted-foreground)]" : ""}>
+                              <span className="font-medium">{item.role}</span> — {item.label}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="ml-auto h-6 w-6 p-0 text-destructive hover:text-destructive"
+                              aria-label="Supprimer"
+                              onClick={async () => {
+                                if (!previewApp?.id || !jobOfferId) return;
+                                try {
+                                  const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter/checklist/${item.id}`, { method: "DELETE" });
+                                  if (res.ok) {
+                                    setOfferLetter((prev) => prev && prev.onboardingChecklistItems
+                                      ? { ...prev, onboardingChecklistItems: prev.onboardingChecklistItems.filter((i) => i.id !== item.id) }
+                                      : prev);
+                                    toast.success("Tâche supprimée");
+                                  }
+                                } catch {}
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-end gap-2">
+                      <select
+                        value={newChecklistRole}
+                        onChange={(e) => setNewChecklistRole(e.target.value)}
+                        className="h-8 rounded-md border border-input bg-background px-2 text-sm w-24"
+                      >
+                        <option value="IT">IT</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Finance">Finance</option>
+                        <option value="RH">RH</option>
+                        <option value="Autre">Autre</option>
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Tâche (ex. Créer les accès)"
+                        value={newChecklistLabel}
+                        onChange={(e) => setNewChecklistLabel(e.target.value)}
+                        className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm max-w-[200px]"
+                      />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={checklistAdding || !newChecklistLabel.trim()}
+                        onClick={async () => {
+                          if (!previewApp?.id || !jobOfferId) return;
+                          setChecklistAdding(true);
+                          try {
+                            const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter/checklist`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ role: newChecklistRole, label: newChecklistLabel.trim() }),
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (res.ok) {
+                              const newItem = data.item;
+                              if (newItem) {
+                                setOfferLetter((prev) => prev && prev.onboardingChecklistItems
+                                  ? { ...prev, onboardingChecklistItems: [...prev.onboardingChecklistItems, newItem] }
+                                  : prev ? { ...prev, onboardingChecklistItems: [newItem] } : prev);
+                                setNewChecklistLabel("");
+                                toast.success("Tâche ajoutée");
+                              }
+                            } else toast.error(data?.error ?? "Erreur");
+                          } finally {
+                            setChecklistAdding(false);
+                          }
+                        }}
+                      >
+                        {checklistAdding ? "…" : "Ajouter"}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : offerLetter && offerLetter.status === "pending_approval" ? (
+                <div className="mt-2 space-y-3">
+                  <p className="text-sm font-medium text-[var(--foreground)]">En attente d&apos;approbation</p>
+                  {offerLetter.currentApproval && (
+                    <ul className="space-y-1.5 text-sm">
+                      {offerLetter.currentApproval.steps.map((s) => (
+                        <li key={s.id} className="flex items-center gap-2">
+                          <span className={s.status === "approved" ? "text-[var(--status-success)]" : s.status === "rejected" ? "text-destructive" : ""}>
+                            {s.status === "approved" ? "✓" : s.status === "rejected" ? "✗" : "○"} {s.approver.firstName} {s.approver.lastName}
+                            {s.status === "pending" && " (en attente)"}
+                            {s.comment != null && s.comment !== "" && <span className="block text-xs text-[var(--muted-foreground)]">{s.comment}</span>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {offerLetter.currentApproval && currentRecruiterId && (() => {
+                    const pendingStep = offerLetter.currentApproval.steps.find((s) => s.status === "pending");
+                    const isPendingApprover = pendingStep?.approver.id === currentRecruiterId;
+                    if (!isPendingApprover || !pendingStep) return null;
+                    return (
+                      <div className="pt-2 border-t border-[var(--border)] space-y-2">
+                        <p className="text-xs font-medium text-[var(--muted-foreground)]">Vous êtes le validateur en attente.</p>
+                        <textarea
+                          placeholder="Commentaire (optionnel)"
+                          value={approvalComment}
+                          onChange={(e) => setApprovalComment(e.target.value)}
+                          className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm min-h-[60px]"
+                          rows={2}
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={approvalResponding}
+                            onClick={async () => {
+                              if (!previewApp?.id || !jobOfferId) return;
+                              setApprovalResponding(true);
+                              try {
+                                const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter/approval/respond`, {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ stepId: pendingStep.id, approved: true, comment: approvalComment.trim() || undefined }),
+                                });
+                                if (res.ok) {
+                                  const r = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`);
+                                  const data = await r.json().catch(() => ({}));
+                                  setOfferLetter(data.letter ?? null);
+                                  setApprovalComment("");
+                                  toast.success("Approbation enregistrée");
+                                } else {
+                                  const err = await res.json().catch(() => ({}));
+                                  toast.error(err.error ?? "Erreur");
+                                }
+                              } finally {
+                                setApprovalResponding(false);
+                              }
+                            }}
+                          >
+                            {approvalResponding ? "…" : "Approuver"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-destructive"
+                            disabled={approvalResponding}
+                            onClick={async () => {
+                              if (!previewApp?.id || !jobOfferId) return;
+                              setApprovalResponding(true);
+                              try {
+                                const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter/approval/respond`, {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ stepId: pendingStep.id, approved: false, comment: approvalComment.trim() || undefined }),
+                                });
+                                if (res.ok) {
+                                  const r = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`);
+                                  const data = await r.json().catch(() => ({}));
+                                  setOfferLetter(data.letter ?? null);
+                                  setApprovalComment("");
+                                  toast.success("Refus enregistré");
+                                } else {
+                                  const err = await res.json().catch(() => ({}));
+                                  toast.error(err.error ?? "Erreur");
+                                }
+                              } finally {
+                                setApprovalResponding(false);
+                              }
+                            }}
+                          >
+                            Refuser
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {offerLetterTemplates.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="text-xs font-medium text-[var(--muted-foreground)]">Modèle :</label>
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          if (id) {
+                            const t = offerLetterTemplates.find((x) => x.id === id);
+                            if (t) setOfferLetterBody(t.body);
+                          }
+                        }}
+                        className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                      >
+                        <option value="">Personnalisé</option>
+                        {offerLetterTemplates.map((t) => (
+                          <option key={t.id} value={t.id}>{t.label}</option>
+                        ))}
+                      </select>
+                      <span className="text-xs text-[var(--muted-foreground)]">Variables remplacées à l&apos;envoi : prénom, poste, entreprise, salaire.</span>
+                    </div>
+                  )}
+                  <textarea
+                    value={offerLetterBody}
+                    onChange={(e) => setOfferLetterBody(e.target.value)}
+                    placeholder="Contenu de la lettre d'offre (HTML ou texte)..."
+                    className="min-h-[120px] w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                    rows={5}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={offerLetterSaving || !offerLetterBody.trim()}
+                      onClick={async () => {
+                        if (!previewApp?.id || !jobOfferId) return;
+                        setOfferLetterSaving(true);
+                        try {
+                          const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ bodyHtml: offerLetterBody.trim(), sendEmail: false }),
+                          });
+                          const data = await res.json().catch(() => ({}));
+                          if (res.ok) {
+                            setOfferLetter(data.letter);
+                            toast.success("Brouillon enregistré");
+                          } else toast.error(data?.error ?? "Erreur");
+                        } finally {
+                          setOfferLetterSaving(false);
+                        }
+                      }}
+                    >
+                      {offerLetterSaving ? "Enregistrement…" : "Enregistrer brouillon"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={offerLetterSaving || !offerLetterBody.trim()}
+                      onClick={async () => {
+                        if (!previewApp?.id || !jobOfferId) return;
+                        setOfferLetterSaving(true);
+                        try {
+                          const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ bodyHtml: offerLetterBody.trim(), sendEmail: true }),
+                          });
+                          if (res.ok) {
+                            const data = await res.json();
+                            setOfferLetter(data.letter);
+                            toast.success("Lettre envoyée au candidat");
+                          } else {
+                            const err = await res.json().catch(() => ({}));
+                            toast.error(err.error ?? "Erreur");
+                          }
+                        } finally {
+                          setOfferLetterSaving(false);
+                        }
+                      }}
+                    >
+                      Envoyer au candidat
+                    </Button>
+                    {offerLetter && offerLetter.status === "draft" && (
+                      <>
+                        {!showApprovalPicker ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={offerLetterSaving || !offerLetterBody.trim()}
+                            onClick={async () => {
+                              setShowApprovalPicker(true);
+                              if (companyRecruitersForApproval.length === 0) {
+                                const r = await fetch("/api/recruiters/company/recruiters");
+                                const data = await r.json().catch(() => ({}));
+                                const list = Array.isArray(data.recruiters) ? data.recruiters : [];
+                                setCompanyRecruitersForApproval(list);
+                                setSelectedApproverIds(new Set());
+                              }
+                            }}
+                          >
+                            Soumettre pour approbation
+                          </Button>
+                        ) : (
+                          <div className="w-full pt-2 border-t border-[var(--border)] space-y-2">
+                            <p className="text-xs font-medium text-[var(--muted-foreground)]">Sélectionnez les approbateurs</p>
+                            {companyRecruitersForApproval.length === 0 ? (
+                              <p className="text-xs text-[var(--muted-foreground)]">Chargement…</p>
+                            ) : (
+                              <ul className="space-y-1">
+                                {companyRecruitersForApproval.map((rec) => (
+                                  <li key={rec.id}>
+                                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedApproverIds.has(rec.id)}
+                                        onChange={(e) => {
+                                          setSelectedApproverIds((prev) => {
+                                            const next = new Set(prev);
+                                            if (e.target.checked) next.add(rec.id);
+                                            else next.delete(rec.id);
+                                            return next;
+                                          });
+                                        }}
+                                        className="rounded border-input"
+                                      />
+                                      {rec.firstName} {rec.lastName}
+                                    </label>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                disabled={approvalSubmitting || selectedApproverIds.size === 0}
+                                onClick={async () => {
+                                  if (!previewApp?.id || !jobOfferId) return;
+                                  setApprovalSubmitting(true);
+                                  try {
+                                    const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter/submit-for-approval`, {
+                                      method: "POST",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        approverRecruiterIds: Array.from(selectedApproverIds),
+                                        bodyHtml: offerLetterBody.trim(),
+                                      }),
+                                    });
+                                    const data = await res.json().catch(() => ({}));
+                                    if (res.ok && data.approval) {
+                                      const r = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/offer-letter`);
+                                      const letterData = await r.json().catch(() => ({}));
+                                      setOfferLetter(letterData.letter ?? null);
+                                      setShowApprovalPicker(false);
+                                      setSelectedApproverIds(new Set());
+                                      toast.success("Demande d'approbation envoyée");
+                                    } else {
+                                      toast.error(data.error ?? "Erreur");
+                                    }
+                                  } finally {
+                                    setApprovalSubmitting(false);
+                                  }
+                                }}
+                              >
+                                {approvalSubmitting ? "…" : "Soumettre"}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={approvalSubmitting}
+                                onClick={() => { setShowApprovalPicker(false); setSelectedApproverIds(new Set()); }}
+                              >
+                                Annuler
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
             {matchLoading && (
               <p className="text-sm text-[var(--muted-foreground)]">Calcul du score de match…</p>
@@ -1189,15 +2679,14 @@ export function OfferApplicationsBlock({
                   </Button>
                 </Tooltip>
               )}
-              {previewApp.blindMode && (
-                <Tooltip content="Révéler l'identité du candidat (candidature en mode anonyme)" side="top">
+              {(previewApp.blindMode && !previewApp.identityRevealedAt) || showAnonymized(previewApp) ? (
+                <Tooltip content={previewApp.blindMode ? "Révéler l'identité du candidat (candidature en mode anonyme)" : "Révéler l'identité du candidat (présélection anonyme)"} side="top">
                   <Button variant="outline" size="sm" className="rounded-full gap-1.5" onClick={() => revealIdentity(previewApp.id)} disabled={revealingId === previewApp.id}>
                     <EyeOff className="h-4 w-4" />
                     {revealingId === previewApp.id ? "Révélation…" : "Révéler l'identité"}
                   </Button>
                 </Tooltip>
-              )}
-              {!previewApp.blindMode && (
+              ) : (
                 <Tooltip content="Ouvrir le profil complet du candidat avec le contexte de cette offre" side="top">
                   <Button variant="default" size="sm" className="rounded-full gap-1.5" asChild>
                     <Link href={`/dashboard/candidates/${previewApp.candidate.id}?offerId=${jobOfferId}`} onClick={() => setPreviewApp(null)}>

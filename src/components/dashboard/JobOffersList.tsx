@@ -284,38 +284,14 @@ export function JobOffersList({ className = "" }: { className?: string }) {
   async function duplicateOffer(offer: JobOfferItem) {
     setDuplicatingId(offer.id);
     try {
-      const res = await fetch(`/api/recruiters/job-offers/${offer.id}`);
-      if (!res.ok) throw new Error("Fetch failed");
-      const full = await res.json();
-      const createRes = await fetch("/api/recruiters/job-offers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: (full.title ?? offer.title) + " (copie)",
-          description: full.description ?? "",
-          city: full.city ?? undefined,
-          location: full.location ?? undefined,
-          employmentType: full.employmentType ?? undefined,
-          seniority: full.seniority ?? undefined,
-          workMode: full.workMode ?? undefined,
-          skillsKeywords: full.skillsKeywords ?? undefined,
-          salaryMin: full.salaryMin ?? undefined,
-          salaryMax: full.salaryMax ?? undefined,
-          benefits: full.benefits ?? undefined,
-          workStyle: full.workStyle ?? undefined,
-          workEnvironment: full.workEnvironment ?? undefined,
-          autonomyNeed: full.autonomyNeed ?? undefined,
-          workPace: full.workPace ?? undefined,
-          scout: full.scout ?? false,
-        }),
-      });
-      if (createRes.ok) {
-        const created = await createRes.json();
+      const res = await fetch(`/api/recruiters/job-offers/${offer.id}/duplicate`, { method: "POST" });
+      if (res.ok) {
+        const created = await res.json();
         setList((prev) => [
           {
             ...created,
             company: offer.company,
-            _count: { applications: 0 },
+            _count: created._count ?? { applications: 0 },
           } as JobOfferItem,
           ...prev,
         ]);

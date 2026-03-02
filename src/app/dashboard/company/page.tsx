@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { RecruiterCompanyForm } from "@/components/dashboard/RecruiterCompanyForm";
+import { CompanyAgenciesBlock } from "@/components/dashboard/CompanyAgenciesBlock";
 import { ChevronLeft } from "lucide-react";
 
 export default async function RecruiterCompanyPage() {
@@ -30,6 +31,7 @@ export default async function RecruiterCompanyPage() {
         Consultez et modifiez les informations de votre entreprise (visible par les candidats).
       </p>
       <RecruiterCompanyForm className="mt-6" />
+      <CompanyAgenciesBlock className="mt-6" />
     </div>
   );
 }

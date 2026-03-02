@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { CandidateAnalyticsBlock } from "@/components/dashboard/CandidateAnalyticsBlock";
 import { RecruiterAnalyticsBlock } from "@/components/dashboard/RecruiterAnalyticsBlock";
+import { RecruitmentDashboardBlock } from "@/components/dashboard/RecruitmentDashboardBlock";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
@@ -28,8 +29,15 @@ export default async function AnalyticsPage() {
             Recherches, vues de profils, favoris et compétences recherchées sur la période.
           </p>
         </header>
-        <div className="min-h-0 flex-1">
-          <RecruiterAnalyticsBlock />
+        <div className="min-h-0 flex-1 space-y-10">
+          <section>
+            <h2 className="mb-4 text-lg font-semibold text-[var(--foreground)]">Recrutement</h2>
+            <RecruitmentDashboardBlock />
+          </section>
+          <section>
+            <h2 className="mb-4 text-lg font-semibold text-[var(--foreground)]">Recherche de profils</h2>
+            <RecruiterAnalyticsBlock />
+          </section>
         </div>
       </div>
     );

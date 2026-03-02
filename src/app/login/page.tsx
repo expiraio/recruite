@@ -67,13 +67,13 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen-safe min-h-screen items-center justify-center bg-[var(--feed-bg)] px-4 py-12 pb-safe pt-safe">
-      <Card className="card-linkedin w-full max-w-[420px] border-[var(--card-border)] shadow-[var(--shadow)]">
-        <CardHeader className="pb-2 text-center px-4 sm:px-8">
+    <div className="flex min-h-screen-safe min-h-screen items-center justify-center bg-[var(--feed-bg)] px-4 py-12 pb-safe pt-safe bg-gradient-to-b from-[var(--feed-bg)] via-[var(--background)] to-[var(--feed-bg)]">
+      <Card className="card-linkedin w-full max-w-[420px] border-[var(--card-border)] shadow-[var(--shadow)] rounded-2xl overflow-hidden">
+        <CardHeader className="pb-2 text-center px-6 sm:px-8 pt-8">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">Connexion</h1>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">Accédez à votre espace CVthèque</p>
+          <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">Accédez à votre espace CVthèque</p>
         </CardHeader>
-        <CardContent className="space-y-5 px-4 pb-8 pt-0 sm:px-8">
+        <CardContent className="space-y-5 px-6 pb-8 pt-0 sm:px-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -142,7 +142,7 @@ function LoginForm() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px] w-full border-[var(--border)] bg-transparent font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] min-tap-target"
+              className="min-h-[48px] w-full rounded-xl border-[var(--border)] bg-transparent font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] min-tap-target transition-colors"
               onClick={() => signIn("github", { callbackUrl })}
             >
               Se connecter avec GitHub
@@ -150,7 +150,7 @@ function LoginForm() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px] w-full border-[var(--border)] bg-transparent font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] min-tap-target"
+              className="min-h-[48px] w-full rounded-xl border-[var(--border)] bg-transparent font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] min-tap-target transition-colors"
               onClick={() => signIn("linkedin", { callbackUrl })}
             >
               Se connecter avec LinkedIn

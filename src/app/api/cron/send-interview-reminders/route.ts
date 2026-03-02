@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
+import { renderCandidateEmail } from "@/lib/email-templates";
+import { sendSms } from "@/lib/sms";
 import { pushToUser } from "@/lib/notification-bus";
 
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -30,6 +32,7 @@ export async function GET(req: NextRequest) {
   for (const kind of ["24h", "1h"] as const) {
     const [windowStart, windowEnd] = kind === "24h" ? [in24hStart, in24hEnd] : [in1hStart, in1hEnd];
     const sentField = kind === "24h" ? "reminder24hSentAt" : "reminder1hSentAt";
+    const templateType = kind === "24h" ? "interview_reminder_24h" : "interview_reminder_1h";
 
     const interviews = await prisma.interview.findMany({
       where: {
@@ -39,7 +42,11 @@ export async function GET(req: NextRequest) {
       },
       include: {
         candidate: {
-          include: { user: { select: { id: true, email: true } } },
+          include: {
+            user: { select: { id: true, email: true } },
+            firstName: true,
+            phone: true,
+          },
         },
         recruiter: {
           include: { user: { select: { id: true, email: true } } },
@@ -52,25 +59,39 @@ export async function GET(req: NextRequest) {
       const recruiterUserId = i.recruiter.user.id;
       const candidateEmail = i.candidate.user.email;
       const recruiterEmail = i.recruiter.user.email;
-      const scheduledAt = i.scheduledAt.toLocaleString("fr-FR", {
+      const scheduledAtStr = i.scheduledAt.toLocaleString("fr-FR", {
         dateStyle: "medium",
         timeStyle: "short",
       });
-      const title = `${kind === "24h" ? "Rappel J-1" : "Rappel 1h"} : ${i.title}`;
-      const body = `Entretien prévu le ${scheduledAt}.`;
+      const firstName = [i.candidate.firstName].filter(Boolean).join(" ").trim() || "Candidat";
+      const meetingUrlPhrase = i.meetingUrl
+        ? `\n\nLien de réunion : ${i.meetingUrl}`
+        : "";
+      const dashboardUrl = `Voir le tableau de bord : ${BASE_URL}/dashboard`;
 
       if (candidateEmail) {
-        await sendEmail({
-          to: candidateEmail,
-          subject: title,
-          html: `<p>${body}</p><p><a href="${BASE_URL}/dashboard">Voir le tableau de bord</a></p>`,
-          text: `${body} Voir : ${BASE_URL}/dashboard`,
+        const { subject, html, text } = renderCandidateEmail(templateType, {
+          firstName,
+          interviewTitle: i.title,
+          scheduledAt: scheduledAtStr,
+          meetingUrlPhrase,
+          dashboardUrl,
         });
+        await sendEmail({ to: candidateEmail, subject, html, text });
+      }
+      if (i.candidate.phone?.trim()) {
+        const smsBody =
+          kind === "24h"
+            ? `Rappel CVthèque : entretien « ${i.title} » demain à ${scheduledAtStr}. ${i.meetingUrl ? i.meetingUrl : ""}`
+            : `Rappel CVthèque : entretien « ${i.title} » dans 1h (${scheduledAtStr}). ${i.meetingUrl ? i.meetingUrl : ""}`;
+        await sendSms(i.candidate.phone.trim(), smsBody.slice(0, 160));
       }
       if (recruiterEmail) {
+        const title = kind === "24h" ? "Rappel J-1" : "Rappel 1h";
+        const body = `Entretien « ${i.title} » prévu le ${scheduledAtStr}.`;
         await sendEmail({
           to: recruiterEmail,
-          subject: title,
+          subject: `${title} : ${i.title}`,
           html: `<p>${body}</p><p><a href="${BASE_URL}/dashboard">Voir le tableau de bord</a></p>`,
           text: `${body} Voir : ${BASE_URL}/dashboard`,
         });

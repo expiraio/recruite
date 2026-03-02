@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,10 +8,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Briefcase, MapPin, Euro, Sparkles, Binoculars } from "lucide-react";
+import { Briefcase, MapPin, Euro, Sparkles, Binoculars, FileText } from "lucide-react";
+
+type JobOfferTemplate = {
+  id: string;
+  name: string;
+  title: string;
+  description: string;
+  location?: string;
+  employmentType?: string;
+  seniority?: string;
+  workMode?: string;
+  skillsKeywords?: string;
+};
 
 export function NewJobOfferForm({ className = "" }: { className?: string }) {
   const router = useRouter();
+  const [templates, setTemplates] = useState<JobOfferTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -29,6 +43,27 @@ export function NewJobOfferForm({ className = "" }: { className?: string }) {
   const [autonomyNeed, setAutonomyNeed] = useState("");
   const [workPace, setWorkPace] = useState("");
   const [scout, setScout] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/recruiters/job-offer-templates")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setTemplates(Array.isArray(data) ? data : []))
+      .catch(() => setTemplates([]));
+  }, []);
+
+  function applyTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    if (!templateId) return;
+    const t = templates.find((x) => x.id === templateId);
+    if (!t) return;
+    setTitle(t.title);
+    setDescription(t.description);
+    if (t.location != null) setLocation(t.location);
+    if (t.employmentType != null) setEmploymentType(t.employmentType);
+    if (t.seniority != null) setSeniority(t.seniority);
+    if (t.workMode != null) setWorkMode(t.workMode);
+    if (t.skillsKeywords != null) setSkillsKeywords(t.skillsKeywords);
+  }
 
   async function handleSubmit(e: React.FormEvent, publish: boolean) {
     e.preventDefault();
@@ -89,6 +124,30 @@ export function NewJobOfferForm({ className = "" }: { className?: string }) {
     <Card className={`card-lift overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] ${className}`}>
       <CardContent className="p-6 sm:p-8">
         <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-8">
+          {/* Modèle optionnel */}
+          {templates.length > 0 && (
+            <section className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-4">
+              <h2 className="flex items-center gap-2 border-l-2 border-[var(--primary)] pl-3 text-base font-semibold text-[var(--foreground)]">
+                <FileText className="h-4 w-4 text-[var(--primary)]" />
+                Partir d&apos;un modèle
+              </h2>
+              <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                Choisissez un modèle pour préremplir le titre, la description et quelques champs.
+              </p>
+              <select
+                value={selectedTemplateId}
+                onChange={(e) => applyTemplate(e.target.value)}
+                className="mt-3 w-full max-w-sm rounded-xl border border-[var(--input)] bg-[var(--background)] px-3 py-2 text-sm"
+              >
+                <option value="">Créer une offre vide</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </section>
+          )}
           {/* Poste */}
           <section>
             <h2 className="flex items-center gap-2 border-l-2 border-[var(--primary)] pl-3 text-base font-semibold text-[var(--foreground)]">

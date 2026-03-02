@@ -34,6 +34,18 @@ const updateSchema = z.object({
     )
     .nullable()
     .optional(),
+  pipelineStages: z
+    .array(
+      z.object({
+        value: z.string().min(1).max(80),
+        label: z.string().min(1).max(120),
+        displayOrder: z.number().int().min(0),
+      })
+    )
+    .nullable()
+    .optional(),
+  anonymousUntilStage: z.string().max(80).nullable().optional(),
+  schedulingLinkUrl: z.string().url().max(2000).nullable().optional(),
 });
 
 /**

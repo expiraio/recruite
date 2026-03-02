@@ -19,6 +19,11 @@ export async function GET() {
             company: { select: { id: true, companyName: true, logoUrl: true } },
           },
         },
+        npsResponses: {
+          where: { candidateId: profile.id },
+          take: 1,
+          select: { id: true },
+        },
       },
     });
 

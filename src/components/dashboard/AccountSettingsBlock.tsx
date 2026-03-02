@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import {
   getTimezoneGroups,
   getTimezoneOffsetLabel,
 } from "@/lib/timezones";
-import { User, Mail, Calendar, Shield, ExternalLink, BarChart3, Copy, CheckCircle, AlertCircle, Building2, Download, FileText } from "lucide-react";
+import { User, Mail, Calendar, Shield, ExternalLink, BarChart3, Copy, CheckCircle, AlertCircle, Building2, Download, FileText, Bell } from "lucide-react";
 
 type Me = {
   id: string;
@@ -49,6 +50,7 @@ type Me = {
     phone: string | null;
     position: string | null;
     companyId: string | null;
+    notificationSettings?: { notifyOnHire?: boolean } | null;
     company?: { companyName: string; logoUrl: string | null } | null;
   };
 };
@@ -74,6 +76,8 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [profileLinkCopied, setProfileLinkCopied] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const [notifyOnHire, setNotifyOnHire] = useState(false);
+  const [savingNotifyOnHire, setSavingNotifyOnHire] = useState(false);
 
   useEffect(() => {
     fetch("/api/users/me")
@@ -81,6 +85,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
       .then((data) => {
         if (data) {
           setMe(data);
+          if (data.lastLoginAt != null) setLastLoginAt(data.lastLoginAt);
           const profile = data.candidateProfile ?? data.recruiterProfile;
           if (profile) {
             setProfileForm({
@@ -90,6 +95,10 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
             });
           }
           setPreferences((data.preferences as typeof preferences) ?? {});
+          if (data.recruiterProfile) {
+            const s = data.recruiterProfile.notificationSettings as { notifyOnHire?: boolean } | null | undefined;
+            setNotifyOnHire(s?.notifyOnHire ?? false);
+          }
         }
       })
       .finally(() => setLoadingMe(false));
@@ -259,20 +268,46 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
   const isCandidate = !!me?.candidateProfile;
 
   return (
-    <div className={`space-y-6 ${className}`}>
-      <nav className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-4 py-3" aria-label="Sur cette page">
-        <p className="text-xs font-medium text-[var(--muted-foreground)] mb-2">Sur cette page</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <li><a href="#profil-utilisateur" className="text-[var(--primary)] hover:underline">Profil utilisateur</a></li>
-          {isCandidate && <li><a href="#photo-profil" className="text-[var(--primary)] hover:underline">Photo de profil</a></li>}
-          {me?.role === "recruiter" && <li><a href="#logo-entreprise" className="text-[var(--primary)] hover:underline">Logo entreprise</a></li>}
-          <li><a href="#preferences" className="text-[var(--primary)] hover:underline">Préférences</a></li>
-          <li><a href="#securite" className="text-[var(--primary)] hover:underline">Sécurité</a></li>
-          <li><a href="#export" className="text-[var(--primary)] hover:underline">Export données</a></li>
-          <li><a href="#suppression" className="text-[var(--primary)] hover:underline">Suppression compte</a></li>
+    <div className={`space-y-8 ${className}`}>
+      <nav
+        className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-4 shadow-[var(--shadow-sm)]"
+        aria-label="Sur cette page"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] mb-3">Sur cette page</p>
+        <ul className="flex flex-wrap gap-x-1 gap-y-1 text-sm">
+          <li>
+            <a href="#profil-utilisateur" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Profil utilisateur</a>
+          </li>
+          {isCandidate && (
+            <li>
+              <a href="#photo-profil" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Photo de profil</a>
+            </li>
+          )}
+          {me?.role === "recruiter" && (
+            <>
+              <li>
+                <a href="#logo-entreprise" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Logo entreprise</a>
+              </li>
+              <li>
+                <a href="#notifications-recrutement" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Notifications</a>
+              </li>
+            </>
+          )}
+          <li>
+            <a href="#preferences" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Préférences</a>
+          </li>
+          <li>
+            <a href="#securite" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Sécurité</a>
+          </li>
+          <li>
+            <a href="#export" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Export données</a>
+          </li>
+          <li>
+            <a href="#suppression" className="inline-block rounded-lg px-3 py-2 text-[var(--primary)] hover:bg-[var(--muted)]/50 hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2">Suppression compte</a>
+          </li>
         </ul>
       </nav>
-      <Card id="profil-utilisateur">
+      <Card id="profil-utilisateur" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -280,10 +315,17 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
                 <User className="h-5 w-5 text-[var(--muted-foreground)]" />
                 Profil utilisateur
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">Identité et coordonnées de votre compte.</p>
+              <p className="mt-1 text-sm text-[var(--muted-foreground)]">Identité et coordonnées de votre compte.</p>
             </div>
             {isCandidate && me?.candidateProfile?.profilePhotoUrl && (
-              <img src={me.candidateProfile.profilePhotoUrl} alt="" className="size-14 rounded-full border-2 border-[var(--border)] object-cover shrink-0" />
+              <Image
+                src={me.candidateProfile.profilePhotoUrl}
+                alt=""
+                width={56}
+                height={56}
+                className="size-14 rounded-full border-2 border-[var(--border)] object-cover shrink-0"
+                unoptimized
+              />
             )}
           </div>
           <div className="mt-4 space-y-3">
@@ -384,7 +426,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
               <Label htmlFor="phone">Téléphone</Label>
               <Input id="phone" type="tel" value={profileForm.phone} onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+33 6 12 34 56 78" />
             </div>
-            <Button type="submit" disabled={savingProfile} size="sm">
+            <Button type="submit" disabled={savingProfile} size="sm" className="bg-[var(--primary)] hover:bg-[var(--primary-hover)]">
               {savingProfile ? "Enregistrement…" : "Enregistrer"}
             </Button>
           </form>
@@ -392,17 +434,25 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
       </Card>
 
       {isCandidate && (
-        <Card id="photo-profil">
+        <Card id="photo-profil" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
           <CardContent className="pt-6">
             <h2 className="text-lg font-semibold">Photo de profil</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Visible sur votre profil public. JPEG, PNG ou WebP, max 2 Mo.</p>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">Visible sur votre profil public. JPEG, PNG ou WebP, max 2 Mo.</p>
             <div className="mt-4 flex flex-wrap items-center gap-6">
-              <div className="relative shrink-0">
+              <div className="relative shrink-0 size-24">
                 {me?.candidateProfile?.profilePhotoUrl ? (
-                  <img src={me.candidateProfile.profilePhotoUrl} alt="" className="size-24 rounded-full object-cover border-2 border-[var(--border)]" />
+                  <Image
+                    src={me.candidateProfile.profilePhotoUrl}
+                    alt=""
+                    fill
+                    className="rounded-full object-cover border-2 border-[var(--border)]"
+                    sizes="96px"
+                    unoptimized
+                  />
                 ) : (
-                  <div className="flex size-24 items-center justify-center rounded-full border-2 border-dashed border-[var(--border)] bg-[var(--muted)]/30 text-[var(--muted-foreground)]">
-                    <User className="h-10 w-10" />
+                  <div className="flex size-24 flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-[var(--border)] bg-[var(--muted)]/30 text-[var(--muted-foreground)]">
+                    <User className="h-10 w-10 opacity-60" />
+                    <span className="text-[10px] font-medium">Aucune photo</span>
                   </div>
                 )}
               </div>
@@ -438,22 +488,28 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
       )}
 
       {me?.role === "recruiter" && me?.recruiterProfile?.company && (
-        <Card id="logo-entreprise">
+        <Card id="logo-entreprise" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
           <CardContent className="pt-6">
             <h2 className="text-lg font-semibold">Logo entreprise</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               Logo de {me.recruiterProfile.company.companyName}. JPEG, PNG ou WebP, max 2 Mo.
             </p>
             <div className="mt-4 flex items-center gap-4">
               {me.recruiterProfile.company.logoUrl ? (
-                <img
-                  src={me.recruiterProfile.company.logoUrl}
-                  alt=""
-                  className="size-20 rounded-lg border border-input object-cover"
-                />
+                <div className="relative size-20 shrink-0 rounded-lg border border-input overflow-hidden">
+                  <Image
+                    src={me.recruiterProfile.company.logoUrl}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="80px"
+                    unoptimized
+                  />
+                </div>
               ) : (
-                <div className="flex size-20 items-center justify-center rounded-lg border border-dashed border-input bg-muted/50 text-muted-foreground">
-                  <span className="text-xs">Aucun logo</span>
+                <div className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-[var(--border)] bg-[var(--muted)]/30 text-[var(--muted-foreground)]">
+                  <Building2 className="h-8 w-8 opacity-60" />
+                  <span className="text-xs font-medium">Aucun logo</span>
                 </div>
               )}
               <div className="flex flex-col gap-2">
@@ -484,9 +540,69 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
         </Card>
       )}
 
-      <Card id="preferences">
+      {me?.role === "recruiter" && me?.recruiterProfile?.companyId && (
+        <Card id="notifications-recrutement" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-[var(--muted-foreground)]" aria-hidden />
+              <h2 className="text-lg font-semibold">Notifications recrutement</h2>
+            </div>
+            <p id="notify-on-hire-desc" className="mt-1 text-sm text-[var(--muted-foreground)]">
+              Recevez une notification dans l&apos;application à chaque embauche dans votre entreprise.
+            </p>
+            <div className="mt-4 flex items-center gap-2">
+              <Checkbox
+                id="notifyOnHire"
+                aria-describedby="notify-on-hire-desc"
+                checked={notifyOnHire}
+                disabled={savingNotifyOnHire}
+                onCheckedChange={async (checked) => {
+                  const value = checked === true;
+                  setNotifyOnHire(value);
+                  setSavingNotifyOnHire(true);
+                  try {
+                    const res = await fetch("/api/users/me", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ notificationSettings: { notifyOnHire: value } }),
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      setMe((prev) =>
+                        prev?.recruiterProfile
+                          ? {
+                              ...prev,
+                              recruiterProfile: {
+                                ...prev.recruiterProfile,
+                                notificationSettings: data.recruiterProfile?.notificationSettings ?? { notifyOnHire: value },
+                              },
+                            }
+                          : prev
+                      );
+                      toast.success(value ? "Notifications d'embauche activées" : "Notifications d'embauche désactivées");
+                    } else {
+                      setNotifyOnHire(!value);
+                      toast.error("Erreur");
+                    }
+                  } finally {
+                    setSavingNotifyOnHire(false);
+                  }
+                }}
+              />
+              <Label htmlFor="notifyOnHire" className="cursor-pointer text-sm font-normal">
+                Recevoir une notification à chaque embauche dans mon entreprise
+              </Label>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card id="preferences" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold">Préférences</h2>
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-[var(--muted-foreground)]" />
+            Préférences
+          </h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">Langue, fuseau horaire et notifications.</p>
           <form onSubmit={handleSavePreferences} className="mt-4 space-y-3">
             <div className="space-y-2">
@@ -603,20 +719,20 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
                 </div>
               </div>
             )}
-            <Button type="submit" disabled={savingPrefs} size="sm">
+            <Button type="submit" disabled={savingPrefs} size="sm" className="bg-[var(--primary)] hover:bg-[var(--primary-hover)]">
               {savingPrefs ? "Enregistrement…" : "Enregistrer les préférences"}
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      <Card id="securite">
+      <Card id="securite" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Shield className="h-5 w-5 text-[var(--muted-foreground)]" />
             Sessions et sécurité
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Connexion et authentification.</p>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">Connexion et authentification.</p>
           <div className="mt-4 space-y-3">
             {lastLoginAt && (
               <div className="flex items-center gap-2 text-sm">
@@ -650,13 +766,13 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
         </CardContent>
       </Card>
 
-      <Card id="export">
+      <Card id="export" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Download className="h-5 w-5 text-[var(--muted-foreground)]" />
             Export des données (RGPD)
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">Téléchargez une copie de toutes vos données personnelles.</p>
+          <p className="mt-2 text-sm text-[var(--muted-foreground)]">Téléchargez une copie de toutes vos données personnelles.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button
               type="button"
@@ -684,7 +800,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
         </CardContent>
       </Card>
 
-      <Card id="suppression" className="border-destructive/50">
+      <Card id="suppression" className="rounded-2xl border-destructive/50 shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
           <h2 className="text-lg font-semibold flex items-center gap-2 text-[var(--destructive)]">
             <AlertCircle className="h-5 w-5" />

@@ -471,7 +471,10 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
         const res = await fetch(`/api/candidates/job-offers/${offerId}/apply`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "save" }),
+          body: JSON.stringify({
+            action: "save",
+            referralCode: searchParams.get("ref") ?? undefined,
+          }),
         });
         if (res.ok) {
           setMyApplicationByOfferId((prev) => ({ ...prev, [offerId]: "saved" }));

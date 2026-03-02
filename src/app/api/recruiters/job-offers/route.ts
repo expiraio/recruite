@@ -24,14 +24,26 @@ const createSchema = z.object({
 
 /**
  * GET /api/recruiters/job-offers
- * List job offers for the current recruiter.
+ * List job offers for the current recruiter. Query: scope=me|company (default me; company = all offers from recruiters in same company).
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { profile } = await requireRecruiter();
 
+    const url = request.url ? new URL(request.url) : null;
+    const scope = url?.searchParams.get("scope") === "company" ? "company" : "me";
+
+    let recruiterIds: string[] = [profile.id];
+    if (scope === "company" && profile.companyId) {
+      const companyRecruiters = await prisma.recruiterProfile.findMany({
+        where: { companyId: profile.companyId },
+        select: { id: true },
+      });
+      recruiterIds = companyRecruiters.map((r) => r.id);
+    }
+
     const list = await prisma.jobOffer.findMany({
-      where: { recruiterId: profile.id },
+      where: { recruiterId: { in: recruiterIds } },
       orderBy: { createdAt: "desc" },
       include: {
         company: { select: { companyName: true, logoUrl: true } },

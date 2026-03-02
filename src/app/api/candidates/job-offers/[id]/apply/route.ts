@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireCandidate } from "@/lib/auth-utils";
+import { sendEmail } from "@/lib/email";
+import { renderCandidateEmail } from "@/lib/email-templates";
 
 const bodySchema = z.object({
   action: z.enum(["save", "apply"]),
@@ -12,6 +14,9 @@ const bodySchema = z.object({
   utmMedium: z.string().max(200).optional(),
   utmCampaign: z.string().max(200).optional(),
   screeningAnswers: z.record(z.string(), z.string()).optional(), // questionId -> value
+  diversityConsent: z.boolean().optional(),
+  gender: z.enum(["male", "female", "non_binary", "prefer_not_to_say"]).optional(),
+  referralCode: z.string().max(32).optional(),
 });
 
 /**
@@ -28,7 +33,10 @@ export async function POST(
 
     const jobOffer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, status: "published" },
-      include: { recruiter: { select: { userId: true } } },
+      include: {
+        recruiter: { select: { userId: true } },
+        company: { select: { companyName: true } },
+      },
     });
     if (!jobOffer) return NextResponse.json({ error: "Offer not found" }, { status: 404 });
 
@@ -44,9 +52,23 @@ export async function POST(
     const utmMedium = parsed.data.utmMedium ?? null;
     const utmCampaign = parsed.data.utmCampaign ?? null;
     const screeningAnswersRaw = parsed.data.screeningAnswers ?? null;
+    const referralCode = parsed.data.referralCode?.trim() || null;
+    const diversityConsent = parsed.data.diversityConsent === true;
+    const gender = parsed.data.gender ?? null;
+
+    let referredByUserId: string | null = null;
+    if (referralCode) {
+      // referralCode is unique on User (schema); Prisma client may need regenerate for types
+      const referrer = await prisma.user.findFirst({
+        // @ts-expect-error - referralCode added on User; types after prisma generate
+        where: { referralCode },
+        select: { id: true },
+      });
+      if (referrer) referredByUserId = referrer.id;
+    }
 
     const screeningQuestions = Array.isArray((jobOffer as { screeningQuestions?: unknown }).screeningQuestions)
-      ? ((jobOffer as { screeningQuestions: Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> }).screeningQuestions)
+      ? ((jobOffer as unknown as { screeningQuestions: Array<{ id: string; text: string; type: string; options?: string[]; knockoutValues: string[] }> }).screeningQuestions)
       : null;
 
     let screeningKnockout = false;
@@ -86,14 +108,24 @@ export async function POST(
         screeningAnswers: screeningAnswers ?? undefined,
         screeningKnockout,
         pipelineStage: screeningKnockout ? "rejected" : undefined,
-      } as object,
-      update: { status, message, blindMode },
+        pipelineStageEnteredAt: screeningKnockout ? new Date() : undefined,
+        diversityConsentAt: diversityConsent ? new Date() : undefined,
+        gender: gender ?? undefined,
+        referredByUserId: referredByUserId ?? undefined,
+      } as Parameters<typeof prisma.jobApplication.upsert>[0]["create"],
+      update: {
+        status,
+        message,
+        blindMode,
+        ...(diversityConsent && { diversityConsentAt: new Date(), gender: gender ?? undefined }),
+        ...(referredByUserId && { referredByUserId }),
+      },
     });
 
     if (screeningKnockout && jobOffer.recruiter?.userId) {
       const candidate = await prisma.candidateProfile.findUnique({
         where: { id: profile.id },
-        select: { userId: true, firstName: true, lastName: true },
+        select: { userId: true, firstName: true, lastName: true, user: { select: { email: true } } },
       });
       if (candidate?.userId) {
         await prisma.notification.create({
@@ -106,13 +138,20 @@ export async function POST(
             relatedId: app.id,
           },
         });
+        if (candidate.user?.email) {
+          const { subject, html, text } = renderCandidateEmail("rejection", {
+            firstName: [candidate.firstName, candidate.lastName].filter(Boolean).join(" ").trim() || "Candidat",
+            jobTitle: jobOffer.title,
+          });
+          await sendEmail({ to: candidate.user.email, subject, html, text });
+        }
       }
     }
 
     if (status === "applied" && !screeningKnockout && jobOffer.recruiter?.userId) {
       const candidate = await prisma.candidateProfile.findUnique({
         where: { id: profile.id },
-        select: { firstName: true, lastName: true, currentTitle: true },
+        select: { firstName: true, lastName: true, currentTitle: true, user: { select: { email: true } } },
       });
       const name =
         [candidate?.firstName, candidate?.lastName].filter(Boolean).join(" ").trim() || "Un candidat";
@@ -128,6 +167,15 @@ export async function POST(
           relatedId: app.id,
         },
       });
+      if (candidate?.user?.email) {
+        const companyName = jobOffer.company?.companyName;
+        const { subject, html, text } = renderCandidateEmail("application_received", {
+          firstName: [candidate.firstName, candidate.lastName].filter(Boolean).join(" ").trim() || "Candidat",
+          jobTitle: jobOffer.title,
+          companyName: companyName ?? undefined,
+        });
+        await sendEmail({ to: candidate.user.email, subject, html, text });
+      }
     }
 
     return NextResponse.json(app);

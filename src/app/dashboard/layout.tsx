@@ -29,17 +29,17 @@ export default async function DashboardLayout({
         <div className="flex min-h-0 flex-1 lg:flex-row flex-col">
         {/* Talenteo-style sidebar: sticky on desktop, overlay on mobile */}
         <aside
-          className="z-20 hidden flex-col gap-3 overflow-y-auto bg-[var(--feed-bg)] border-r border-[var(--border)] p-4 lg:flex lg:w-[var(--talenteo-sidebar-w)] lg:shrink-0 lg:sticky lg:top-[var(--talenteo-sidebar-sticky-top)] lg:self-start lg:max-h-[calc(100vh-var(--talenteo-sidebar-sticky-top))] lg:mr-4"
+          className="z-20 hidden flex-col gap-4 overflow-y-auto bg-[var(--feed-bg)] border-r border-[var(--border)] p-4 lg:flex lg:w-[var(--talenteo-sidebar-w)] lg:shrink-0 lg:sticky lg:top-[var(--talenteo-sidebar-sticky-top)] lg:self-start lg:max-h-[calc(100vh-var(--talenteo-sidebar-sticky-top))] lg:mr-4"
         >
           {/* Profile card */}
-          <div className="talenteo-sidebar-card flex-shrink-0">
+          <div className="talenteo-sidebar-card flex-shrink-0 rounded-2xl overflow-hidden">
             <div className="talenteo-profile-banner" />
-            <div className="px-3 pt-0">
+            <div className="px-4 pt-0">
               <div className="talenteo-profile-avatar">
                 {(session.user.name ?? session.user.email ?? "?").slice(0, 2).toUpperCase()}
               </div>
             </div>
-            <div className="px-3 pb-3 pt-0">
+            <div className="px-4 pb-4 pt-0">
               <p className="text-sm font-semibold text-[var(--foreground)] truncate">
                 {session.user.name ?? session.user.email ?? "Utilisateur"}
               </p>
@@ -52,7 +52,7 @@ export default async function DashboardLayout({
             </div>
           </div>
           {/* Nav card */}
-          <div className="talenteo-sidebar-card flex-1 min-h-0 flex flex-col">
+          <div className="talenteo-sidebar-card flex-1 min-h-0 flex flex-col rounded-2xl overflow-hidden">
             <div className="talenteo-sidebar-scroll flex-1 overflow-y-auto p-1">
               <DashboardSidebarNav role={role} variant="talenteo" />
             </div>

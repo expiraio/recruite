@@ -10,7 +10,7 @@ import { SkillsBarometerBlock } from "@/components/dashboard/SkillsBarometerBloc
 import { CareerGpsBlock } from "@/components/dashboard/CareerGpsBlock";
 import { OnboardingBanner } from "@/components/dashboard/OnboardingBanner";
 
-const QUICK_LINK_CLASS = "flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-left transition-all hover:border-[var(--primary)]/30 hover:shadow-[var(--shadow-sm)] hover:bg-[var(--secondary)]/50";
+const QUICK_LINK_CLASS = "flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3.5 text-left transition-all duration-200 hover:border-[var(--primary)]/25 hover:shadow-[var(--shadow)] hover:bg-[var(--card)]";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -203,7 +203,7 @@ export default async function DashboardPage() {
           </h2>
           <div className="flex flex-wrap gap-3">
             {candidateProfile.profileCompleteness < 100 && (
-              <Link href="/dashboard/profile" className="flex items-center gap-3 rounded-xl border border-[var(--status-amber)]/40 bg-[var(--status-amber-bg)]/50 px-4 py-3 transition-colors hover:bg-[var(--status-amber-bg)]">
+              <Link href="/dashboard/profile" className="flex items-center gap-3 rounded-2xl border border-[var(--status-amber)]/40 bg-[var(--status-amber-bg)]/50 px-4 py-3.5 transition-colors hover:bg-[var(--status-amber-bg)]">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-amber)]/20 text-[var(--status-amber)]">
                   <LayoutDashboard className="h-5 w-5" />
                 </div>
@@ -289,7 +289,7 @@ export default async function DashboardPage() {
             <Clock className="h-5 w-5 text-[var(--status-amber)]" />
             À faire
           </h2>
-          <Link href="/dashboard/connections#invitations" className="flex items-center gap-3 rounded-xl border border-[var(--status-amber)]/40 bg-[var(--status-amber-bg)]/50 px-4 py-3 transition-colors hover:bg-[var(--status-amber-bg)]">
+          <Link href="/dashboard/connections#invitations" className="flex items-center gap-3 rounded-2xl border border-[var(--status-amber)]/40 bg-[var(--status-amber-bg)]/50 px-4 py-3.5 transition-colors hover:bg-[var(--status-amber-bg)]">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-amber)]/20 text-[var(--status-amber)]">
               <Users className="h-5 w-5" />
             </div>
@@ -548,7 +548,7 @@ export default async function DashboardPage() {
             <p className="dashboard-card-desc mt-1">Vos indicateurs et accès rapides à la recherche et aux offres.</p>
           </div>
           {recruiterPublishedOffersCount != null && recruiterPublishedOffersCount >= 5 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--primary)]/25 bg-[var(--primary)]/8 px-4 py-3 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary)]/8 px-4 py-3.5 shadow-sm">
               <span className="rounded-full bg-[var(--primary)]/20 px-3 py-1 dashboard-card-desc font-semibold text-[var(--primary)]">
                 Super recruteur
               </span>
