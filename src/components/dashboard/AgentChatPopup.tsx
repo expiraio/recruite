@@ -102,7 +102,7 @@ export function AgentChatPopup({ role }: { role: string }) {
             </div>
             <div>
               <h3 className="text-sm font-semibold">Assistant CVthèque</h3>
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -116,7 +116,7 @@ export function AgentChatPopup({ role }: { role: string }) {
               <button
                 type="button"
                 onClick={() => startNewConversation()}
-                className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-lg p-2 text-[var(--muted-foreground)] transition-colors hover:bg-muted hover:text-[var(--foreground)]"
                 title="Nouvelle conversation"
                 aria-label="Nouvelle conversation"
               >
@@ -126,7 +126,7 @@ export function AgentChatPopup({ role }: { role: string }) {
             <button
               type="button"
               onClick={() => setOpen(false)}
-            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="rounded-lg p-2 text-[var(--muted-foreground)] transition-colors hover:bg-muted hover:text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-ring"
             aria-label="Fermer le chat"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -140,7 +140,7 @@ export function AgentChatPopup({ role }: { role: string }) {
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {messages.length === 0 && (
             <div className="space-y-3">
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center text-xs text-[var(--muted-foreground)]">
                 Choisissez une suggestion ou écrivez votre question. Entrée pour envoyer.
               </p>
               <div className="flex flex-wrap justify-center gap-1.5">
@@ -150,7 +150,7 @@ export function AgentChatPopup({ role }: { role: string }) {
                     type="button"
                     onClick={() => sendMessage(label)}
                     disabled={loading}
-                    className="rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-muted hover:text-primary disabled:opacity-50"
+                    className="rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[11px] font-medium text-[var(--foreground)] transition-colors hover:bg-muted hover:text-primary disabled:opacity-50"
                   >
                     {label}
                   </button>
@@ -179,7 +179,7 @@ export function AgentChatPopup({ role }: { role: string }) {
                     aria-label="Copier la réponse"
                     title="Copier"
                   >
-                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
                   </button>
                 )}
               </div>
@@ -187,7 +187,7 @@ export function AgentChatPopup({ role }: { role: string }) {
           ))}
           {loading && (
             <div className="flex justify-start">
-              <div className="rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground">
+              <div className="rounded-2xl bg-muted px-4 py-2.5 text-sm text-[var(--muted-foreground)]">
                 <span className="inline-flex gap-1">
                   <span className="animate-bounce" style={{ animationDelay: "0ms" }}>.</span>
                   <span className="animate-bounce" style={{ animationDelay: "150ms" }}>.</span>
@@ -210,7 +210,7 @@ export function AgentChatPopup({ role }: { role: string }) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Écrivez un message... (Entrée pour envoyer)"
-              className="flex-1 rounded-xl border border-input bg-background px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="flex-1 rounded-xl border border-input bg-background px-4 py-2.5 text-sm placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-ring"
               maxLength={4000}
               disabled={loading}
             />

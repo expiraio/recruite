@@ -16,6 +16,7 @@ enum UserRole {
   candidate
   recruiter
   admin
+  agency
 }
 
 enum CandidateStatus {
@@ -126,6 +127,8 @@ model User {
   lastLoginAt   DateTime? @map("last_login_at")
   deletedAt     DateTime? @map("deleted_at")
   referralCode  String?   @unique @map("referral_code")
+  affiliateId   String?   @map("affiliate_id")
+  affiliate     Affiliate? @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
 
   candidateProfile   CandidateProfile?
   recruiterProfile   RecruiterProfile?
@@ -145,10 +148,32 @@ model User {
   applicationsReferred JobApplication[] @relation("ReferredApplications")
   invoicesAsRecipient Invoice[]
   memberDealsSubmitted MemberDeal[] @relation("DealSubmittedBy")
+  agencyUsers          AgencyUser[]
+  emailCampaignsCreated EmailCampaign[]
 
   @@index([email])
   @@index([role])
+  @@index([affiliateId])
   @@map("users")
+}
+
+// Affiliate system: partners with unique code; users signing up via ?affiliate=CODE get linked
+model Affiliate {
+  id          String    @id @default(cuid())
+  code        String    @unique // unique code for link e.g. /register?affiliate=CODE
+  name        String    @map("name")
+  email       String?   @map("email")
+  status      String    @default("active") @map("status") // active | inactive
+  notes       String?   @map("notes") @db.Text
+  commissionRateCents Int?   @map("commission_rate_cents") // optional: commission per signup in cents (e.g. 500 = 5€)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  referredUsers User[]
+
+  @@index([code])
+  @@index([status])
+  @@map("affiliates")
 }
 
 model LinkedInAccount {
@@ -295,6 +320,11 @@ model CandidateProfile {
   workMode          WorkMode?     @map("work_mode")
   expectedSalaryMin Int?     @map("expected_salary_min")
   expectedSalaryMax Int?     @map("expected_salary_max")
+  dailyRateMin      Int?     @map("daily_rate_min")   // TJM min (€/jour) — freelance
+  dailyRateMax      Int?     @map("daily_rate_max")  // TJM max (€/jour) — freelance
+  openToMissions    Boolean  @default(false) @map("open_to_missions")  // Badge « Ouvert aux missions »
+  openToMissionsNote String? @map("open_to_missions_note")  // ex. "Missions 3-6 mois"
+  preferredCurrency String? @map("preferred_currency")  // EUR, USD, GBP, CHF — pour affichage / freelances
 
   bio                 String?
   professionalSummary  String? @map("professional_summary")
@@ -357,6 +387,7 @@ model CandidateProfile {
   applicationDrafts  ApplicationDraft[]
   talentPoolMembers  TalentPoolMember[]
   outreachRecipients OutreachRecipient[]
+  cvDocuments        CvDocument[]
 
   @@index([userId])
   @@index([status])
@@ -364,6 +395,77 @@ model CandidateProfile {
   @@index([location])
   @@index([seniority])
   @@map("candidate_profiles")
+}
+
+// ---------------------------------------------------------------------------
+// CV Templating (CDC — Système de templating et génération de CV)
+// ---------------------------------------------------------------------------
+enum CvTemplateTier {
+  free
+  premium
+}
+
+enum CvTemplateCategory {
+  professional   // Professionnel
+  creative        // Créatif
+  minimalist      // Minimaliste
+  technical       // Technique
+  executive       // Cadre senior
+  academic        // Académique
+  contemporary   // Contemporain
+}
+
+model CvTemplate {
+  id           String            @id @default(cuid())
+  name         String            @map("name")
+  slug         String            @unique @map("slug")
+  category     CvTemplateCategory @map("category")
+  tier         CvTemplateTier    @default(free) @map("tier")
+  description  String?           @map("description")
+  thumbnailUrl String?           @map("thumbnail_url")
+  layout       String            @default("single_column") @map("layout") // single_column | two_columns
+  displayOrder Int               @default(0) @map("display_order")
+  downloadCount Int              @default(0) @map("download_count")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  cvDocuments CvDocument[]
+
+  @@index([tier])
+  @@index([category])
+  @@map("cv_templates")
+}
+
+model CvDocument {
+  id          String   @id @default(cuid())
+  candidateId String   @map("candidate_id")
+  templateId  String   @map("template_id")
+  name        String   @map("name") // e.g. "CV Développeur Full Stack"
+  sections    Json     @map("sections") // structured CV data (identity, summary, experiences, etc.)
+  customizations Json? @map("customizations") // { primaryColor?, secondaryColor?, fontFamily?, fontSize?, sectionOrder?, visibleSections? }
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  candidate CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  template  CvTemplate       @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  versions  CvVersion[]
+
+  @@index([candidateId])
+  @@index([templateId])
+  @@map("cv_documents")
+}
+
+model CvVersion {
+  id          String    @id @default(cuid())
+  cvDocumentId String   @map("cv_document_id")
+  snapshot    Json      @map("snapshot") // full sections + customizations at save time
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  cvDocument CvDocument @relation(fields: [cvDocumentId], references: [id], onDelete: Cascade)
+
+  @@index([cvDocumentId])
+  @@index([createdAt])
+  @@map("cv_versions")
 }
 
 /// Lien de partage sécurisé pour envoyer un profil candidat à un manager/externe (sans compte).
@@ -629,6 +731,7 @@ model RecruiterCompany {
   jobOffers   JobOffer[]
   deiGoals    DEIGoal[]
   agencies    Agency[]
+  agencyContracts AgencyContract[]
 
   @@map("recruiter_companies")
 }
@@ -662,9 +765,87 @@ model Agency {
   updatedAt   DateTime @updatedAt @map("updated_at")
   company     RecruiterCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
   applications JobApplication[]
+  users       AgencyUser[]
+  contracts   AgencyContract[]
+  fees        AgencyFee[]
+  ratings     AgencyRating[]
 
   @@index([companyId])
   @@map("agencies")
+}
+
+// Agency portal: user linked to an agency (role=agency) can log in and submit candidates
+model AgencyUser {
+  id        String   @id @default(cuid())
+  userId    String   @unique @map("user_id")
+  agencyId  String   @map("agency_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+  @@map("agency_users")
+}
+
+// Honoraires agence : contrat par offre ou par défaut (company + agency)
+enum AgencyFeeType {
+  percentage
+  fixed
+}
+
+model AgencyContract {
+  id              String        @id @default(cuid())
+  companyId       String        @map("company_id")
+  agencyId        String        @map("agency_id")
+  jobOfferId      String?       @map("job_offer_id") // null = défaut pour toutes les offres de la société
+  feeType         AgencyFeeType @map("fee_type")
+  percentageValue Int?          @map("percentage_value") // 0-100, ex. 20 pour 20 %
+  amountCents     Int?          @map("amount_cents") // si fixed
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  company         RecruiterCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  agency          Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  jobOffer        JobOffer?     @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@unique([agencyId, jobOfferId])
+  @@index([companyId])
+  @@index([agencyId])
+  @@map("agency_contracts")
+}
+
+// Commission due / payée par candidature agence (créée à l'embauche)
+model AgencyFee {
+  id            String   @id @default(cuid())
+  applicationId String   @unique @map("application_id")
+  agencyId      String   @map("agency_id")
+  amountCents   Int      @map("amount_cents")
+  status        String   @default("pending") @map("status") // pending | paid
+  paidAt        DateTime? @map("paid_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  agency        Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+  @@index([status])
+  @@map("agency_fees")
+}
+
+// Notation agence par le recruteur (après embauche ou rejet)
+model AgencyRating {
+  id                    String   @id @default(cuid())
+  applicationId         String   @unique @map("application_id")
+  agencyId              String   @map("agency_id")
+  rating                Int      @map("rating") // 1-5
+  comment               String?  @map("comment") @db.Text
+  createdByRecruiterId  String   @map("created_by_recruiter_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+  application           JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  agency                Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  createdBy             RecruiterProfile @relation(fields: [createdByRecruiterId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+  @@map("agency_ratings")
 }
 
 model RecruiterProfile {
@@ -704,6 +885,7 @@ model RecruiterProfile {
   profileViews ProfileView[]
   searchLogs RecruiterSearchLog[]
   interviewsAsRecruiter Interview[]
+  interviewSlots        InterviewSlot[]
   connectionRequestsSent RecruiterConnection[]
   jobOffers              JobOffer[]
   bounties               Bounty[]
@@ -716,6 +898,11 @@ model RecruiterProfile {
   invoices               Invoice[]
   talentPools            TalentPool[]
   outreachSequences       OutreachSequence[]
+  devis                  Devis[]
+  devisSettings          DevisSettings?
+  devisClients            DevisClient[]
+  devisInvoices          DevisInvoice[]
+  agencyRatingsCreated   AgencyRating[]
 
   @@index([userId])
   @@index([companyId])
@@ -866,10 +1053,14 @@ model JobOffer {
   employmentType String?        @map("employment_type") // full_time | part_time | contract | internship
   seniority      String?        @map("seniority")
   workMode       WorkMode?      @map("work_mode") // remote | hybrid | onsite | flexible — pour le ciblage candidats
+  timezone       String?        @map("timezone")  // IANA timezone (ex. Europe/Paris) — offres ciblant un fuseau ; null = pas de préférence
   skillsKeywords String?        @map("skills_keywords") @db.Text // compétences clés, séparées par des virgules
   salaryMin      Int?           @map("salary_min") // brut annuel K€ — transparence
   salaryMax      Int?           @map("salary_max")
   benefits       String?        @map("benefits") @db.Text // avantages (télétravail, CE, etc.)
+  // Team Preview — indicateurs équipe (optionnel)
+  teamTenureSummary String?     @map("team_tenure_summary") @db.Text   // ex. "Ancienneté moyenne 3 ans"
+  teamLastDeparture String?     @map("team_last_departure") @db.Text  // ex. "Dernier départ il y a 18 mois"
 
   scout          Boolean        @default(false) @map("scout") // offre repérée / scout par l'équipe
 
@@ -890,6 +1081,9 @@ model JobOffer {
   // Screening anonyme (04): masquer identité candidat jusqu'à cette étape (viewed | shortlisted | interview | offer). Null = désactivé.
   anonymousUntilStage String?   @map("anonymous_until_stage")
   schedulingLinkUrl   String?   @map("scheduling_link_url") // Lien Calendly/Cal.com pour que le candidat choisisse un créneau
+  openToAgencies      Boolean   @default(false) @map("open_to_agencies") // Portail agence: si true, les agences de la société voient l'offre
+  agencyBrief        String?   @map("agency_brief") @db.Text // Brief de mission partagé avec les agences (contexte, conditions, timeline)
+  agencyBriefDeadline DateTime? @map("agency_brief_deadline") @db.Date // Date limite de soumission ou timeline (optionnel)
   pipelineAutomations PipelineAutomation[]
   recruiter      RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
   company        RecruiterCompany? @relation(fields: [companyId], references: [id], onDelete: SetNull)
@@ -904,10 +1098,13 @@ model JobOffer {
   assessments     Assessment[]
   applicationDrafts ApplicationDraft[]
   jobPostings       JobPosting[]
+  interviewSlots    InterviewSlot[]
   outreachSequences  OutreachSequence[]
   currentApproval   JobOfferApproval? @relation("JobOfferCurrentApproval", fields: [currentApprovalId], references: [id], onDelete: SetNull)
   currentApprovalId String?           @unique @map("current_approval_id")
   approvalRequests  JobOfferApproval[] @relation("JobOfferApprovalRequests")
+  agencyContracts   AgencyContract[]
+  asyncVideoQuestions AsyncVideoQuestion[]
 
   @@index([recruiterId])
   @@index([companyId])
@@ -944,9 +1141,24 @@ model TeamMember {
   isManager   Boolean   @default(false) @map("is_manager")
   displayOrder Int      @default(0) @map("display_order")
   createdAt   DateTime  @default(now()) @map("created_at")
+  managerReviews ManagerReview[]
 
   @@index([jobOfferId])
   @@map("team_members")
+}
+
+// Team Preview — Avis anonymes sur les managers (anciens collaborateurs)
+model ManagerReview {
+  id           String     @id @default(cuid())
+  teamMemberId String     @map("team_member_id")
+  teamMember   TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  rating       Int        @map("rating")   // 1–5
+  comment      String?    @map("comment")  @db.Text
+  isAnonymous Boolean    @default(true) @map("is_anonymous")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@index([teamMemberId])
+  @@map("manager_reviews")
 }
 
 // 07 — Workflow d'approbation des postes : une offre en brouillon peut être soumise pour approbation (manager, RH, etc.)
@@ -1166,6 +1378,9 @@ model JobApplication {
   jobOffer      JobOffer             @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
   referredBy    User?                @relation("ReferredApplications", fields: [referredByUserId], references: [id], onDelete: SetNull)
   agency        Agency?              @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  agencyFee     AgencyFee?
+  agencyRating  AgencyRating?
+  asyncVideoResponses AsyncVideoResponse[]
   notes         ApplicationNote[]
   npsResponses CandidateNPS[]
   scorecardEvaluations ScorecardEvaluation[]
@@ -1180,6 +1395,37 @@ model JobApplication {
   @@index([referredByUserId])
   @@index([agencyId])
   @@map("job_applications")
+}
+
+// 05 — Entretiens vidéo asynchrones : questions par offre, candidat enregistre sa réponse
+model AsyncVideoQuestion {
+  id                 String   @id @default(cuid())
+  jobOfferId         String   @map("job_offer_id")
+  questionText       String   @map("question_text") @db.Text
+  displayOrder       Int      @default(0) @map("display_order")
+  maxDurationSeconds Int?     @map("max_duration_seconds") // optional limit (e.g. 120 = 2 min)
+  createdAt          DateTime @default(now()) @map("created_at")
+  jobOffer           JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  responses          AsyncVideoResponse[]
+
+  @@index([jobOfferId])
+  @@map("async_video_questions")
+}
+
+model AsyncVideoResponse {
+  id             String   @id @default(cuid())
+  applicationId  String   @map("application_id")
+  questionId     String   @map("question_id")
+  videoFileUrl   String   @map("video_file_url") @db.Text // e.g. /uploads/async-video/xxx.webm
+  durationSeconds Int?    @map("duration_seconds")
+  submittedAt    DateTime @default(now()) @map("submitted_at")
+  application    JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  question       AsyncVideoQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, questionId])
+  @@index([applicationId])
+  @@index([questionId])
+  @@map("async_video_responses")
 }
 
 enum NoteVisibility {
@@ -1458,6 +1704,152 @@ model Bounty {
   @@map("bounties")
 }
 
+// ---------------------------------------------------------------------------
+// Devis (quotes) — recruiter creates and manages quotes for clients
+// ---------------------------------------------------------------------------
+model DevisSettings {
+  id                    String   @id @default(cuid())
+  recruiterId            String   @unique @map("recruiter_id")
+  recruiter              RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  referencePrefix        String?  @map("reference_prefix")  // e.g. DEVIS, QUOTE (default DEVIS)
+  defaultCurrency        String?  @map("default_currency")   // e.g. EUR, USD (default EUR)
+  defaultVatRatePercent   Int?     @map("default_vat_rate_percent")  // e.g. 20
+  defaultPaymentTerms    String?  @map("default_payment_terms")
+  vatRates               Json?    @map("vat_rates")   // [{ label, ratePercent, code? }]
+  paymentTermsList       Json?    @map("payment_terms_list")  // ["À réception", "30 jours net", ...]
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  @@map("devis_settings")
+}
+
+model DevisClient {
+  id                String   @id @default(cuid())
+  recruiterId       String   @map("recruiter_id")
+  recruiter         RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  companyName       String   @map("company_name")
+  contactName       String?  @map("contact_name")
+  email             String?  @map("email")
+  phone             String?  @map("phone")
+  address           Json?    @map("address")  // { street?, postalCode?, city?, country? }
+  taxId             String?  @map("tax_id")   // SIRET / TVA
+  website           String?  @map("website")
+  notes             String?  @map("notes") @db.Text
+  preferredCurrency String?  @map("preferred_currency") @default("EUR")
+  paymentTerms      String?  @map("payment_terms")
+  defaultVatRate    Decimal? @map("default_vat_rate") @db.Decimal(5, 2)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  devis             Devis[]
+
+  @@index([recruiterId])
+  @@index([companyName])
+  @@index([email])
+  @@map("devis_clients")
+}
+
+enum DevisStatus {
+  draft     // brouillon
+  sent      // envoyé au client
+  seen      // vu (client a ouvert)
+  accepted  // accepté
+  rejected  // refusé
+  expired   // expiré
+  revised   // révisé (nouvelle version créée)
+  cancelled // annulé avant envoi
+}
+
+model Devis {
+  id                    String      @id @default(cuid())
+  recruiterId           String      @map("recruiter_id")
+  recruiter             RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  parentDevisId         String?     @unique @map("parent_devis_id") // when status was revised, link to the new version's source
+  parentDevis           Devis?      @relation("DevisRevision", fields: [parentDevisId], references: [id], onDelete: SetNull)
+  childDevis            Devis?      @relation("DevisRevision")
+  clientId              String?     @map("client_id")
+  client                DevisClient? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  reference             String      @map("reference")   // e.g. DEVIS-2025-001 (unique per recruiter)
+  clientName            String      @map("client_name")
+  clientEmail           String?     @map("client_email")
+  clientCompany         String?     @map("client_company")
+  subject               String?     @map("subject")     // Objet du devis
+  status                DevisStatus @default(draft) @map("status")
+  rejectedReason        String?     @map("rejected_reason") @db.Text
+  totalHtCents          Int?        @map("total_ht_cents")
+  totalTvaCents         Int?        @map("total_tva_cents")
+  totalCents            Int         @map("total_cents") // TTC
+  currency              String      @default("EUR") @map("currency")
+  validUntil            DateTime?   @map("valid_until") @db.Date
+  issueDate             DateTime?   @map("issue_date") @db.Date
+  globalDiscountPercent Decimal?    @map("global_discount_percent") @db.Decimal(5, 2)
+  paymentTerms          String?     @map("payment_terms")
+  clientReference       String?     @map("client_reference")
+  language              String?     @map("language")    // FR | EN
+  note                  String?     @map("note") @db.Text
+  lineItems             Json        @map("line_items")  // [{ description, quantity, unitPriceCents, unit?, discountPercent?, taxRatePercent? }]
+  sentAt                DateTime?   @map("sent_at")
+  acceptedAt            DateTime?   @map("accepted_at")
+  rejectedAt            DateTime?   @map("rejected_at")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  invoice               DevisInvoice?
+  auditLogs             DevisAuditLog[]
+
+  @@unique([recruiterId, reference])
+  @@index([recruiterId])
+  @@index([clientId])
+  @@index([parentDevisId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("devis")
+}
+
+model DevisAuditLog {
+  id          String   @id @default(cuid())
+  devisId     String   @map("devis_id")
+  devis       Devis    @relation(fields: [devisId], references: [id], onDelete: Cascade)
+  recruiterId String   @map("recruiter_id")
+  action      String   @map("action")   // created | updated | status_changed
+  oldValues   Json?    @map("old_values")
+  newValues   Json?    @map("new_values")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([devisId])
+  @@index([createdAt])
+  @@map("devis_audit_logs")
+}
+
+enum DevisInvoiceStatus {
+  draft
+  sent
+  paid
+}
+
+model DevisInvoice {
+  id              String            @id @default(cuid())
+  devisId         String            @unique @map("devis_id")
+  devis           Devis             @relation(fields: [devisId], references: [id], onDelete: Cascade)
+  recruiterId     String            @map("recruiter_id")
+  recruiter       RecruiterProfile  @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  clientId        String?           @map("client_id")
+  number          String            @map("number")   // FACT-2025-0001
+  totalHtCents    Int               @map("total_ht_cents")
+  totalTvaCents   Int               @map("total_tva_cents")
+  totalCents      Int               @map("total_cents")
+  currency        String            @default("EUR") @map("currency")
+  status          DevisInvoiceStatus @default(draft) @map("status")
+  dueAt           DateTime?         @map("due_at") @db.Date
+  lineItems       Json              @map("line_items") // copy from devis
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  @@unique([recruiterId, number])
+  @@index([recruiterId])
+  @@map("devis_invoices")
+}
+
 model TalentReferral {
   id                String               @id @default(cuid())
   scoutId           String               @map("scout_id")
@@ -1626,6 +2018,28 @@ model ProfileView {
 // ---------------------------------------------------------------------------
 // Calendar & Interviews
 // ---------------------------------------------------------------------------
+// 05 — In-app calendar: recruiter-defined slots, candidate self-books (no Calendly)
+// ---------------------------------------------------------------------------
+model InterviewSlot {
+  id                  String    @id @default(cuid())
+  recruiterProfileId  String    @map("recruiter_profile_id")
+  jobOfferId          String?   @map("job_offer_id") // if set, slot only for this offer
+  startAt             DateTime  @map("start_at")
+  endAt               DateTime  @map("end_at")
+  interviewId         String?   @unique @map("interview_id") // set when candidate books
+  interview           Interview? @relation(fields: [interviewId], references: [id], onDelete: SetNull)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  recruiter           RecruiterProfile @relation(fields: [recruiterProfileId], references: [id], onDelete: Cascade)
+  jobOffer            JobOffer? @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@index([recruiterProfileId])
+  @@index([jobOfferId])
+  @@index([startAt])
+  @@index([interviewId])
+  @@map("interview_slots")
+}
+
+// ---------------------------------------------------------------------------
 enum InterviewStatus {
   scheduled
   completed
@@ -1651,10 +2065,14 @@ model Interview {
   createdByUserId     String?          @map("created_by_user_id")
   reminder24hSentAt    DateTime?        @map("reminder_24h_sent_at")
   reminder1hSentAt     DateTime?        @map("reminder_1h_sent_at")
+  recruiterFeedbackToCandidate String?   @map("recruiter_feedback_to_candidate") @db.Text
+  candidateFeedbackSentAt      DateTime? @map("candidate_feedback_sent_at")
+  candidateFeedbackReminderSentAt DateTime? @map("candidate_feedback_reminder_sent_at")
   createdAt           DateTime         @default(now()) @map("created_at")
   updatedAt           DateTime         @updatedAt @map("updated_at")
 
   feedbackTokens InterviewFeedbackToken[]
+  slot           InterviewSlot?  // when booked from in-app calendar slot
 
   @@index([applicationId])
   @@index([candidateProfileId])
@@ -1731,6 +2149,24 @@ model Alert {
   @@index([createdAt])
   @@index([readAt])
   @@map("alerts")
+}
+
+// Admin: email campaigns sent (history for dashboard)
+model EmailCampaign {
+  id          String   @id @default(cuid())
+  subject     String   @map("subject") @db.VarChar(500)
+  audience    String   @map("audience") @db.VarChar(32) // all | candidates | recruiters | agency
+  sentCount   Int      @map("sent_count")
+  failedCount Int      @map("failed_count")
+  totalCount  Int      @map("total_count")
+  errors      Json?    @map("errors") // string[] — first N errors if any
+  createdAt   DateTime @default(now()) @map("created_at")
+  createdById String?  @map("created_by_id")
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([createdById])
+  @@map("email_campaigns")
 }
 
 // ---------------------------------------------------------------------------
@@ -1856,8 +2292,10 @@ model DirectMessage {
 // ---------------------------------------------------------------------------
 enum ContactSubject {
   enterprise
+  partenaire
   support
   other
+  candidate_devis
 }
 
 enum ContactLeadStatus {

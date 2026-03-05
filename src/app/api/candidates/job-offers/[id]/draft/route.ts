@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireCandidate } from "@/lib/auth-utils";
 
@@ -32,7 +33,7 @@ export async function GET(
       where: { id: jobOfferId, status: "published" },
       select: { id: true },
     });
-    if (!offer) return NextResponse.json({ error: "Offer not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const draft = await prisma.applicationDraft.findUnique({
       where: {
@@ -49,7 +50,7 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'enregistrement du brouillon. Réessayez." }, { status: 500 });
   }
 }
 
@@ -69,13 +70,14 @@ export async function POST(
       where: { id: jobOfferId, status: "published" },
       select: { id: true },
     });
-    if (!offer) return NextResponse.json({ error: "Offer not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = payloadSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides.", details: parsed.error.flatten() }, { status: 400 });
 
     const payload = parsed.data as Record<string, unknown>;
+    const jsonPayload = payload as Prisma.InputJsonValue;
     const draft = await prisma.applicationDraft.upsert({
       where: {
         candidateId_jobOfferId: { candidateId: profile.id, jobOfferId },
@@ -83,15 +85,15 @@ export async function POST(
       create: {
         candidateId: profile.id,
         jobOfferId,
-        payload,
+        payload: jsonPayload,
       },
-      update: { payload },
+      update: { payload: jsonPayload },
       select: { id: true, updatedAt: true },
     });
     return NextResponse.json({ ok: true, updatedAt: draft.updatedAt.toISOString() });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'enregistrement du brouillon. Réessayez." }, { status: 500 });
   }
 }
 
@@ -116,6 +118,6 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'enregistrement du brouillon. Réessayez." }, { status: 500 });
   }
 }

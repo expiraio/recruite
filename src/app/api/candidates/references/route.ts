@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json(list);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des références. Réessayez." }, { status: 500 });
   }
 }
 
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const { profile } = await requireCandidate();
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const ref = await prisma.candidateReference.create({
       data: {
         candidateId: profile.id,

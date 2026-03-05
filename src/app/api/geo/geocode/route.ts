@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const q = url?.searchParams.get("q")?.trim() ?? "";
     if (!q) return NextResponse.json({ error: "Missing q" }, { status: 400 });
     const result = await geocode(q);
-    if (!result) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!result) return NextResponse.json({ error: "Adresse introuvable." }, { status: 404 });
     return NextResponse.json(result);
   } catch (e) {
     if (e instanceof Response) return e;

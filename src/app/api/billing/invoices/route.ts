@@ -75,6 +75,6 @@ export async function GET() {
     return NextResponse.json({ invoices });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to list invoices" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des factures." }, { status: 500 });
   }
 }

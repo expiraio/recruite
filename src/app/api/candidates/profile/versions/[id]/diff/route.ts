@@ -39,7 +39,7 @@ export async function GET(
     const version = await prisma.candidateProfileVersion.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!version) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!version) return NextResponse.json({ error: "Version introuvable." }, { status: 404 });
     const current = await prisma.candidateProfile.findUnique({
       where: { id: profile.id },
     });
@@ -71,6 +71,6 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement. Réessayez." }, { status: 500 });
   }
 }

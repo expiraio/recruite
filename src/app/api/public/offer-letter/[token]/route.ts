@@ -11,7 +11,7 @@ export async function GET(
 ) {
   try {
     const { token } = await params;
-    if (!token) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!token) return NextResponse.json({ error: "Lien introuvable." }, { status: 404 });
 
     const letter = await prisma.offerLetter.findFirst({
       where: { viewToken: token },
@@ -28,8 +28,8 @@ export async function GET(
       },
     });
 
-    if (!letter) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    if (letter.status === "withdrawn") return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!letter) return NextResponse.json({ error: "Lettre d'offre introuvable." }, { status: 404 });
+    if (letter.status === "withdrawn") return NextResponse.json({ error: "Lettre d'offre introuvable." }, { status: 404 });
     if (letter.status === "expired" || (letter.expiresAt && letter.expiresAt < new Date())) {
       return NextResponse.json({ error: "expired", message: "Cette offre a expiré." }, { status: 410 });
     }
@@ -44,7 +44,7 @@ export async function GET(
       signedAt: letter.signedAt?.toISOString() ?? null,
     });
   } catch (e) {
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -58,14 +58,14 @@ export async function POST(
 ) {
   try {
     const { token } = await params;
-    if (!token) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!token) return NextResponse.json({ error: "Lien introuvable." }, { status: 404 });
 
     const letter = await prisma.offerLetter.findFirst({
       where: { viewToken: token },
     });
 
-    if (!letter) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    if (letter.status === "withdrawn") return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!letter) return NextResponse.json({ error: "Lettre d'offre introuvable." }, { status: 404 });
+    if (letter.status === "withdrawn") return NextResponse.json({ error: "Lettre d'offre introuvable." }, { status: 404 });
     if (letter.status === "expired" || (letter.expiresAt && letter.expiresAt < new Date())) {
       return NextResponse.json({ error: "expired", message: "Cette offre a expiré." }, { status: 410 });
     }
@@ -112,6 +112,6 @@ export async function POST(
 
     return NextResponse.json({ ok: true, signedAt: now.toISOString() });
   } catch (e) {
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

@@ -18,7 +18,7 @@ export async function POST(
     const source = await prisma.jobOffer.findFirst({
       where: { id: sourceId, recruiterId: profile.id },
     });
-    if (!source) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!source) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const titleSuffix = " (copie)";
     const newTitle =
@@ -61,6 +61,6 @@ export async function POST(
     return NextResponse.json(created);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la duplication de l'offre. Réessayez." }, { status: 500 });
   }
 }

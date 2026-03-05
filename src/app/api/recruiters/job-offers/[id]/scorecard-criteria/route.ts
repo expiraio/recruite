@@ -24,7 +24,7 @@ export async function GET(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const criteria = await prisma.scorecardCriterion.findMany({
       where: { jobOfferId },
@@ -33,7 +33,7 @@ export async function GET(
     return NextResponse.json(criteria);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -52,7 +52,7 @@ export async function POST(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
@@ -75,6 +75,6 @@ export async function POST(
     return NextResponse.json(criterion);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

@@ -24,7 +24,7 @@ export async function PATCH(
       },
     });
 
-    if (!conv) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+    if (!conv) return NextResponse.json({ error: "Conversation introuvable." }, { status: 404 });
 
     await prisma.directMessage.updateMany({
       where: {
@@ -38,6 +38,6 @@ export async function PATCH(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour de la conversation. Réessayez." }, { status: 500 });
   }
 }

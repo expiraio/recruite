@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import type { ContactSubject } from "@prisma/client";
 import { z } from "zod";
 import { sendEmail } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -8,14 +9,16 @@ const ContactSchema = z.object({
   email: z.string().email("Email invalide"),
   name: z.string().min(1, "Nom requis").max(200),
   company: z.string().max(200).optional(),
-  subject: z.enum(["enterprise", "support", "other"]),
+  subject: z.enum(["enterprise", "support", "partenaire", "other", "candidate_devis"]),
   message: z.string().min(10, "Message trop court").max(5000),
 });
 
 const SUBJECT_LABELS: Record<string, string> = {
   enterprise: "Plan Enterprise",
   support: "Support",
+  partenaire: "Partenaire",
   other: "Autre",
+  candidate_devis: "Devis candidat",
 };
 
 const RATE_LIMIT = 10;
@@ -63,7 +66,7 @@ export async function POST(request: Request) {
         email,
         name,
         company: company || null,
-        subject,
+        subject: subject as ContactSubject,
         message,
       },
     });

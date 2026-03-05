@@ -34,6 +34,7 @@ export const metadata: Metadata = {
   },
   alternates: { canonical: `${SITE_URL}/tarifs` },
   robots: { index: true, follow: true },
+  other: { "geo.region": "FR" },
 };
 
 export default function TarifsPage() {
@@ -63,9 +64,32 @@ export default function TarifsPage() {
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Accueil", item: baseUrl },
+              { "@type": "ListItem", position: 2, name: "Tarifs", item: `${baseUrl}/tarifs` },
+            ],
+          }),
+        }}
+      />
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="py-12 sm:py-16">
+      <main id="main-content" className="py-12 sm:py-16">
         <div className="layout-container max-w-6xl">
+          <nav aria-label="Fil d'Ariane" className="mb-6">
+            <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--gray-600)]">
+              <li><Link href="/" className="hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Accueil</Link></li>
+              <li aria-hidden className="text-[var(--gray-400)]">/</li>
+              <li className="font-medium text-[var(--foreground)]">Tarifs</li>
+            </ol>
+          </nav>
           <div className="text-center">
             <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
               Tarifs et offres
@@ -79,10 +103,10 @@ export default function TarifsPage() {
             {PLANS_PUBLIC.map((plan) => (
               <Card
                 key={plan.id}
-                className={`relative flex flex-col overflow-hidden rounded-2xl border-2 bg-[var(--white)] shadow-sm transition-all hover:shadow-md ${
+                className={`relative flex flex-col overflow-hidden rounded-2xl border-2 bg-[var(--card)] shadow-[var(--exsit-card-shadow)] transition-all hover:shadow-[var(--exsit-card-shadow-hover)] ${
                   plan.highlighted
-                    ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20 shadow-lg scale-[1.02] sm:scale-105"
-                    : "border-[var(--gray-200)] hover:border-[var(--gray-300)]"
+                    ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20 scale-[1.02] sm:scale-105"
+                    : "border-[var(--border)] hover:border-[var(--primary)]/20"
                 }`}
               >
                 {plan.badge && (
@@ -125,7 +149,7 @@ export default function TarifsPage() {
                   <div className="mt-6 space-y-2">
                     <Link
                       href={plan.id === "enterprise" ? "/contact?subject=enterprise" : "/register?role=recruiter"}
-                      className={`block w-full rounded-full py-3 text-center text-sm font-semibold transition-all ${
+                      className={`block w-full rounded-full py-3 text-center text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
                         plan.highlighted
                           ? "bg-[var(--primary)] text-white shadow-sm hover:bg-[var(--primary-hover)]"
                           : "border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--secondary)]"
@@ -146,9 +170,9 @@ export default function TarifsPage() {
             Résiliez à tout moment. Paiement sécurisé par carte.
           </p>
 
-          <Card className="mt-12 overflow-hidden rounded-2xl border-[var(--gray-200)]">
+          <Card className="mt-12 overflow-hidden rounded-2xl border border-[var(--border)] shadow-[var(--exsit-card-shadow)]">
             <CardContent className="pt-6">
-              <h2 className="text-lg font-semibold text-[var(--foreground)]">Comparatif des offres</h2>
+              <h2 className="section-title-exsit text-lg">Comparatif des offres</h2>
               <p className="mt-1 text-sm text-[var(--gray-500)]">
                 Détail des fonctionnalités par plan, dont les outils IA.
               </p>
@@ -186,7 +210,7 @@ export default function TarifsPage() {
           </Card>
 
           <p className="mt-8 text-center">
-            <Link href="/register?role=recruiter" className="text-[var(--primary)] font-medium hover:underline">
+            <Link href="/register?role=recruiter" className="text-[var(--primary)] font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">
               Créer un compte recruteur →
             </Link>
           </p>

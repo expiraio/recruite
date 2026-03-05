@@ -121,7 +121,7 @@ export async function GET() {
     if (e instanceof Response) return e;
     console.error("[GET /api/messages/conversations]", e);
     return NextResponse.json(
-      { error: "Failed", details: e instanceof Error ? e.message : "Unknown error" },
+      { error: "Erreur lors du chargement des conversations. Réessayez.", details: e instanceof Error ? e.message : "Unknown error" },
       { status: 500 }
     );
   }
@@ -146,7 +146,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const parsed = createBodySchema.safeParse(body);
     if (!parsed.success)
-      return NextResponse.json({ error: "otherUserId required" }, { status: 400 });
+      return NextResponse.json({ error: "Identifiant du destinataire requis." }, { status: 400 });
 
     const otherUserId = parsed.data.otherUserId;
     if (otherUserId === userId)
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
 
     const connected = await areConnected(userId, otherUserId);
     if (!connected)
-      return NextResponse.json({ error: "You can only message connected users" }, { status: 403 });
+      return NextResponse.json({ error: "Vous ne pouvez contacter que les utilisateurs avec qui vous êtes connecté." }, { status: 403 });
 
     const [u1, u2] = [userId, otherUserId].sort();
     let conv = await prisma.directConversation.findUnique({
@@ -196,7 +196,7 @@ export async function POST(request: Request) {
     if (e instanceof Response) return e;
     console.error("[POST /api/messages/conversations]", e);
     return NextResponse.json(
-      { error: "Failed", details: e instanceof Error ? e.message : "Unknown error" },
+      { error: "Erreur lors du chargement des conversations. Réessayez.", details: e instanceof Error ? e.message : "Unknown error" },
       { status: 500 }
     );
   }

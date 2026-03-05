@@ -19,8 +19,10 @@ type Lead = {
 
 const SUBJECT_LABELS: Record<string, string> = {
   enterprise: "Enterprise",
+  partenaire: "Partenaire",
   support: "Support",
   other: "Autre",
+  candidate_devis: "Devis candidat",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -35,13 +37,13 @@ export function AdminContactLeadsClient() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"all" | "enterprise">("all");
+  const [filter, setFilter] = useState<"all" | "enterprise" | "partenaire" | "support" | "other" | "candidate_devis">("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page), limit: "20" });
-    if (filter === "enterprise") params.set("subject", "enterprise");
+    if (filter !== "all") params.set("subject", filter);
     fetch(`/api/admin/contact-leads?${params}`)
       .then((r) => r.json())
       .then((data) => {
@@ -64,7 +66,7 @@ export function AdminContactLeadsClient() {
       if (res.ok) {
         setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status } : l)));
         toast.success("Statut mis à jour");
-      } else toast.error("Erreur");
+      } else toast.error("Une erreur s'est produite. Réessayez.");
     } finally {
       setUpdatingId(null);
     }
@@ -74,7 +76,7 @@ export function AdminContactLeadsClient() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Demandes de contact</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant={filter === "all" ? "default" : "outline"}
             size="sm"
@@ -89,13 +91,41 @@ export function AdminContactLeadsClient() {
           >
             Enterprise
           </Button>
+          <Button
+            variant={filter === "partenaire" ? "default" : "outline"}
+            size="sm"
+            onClick={() => { setFilter("partenaire"); setPage(1); }}
+          >
+            Partenaire
+          </Button>
+          <Button
+            variant={filter === "support" ? "default" : "outline"}
+            size="sm"
+            onClick={() => { setFilter("support"); setPage(1); }}
+          >
+            Support
+          </Button>
+          <Button
+            variant={filter === "other" ? "default" : "outline"}
+            size="sm"
+            onClick={() => { setFilter("other"); setPage(1); }}
+          >
+            Autre
+          </Button>
+          <Button
+            variant={filter === "candidate_devis" ? "default" : "outline"}
+            size="sm"
+            onClick={() => { setFilter("candidate_devis"); setPage(1); }}
+          >
+            Devis candidat
+          </Button>
         </div>
       </div>
 
       {loading && leads.length === 0 ? (
         <div className="py-12 text-center text-sm text-[var(--gray-500)]">Chargement…</div>
       ) : leads.length === 0 ? (
-        <Card className="rounded-2xl border-[var(--card-border)]">
+        <Card className="rounded-2xl border-[var(--border)]">
           <CardContent className="py-12 text-center">
             <MessageSquare className="mx-auto h-10 w-10 text-[var(--muted-foreground)]" />
             <p className="mt-2 font-medium text-[var(--foreground)]">Aucune demande</p>
@@ -112,7 +142,7 @@ export function AdminContactLeadsClient() {
           <ul className="space-y-4">
             {leads.map((lead) => (
               <li key={lead.id}>
-                <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+                <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
                   <CardContent className="p-4">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="min-w-0 flex-1">

@@ -16,6 +16,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
 export const metadata: Metadata = {
   title: "Conseils recherche IA | Candidats & Recruteurs | Aide CVthèque",
   description:
@@ -23,14 +25,24 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Conseils recherche IA | CVthèque",
     description: "Comment bien utiliser la recherche IA : candidats (offres) et recruteurs (candidats).",
+    url: `${SITE_URL}/aide/recherche-ia`,
+    type: "article",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/aide/recherche-ia` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Conseils recherche IA | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function AideRechercheIAPage() {
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="py-12 sm:py-16">
+      <main id="main-content" className="py-12 sm:py-16">
         <div className="layout-container max-w-3xl">
           <Link
             href="/aide"
@@ -60,7 +72,7 @@ export default function AideRechercheIAPage() {
           </p>
 
           {/* ——— RECRUTEURS ——— */}
-          <section className="mt-12 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]" aria-labelledby="recruteurs-heading">
+          <section className="mt-12 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]" aria-labelledby="recruteurs-heading">
             <h2 id="recruteurs-heading" className="flex items-center gap-2 text-xl font-semibold text-[var(--foreground)]">
               <Users className="h-5 w-5 text-[var(--primary)]" />
               Pour les recruteurs : trouver des candidats
@@ -122,7 +134,7 @@ export default function AideRechercheIAPage() {
           </section>
 
           {/* ——— CANDIDATS ——— */}
-          <section className="mt-12 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]" aria-labelledby="candidats-heading">
+          <section className="mt-12 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]" aria-labelledby="candidats-heading">
             <h2 id="candidats-heading" className="flex items-center gap-2 text-xl font-semibold text-[var(--foreground)]">
               <Search className="h-5 w-5 text-[var(--primary)]" />
               Pour les candidats : trouver des offres d&apos;emploi
@@ -195,7 +207,7 @@ export default function AideRechercheIAPage() {
           </section>
 
           {/* Comment ça marche (commun) */}
-          <section className="mt-12 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]">
+          <section className="mt-12 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--foreground)]">
               <Lightbulb className="h-5 w-5 text-[var(--primary)]" />
               Comment ça marche

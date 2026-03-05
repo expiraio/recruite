@@ -53,6 +53,6 @@ export async function POST(request: Request) {
     if (e && typeof e === "object" && "code" in e && e.code === "P2003") {
       return NextResponse.json({ error: "Pays introuvable." }, { status: 400 });
     }
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

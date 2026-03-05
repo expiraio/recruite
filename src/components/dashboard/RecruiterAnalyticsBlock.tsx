@@ -36,15 +36,15 @@ export function RecruiterAnalyticsBlock() {
   if (loading && !data) {
     return (
       <div className="space-y-6">
-        <div className="h-48 animate-pulse rounded-xl bg-muted" />
-        <div className="h-32 animate-pulse rounded-xl bg-muted" />
+        <div className="h-48 animate-pulse rounded-2xl bg-[var(--muted)]" />
+        <div className="h-32 animate-pulse rounded-2xl bg-[var(--muted)]" />
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
         <CardContent className="py-8 text-center text-[var(--muted-foreground)]">
           {error ?? "Aucune donnée"}
         </CardContent>
@@ -68,10 +68,10 @@ export function RecruiterAnalyticsBlock() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
                 <Search className="h-6 w-6" />
               </div>
               <div>
@@ -84,7 +84,7 @@ export function RecruiterAnalyticsBlock() {
             </div>
           </CardContent>
         </Card>
-        <Card className="card-linkedin transition-shadow duration-150">
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
@@ -100,7 +100,7 @@ export function RecruiterAnalyticsBlock() {
             </div>
           </CardContent>
         </Card>
-        <Card className="card-linkedin transition-shadow duration-150">
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
@@ -117,7 +117,7 @@ export function RecruiterAnalyticsBlock() {
           </CardContent>
         </Card>
         {data.creditsUsage && (
-          <Card className="card-linkedin transition-shadow duration-150">
+          <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -138,7 +138,7 @@ export function RecruiterAnalyticsBlock() {
       </div>
 
       {data.topSkillsSearched.length > 0 && (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardContent className="pt-6">
             <h2 className="text-base font-semibold text-[var(--foreground)]">Compétences les plus recherchées</h2>
             <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">

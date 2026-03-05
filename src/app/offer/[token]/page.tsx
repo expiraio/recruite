@@ -70,9 +70,12 @@ export default function OfferLetterPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--background)] px-4 text-[var(--foreground)]">
-        <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-[var(--shadow)] text-center">
+        <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:min-h-[44px] focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+          Aller au contenu principal
+        </a>
+        <div id="main-content" className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-[var(--shadow)] text-center" role="status" aria-label="Chargement de la lettre d'offre">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--muted)]">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--primary)] border-t-transparent" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--primary)] border-t-transparent" aria-hidden />
           </div>
           <p className="mt-4 text-[var(--muted-foreground)]">Chargement de la lettre d&apos;offre…</p>
         </div>
@@ -83,15 +86,18 @@ export default function OfferLetterPage() {
   if (error === "not_found") {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--background)] px-4 text-[var(--foreground)]">
-        <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-[var(--shadow)] text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-error-bg)] text-[var(--status-error)]">
-            <AlertCircle className="h-6 w-6" />
+        <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:min-h-[44px] focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+          Aller au contenu principal
+        </a>
+        <div id="main-content" className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-[var(--shadow)] text-center" role="alert">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-error-bg)] text-[var(--destructive)]">
+            <AlertCircle className="h-6 w-6" aria-hidden />
           </div>
           <h1 className="mt-4 text-xl font-semibold text-[var(--foreground)]">Lettre introuvable</h1>
           <p className="mt-2 text-sm text-[var(--muted-foreground)]">Ce lien est invalide ou a été révoqué.</p>
           <Link
             href="/"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-medium text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2"
+            className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-medium text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2"
           >
             Retour à l&apos;accueil
           </Link>
@@ -103,15 +109,18 @@ export default function OfferLetterPage() {
   if (error === "expired") {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--background)] px-4 text-[var(--foreground)]">
-        <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-[var(--shadow)] text-center">
+        <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:min-h-[44px] focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+          Aller au contenu principal
+        </a>
+        <div id="main-content" className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-[var(--shadow)] text-center" role="alert">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-amber-bg)] text-[var(--status-amber)]">
-            <Clock className="h-6 w-6" />
+            <Clock className="h-6 w-6" aria-hidden />
           </div>
           <h1 className="mt-4 text-xl font-semibold text-[var(--foreground)]">Offre expirée</h1>
           <p className="mt-2 text-sm text-[var(--muted-foreground)]">Cette lettre d&apos;offre a expiré.</p>
           <Link
             href="/"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-medium text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2"
+            className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-medium text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2"
           >
             Retour à l&apos;accueil
           </Link>
@@ -124,6 +133,9 @@ export default function OfferLetterPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:min-h-[44px] focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <header className="border-b border-[var(--border)] bg-[var(--card)]">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4">
           <Link
@@ -143,7 +155,7 @@ export default function OfferLetterPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-4 py-8">
+      <div id="main-content" className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-[var(--shadow-sm)]">
           <p className="text-xs text-[var(--muted-foreground)]">Destinataire : {data.candidateName}</p>
         </div>
@@ -174,6 +186,7 @@ export default function OfferLetterPage() {
               type="button"
               onClick={handleAccept}
               disabled={accepting}
+              aria-busy={accepting}
               className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[var(--primary-hover)] hover:shadow-md disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] focus:ring-offset-2 focus:ring-offset-[var(--background)]"
             >
               {accepting ? "Enregistrement…" : "J'accepte l'offre"}

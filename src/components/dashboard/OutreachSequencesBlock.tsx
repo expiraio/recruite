@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, Mail, Trash2, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
 type SequenceSummary = {
@@ -57,7 +58,7 @@ export function OutreachSequencesBlock({ className = "" }: { className?: string 
         toast.success("Séquence créée");
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setCreating(false);
@@ -72,23 +73,24 @@ export function OutreachSequencesBlock({ className = "" }: { className?: string 
         setSequences((prev) => prev.filter((s) => s.id !== id));
         toast.success("Séquence supprimée");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } catch {
-      toast.error("Erreur");
+      toast.error("Une erreur s'est produite. Réessayez.");
     }
   }
 
   return (
     <div className={className}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input
+        <Input
           type="text"
-          placeholder="Nom de la nouvelle séquence"
+          placeholder="Ex. Relance postes tech, Candidats non répondu..."
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && createSequence()}
-          className="h-9 w-64 rounded-md border border-[var(--input)] bg-background px-3 text-sm"
+          className="h-9 w-64 max-w-full rounded-lg border-[var(--input)] bg-background text-sm sm:w-80"
+          aria-label="Nom de la nouvelle séquence"
         />
         <Button type="button" size="sm" onClick={createSequence} disabled={creating || !newName.trim()}>
           <Plus className="h-4 w-4 mr-1" />
@@ -97,11 +99,24 @@ export function OutreachSequencesBlock({ className = "" }: { className?: string 
       </div>
 
       {loading ? (
-        <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
+        <div className="space-y-2" role="status" aria-live="polite">
+          <div className="h-10 w-64 animate-pulse rounded-lg bg-[var(--muted)]" />
+          <div className="h-24 animate-pulse rounded-xl bg-[var(--muted)]" />
+          <span className="sr-only">Chargement des séquences…</span>
+        </div>
       ) : sequences.length === 0 ? (
         <Card className="rounded-xl border-[var(--border)]">
-          <CardContent className="py-8 text-center text-[var(--muted-foreground)]">
-            Aucune séquence. Créez une séquence pour envoyer des emails automatiques en plusieurs étapes (ex. relance J+3, J+7).
+          <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+              <Mail className="h-8 w-8" />
+            </div>
+            <p className="mt-5 text-lg font-semibold text-[var(--foreground)]">Aucune séquence pour le moment</p>
+            <p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
+              Créez une séquence ci-dessus, puis ouvrez-la pour ajouter des étapes (emails avec délai) et des destinataires depuis les fiches candidats (<strong>Séquences</strong> → « Ajouter à une séquence »).
+            </p>
+            <Link href="/dashboard" className="mt-6">
+              <Button variant="outline" size="sm" className="rounded-lg">Retour au tableau de bord</Button>
+            </Link>
           </CardContent>
         </Card>
       ) : (

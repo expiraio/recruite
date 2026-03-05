@@ -36,7 +36,8 @@ export async function generateMetadata({
   const description =
     profile.professionalSummary?.slice(0, 160)?.trim() ||
     `Profil public de ${fullName} sur CVthèque.`;
-  const url = `${baseUrl()}/p/${id}`;
+  const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXTAUTH_URL ?? "https://cvtheque.fr";
+  const url = `${siteUrl}/p/${id}`;
   return {
     title,
     description,
@@ -45,9 +46,12 @@ export async function generateMetadata({
       description,
       url,
       type: "profile",
+      siteName: "CVthèque",
     },
     twitter: { card: "summary", title, description },
     alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    other: { "geo.region": "FR" },
   };
 }
 
@@ -74,11 +78,14 @@ export default async function PublicProfilePage({
 
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="feed-container px-4 py-6">
+      <div id="main-content" className="feed-container px-4 py-6">
         <p className="mb-4 text-sm text-[var(--muted-foreground)]">
           <Link href="/" className="font-medium text-[var(--primary)] hover:underline">CVthèque</Link>
           <span className="mx-1.5">—</span>

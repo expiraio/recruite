@@ -72,7 +72,7 @@ function matchScoreColor(score: number): string {
 function CompanyCardSkeleton({ variant = "list" }: { variant?: "list" | "grid" }) {
   if (variant === "grid") {
     return (
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] animate-pulse">
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)] animate-pulse">
         <CardContent className="p-5 flex flex-col items-center text-center">
           <div className="h-16 w-16 rounded-2xl bg-[var(--muted)] mb-3" />
           <div className="h-5 w-3/4 rounded bg-[var(--muted)] mb-2" />
@@ -83,7 +83,7 @@ function CompanyCardSkeleton({ variant = "list" }: { variant?: "list" | "grid" }
     );
   }
   return (
-    <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] animate-pulse">
+    <Card className="overflow-hidden rounded-2xl border-[var(--border)] animate-pulse">
       <CardContent className="p-5">
         <div className="flex items-start gap-4">
           <div className="h-14 w-14 shrink-0 rounded-xl bg-[var(--muted)]" />
@@ -319,7 +319,7 @@ export function CompaniesList({ className = "" }: { className?: string }) {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,300px)_1fr] lg:gap-8 lg:overflow-hidden">
         {/* Left: filters — does not scroll; stays fixed in view */}
         <aside className="dashboard-left-column flex shrink-0 flex-col self-start overflow-visible" aria-label="Filtres de recherche">
-          <Card className="card-linkedin card-lift overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] w-full lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] w-full lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="p-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
               <form onSubmit={onSearch} className="space-y-4">
                 <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--foreground)]">
@@ -462,7 +462,7 @@ export function CompaniesList({ className = "" }: { className?: string }) {
                       <select
                         value={sort}
                         onChange={(e) => setSort(e.target.value)}
-                        className="h-8 rounded-lg border border-[var(--input)] bg-[var(--background)] pl-2.5 pr-8 py-1 text-sm text-[var(--foreground)]"
+                        className="h-8 rounded-xl border border-[var(--input)] bg-[var(--background)] pl-2.5 pr-8 py-1 text-sm text-[var(--foreground)]"
                         aria-label="Trier les résultats"
                       >
                         {SORT_OPTIONS.map((opt) => (
@@ -530,7 +530,7 @@ export function CompaniesList({ className = "" }: { className?: string }) {
                 {list.map((c) => (
                   <li key={c.id}>
                     {viewMode === "grid" ? (
-                      <Card className="h-full overflow-hidden rounded-2xl border-[var(--card-border)] bg-[var(--card)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] hover:border-[var(--border)]">
+                      <Card className="h-full overflow-hidden rounded-2xl border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] hover:border-[var(--border)]">
                         <CardContent className="p-0 flex flex-col h-full">
                           <div
                             role="button"
@@ -614,7 +614,7 @@ export function CompaniesList({ className = "" }: { className?: string }) {
                         </CardContent>
                       </Card>
                     ) : (
-                      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] bg-[var(--card)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] hover:border-[var(--border)]">
+                      <Card className="overflow-hidden rounded-2xl border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] hover:border-[var(--border)]">
                         <CardContent className="p-0">
                           <div
                             role="button"
@@ -714,7 +714,7 @@ export function CompaniesList({ className = "" }: { className?: string }) {
               </div>
             </>
           ) : !loading ? (
-            <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+            <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
               <CardContent className="py-16 sm:py-20 px-6">
                 <div className="max-w-md mx-auto text-center">
                   <div className="mx-auto w-20 h-20 rounded-2xl bg-[var(--muted)]/60 flex items-center justify-center mb-6" aria-hidden>

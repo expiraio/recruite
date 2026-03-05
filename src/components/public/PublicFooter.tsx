@@ -3,10 +3,10 @@ import { Shield, Mail } from "lucide-react";
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-[var(--gray-200)] bg-[var(--white)] py-10 pb-safe">
+    <footer className="border-t border-[var(--border)] bg-[var(--white)] py-10 pb-safe">
       <div className="layout-container max-w-6xl">
         {/* Newsletter / Restez informé — CTA */}
-        <div className="rounded-2xl border border-[var(--gray-200)] bg-[var(--feed-bg)] p-6 sm:p-8">
+        <div className="card-exsit bg-[var(--feed-bg)] p-6 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
@@ -21,7 +21,7 @@ export function PublicFooter() {
             </div>
             <Link
               href="/register"
-              className="shrink-0 rounded-full bg-[var(--primary)] px-6 py-3 min-h-[44px] text-center text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--primary-hover)] inline-flex items-center justify-center min-tap-target"
+              className="shrink-0 rounded-full bg-[var(--primary)] px-6 py-3 min-h-[44px] text-center text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--primary-hover)] inline-flex items-center justify-center min-tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
             >
               Créer un compte gratuit
             </Link>
@@ -40,47 +40,30 @@ export function PublicFooter() {
 
         <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <Link href="/" className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
+            <Link href="/" className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">
               <span className="flex h-8 w-8 items-center justify-center rounded bg-[var(--primary)] text-sm font-bold text-white">
                 CV
               </span>
               CVthèque
             </Link>
             <p className="mt-2 max-w-xs text-sm text-[var(--gray-500)]">
-              Plateforme de recrutement pour candidats et recruteurs, tous secteurs et domaines.
+              Plateforme de recrutement pour candidats et recruteurs, tous secteurs.
             </p>
           </div>
-          <nav className="grid gap-6 sm:grid-cols-4">
+          <nav className="grid gap-6 sm:grid-cols-4" aria-label="Pied de page">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--gray-500)]">
                 Plateforme
               </p>
               <ul className="mt-3 space-y-2">
-                <li>
-                  <Link href="/offres" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Offres d&apos;emploi
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/fonctionnalites" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Fonctionnalités
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/aide" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Aide
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/tarifs" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Tarifs
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/a-propos" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    À propos
-                  </Link>
-                </li>
+                <li><Link href="/offres" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Offres</Link></li>
+                <li><Link href="/missions" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Missions</Link></li>
+                <li><Link href="/freelances" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Freelances</Link></li>
+                <li><Link href="/tarifs" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Tarifs</Link></li>
+                <li><Link href="/fonctionnalites" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Fonctionnalités</Link></li>
+                <li><Link href="/partenaires" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Partenaires</Link></li>
+                <li><Link href="/aide" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Aide</Link></li>
+                <li><Link href="/a-propos" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">À propos</Link></li>
               </ul>
             </div>
             <div>
@@ -88,26 +71,16 @@ export function PublicFooter() {
                 Ressources
               </p>
               <ul className="mt-3 space-y-2">
-                <li>
-                  <Link href="/quiz/entretien" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Quiz entretien
-                  </Link>
-                </li>
-                <li>
-                    <Link href="/quiz/metier-tech" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                      Orientation métier
-                    </Link>
-                </li>
-                <li>
-                  <Link href="/conseils/entretien" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Questions entretien
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/conseils/cv" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Conseils CV
-                  </Link>
-                </li>
+                <li><Link href="/aide/freelances-nomades" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Freelances &amp; nomades</Link></li>
+                <li><Link href="/quiz/entretien" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Quiz entretien</Link></li>
+                <li><Link href="/quiz/metier-tech" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Orientation métier</Link></li>
+                <li><Link href="/conseils/cv" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Conseils CV</Link></li>
+                <li><Link href="/conseils/entretien" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Questions entretien</Link></li>
+                <li><Link href="/deals" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Deals membres</Link></li>
+                <li><Link href="/devis-candidat" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Devis candidat</Link></li>
+                <li><Link href="/talent-broker" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Talent Broker</Link></li>
+                <li><Link href="/salaires" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Salaires</Link></li>
+                <li><Link href="/outils/calculateur-salaire" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Calculateur salaire</Link></li>
               </ul>
             </div>
             <div>
@@ -115,16 +88,8 @@ export function PublicFooter() {
                 Compte
               </p>
               <ul className="mt-3 space-y-2">
-                <li>
-                  <Link href="/register" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    S&apos;inscrire
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/login" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Connexion
-                  </Link>
-                </li>
+                <li><Link href="/register" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">S&apos;inscrire</Link></li>
+                <li><Link href="/login" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Connexion</Link></li>
               </ul>
             </div>
             <div>
@@ -132,26 +97,14 @@ export function PublicFooter() {
                 Légal
               </p>
               <ul className="mt-3 space-y-2">
-                <li>
-                  <Link href="/cgu" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    CGU
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/confidentialite" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Confidentialité
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/contact" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline">
-                    Contact
-                  </Link>
-                </li>
+                <li><Link href="/cgu" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">CGU</Link></li>
+                <li><Link href="/confidentialite" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Confidentialité</Link></li>
+                <li><Link href="/contact" className="text-sm text-[var(--gray-500)] hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Contact</Link></li>
               </ul>
             </div>
           </nav>
         </div>
-        <div className="mt-10 border-t border-[var(--gray-200)] pt-8 text-center text-sm text-[var(--gray-500)]">
+        <div className="mt-10 border-t border-[var(--border)] pt-8 text-center text-sm text-[var(--gray-500)]">
           © {new Date().getFullYear()} CVthèque · Plateforme recrutement tous secteurs
         </div>
       </div>

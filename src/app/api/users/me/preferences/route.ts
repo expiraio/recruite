@@ -14,6 +14,7 @@ const preferencesSchema = z.object({
       message: "Fuseau horaire invalide",
     }),
   emailNotifications: z.boolean().optional(),
+  newOffersNewsletter: z.enum(["off", "daily", "weekly"]).optional(),
   goals: z
     .object({
       profile_views_month: z.number().int().min(0).optional(),
@@ -31,11 +32,11 @@ export async function GET() {
       where: { id: userId },
       select: { preferences: true },
     });
-    if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!user) return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     return NextResponse.json(user.preferences ?? {});
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des préférences. Réessayez." }, { status: 500 });
   }
 }
 
@@ -46,12 +47,12 @@ export async function PATCH(request: Request) {
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const body = await request.json().catch(() => ({}));
     const parsed = preferencesSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { preferences: true },
     });
-    if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!user) return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     const current = (user.preferences as Record<string, unknown>) ?? {};
     const next = { ...current, ...parsed.data };
     await prisma.user.update({
@@ -61,6 +62,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json(next);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour des préférences. Réessayez." }, { status: 500 });
   }
 }

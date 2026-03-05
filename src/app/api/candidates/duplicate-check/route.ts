@@ -28,6 +28,6 @@ export async function GET() {
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Duplicate check error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la vérification. Réessayez." }, { status: 500 });
   }
 }

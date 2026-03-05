@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CandidateChatBlock } from "@/components/dashboard/CandidateChatBlock";
 import { RecruiterChatBlock } from "@/components/dashboard/RecruiterChatBlock";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 
 export default async function ChatPage() {
   const session = await auth();
@@ -14,44 +16,58 @@ export default async function ChatPage() {
 
   if (!isCandidate && !isRecruiter) {
     return (
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">Assistant</h1>
-        <p className="mt-2 text-muted-foreground">L’assistant conversationnel est disponible pour les candidats et les recruteurs.</p>
+      <div className="space-y-6 max-w-4xl">
+        <BackLink href="/dashboard" label="Retour au tableau de bord" />
+        <PageHeader
+          title="Assistant"
+          description="L'assistant conversationnel est disponible pour les candidats et les recruteurs."
+        />
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--shadow-sm)]">
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Créez un compte <strong className="text-[var(--foreground)]">candidat</strong> ou <strong className="text-[var(--foreground)]">recruteur</strong> pour accéder à l&apos;assistant et aux conseils personnalisés.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              href="/dashboard/settings"
+              className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--foreground)] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+            >
+              Paramètres du compte
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="animate-fade-in">
-      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-            Assistant
-          </h1>
-          <p className="mt-1 text-[var(--muted-foreground)]">
-            {isCandidate
-              ? "Conseils pour votre profil, CV et recherche d'emploi. Réponses personnalisées selon votre profil."
-              : "Recherchez des candidats en langage naturel ou posez vos questions sur la plateforme."}
-          </p>
-        </div>
-        {isCandidate && (
-          <Link
-            href="/dashboard/profile"
-            className="rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-medium transition-colors hover:bg-[var(--muted)]"
-          >
-            Mon profil
-          </Link>
-        )}
-        {isRecruiter && (
-          <Link
-            href="/dashboard/search"
-            className="rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-medium transition-colors hover:bg-[var(--muted)]"
-          >
-            Recherche candidats
-          </Link>
-        )}
-      </div>
-      <div className="mt-6">
+    <div className="space-y-6 animate-fade-in max-w-4xl">
+      <BackLink href="/dashboard" label="Retour au tableau de bord" />
+      <PageHeader
+        title="Assistant"
+        description={
+          isCandidate
+            ? "Conseils pour votre profil, CV et recherche d'emploi. Réponses personnalisées selon votre profil."
+            : "Recherchez des candidats en langage naturel ou posez vos questions sur la plateforme."
+        }
+        actions={
+          isCandidate ? (
+            <Link
+              href="/dashboard/profile"
+              className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-medium shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--muted)] hover:shadow-[var(--shadow-sm)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+            >
+              Mon profil
+            </Link>
+          ) : (
+            <Link
+              href="/dashboard/search"
+              className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-medium shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--muted)] hover:shadow-[var(--shadow-sm)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+            >
+              Recherche candidats
+            </Link>
+          )
+        }
+      />
+      <div className="mt-6" role="region" aria-label="Conversation avec l'assistant">
         {isCandidate ? <CandidateChatBlock /> : <RecruiterChatBlock />}
       </div>
     </div>

@@ -181,7 +181,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
       return true;
     }
     const err = await res.json().catch(() => ({}));
-    toast.error(err.error ?? "Erreur");
+    toast.error(err.error ?? "Une erreur s'est produite. Réessayez.");
     return false;
   }
 
@@ -260,7 +260,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
         toast.success("Bannière enregistrée");
       } else {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.error ?? "Erreur");
+        toast.error(err.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setSavingCover(false);
@@ -332,11 +332,11 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
 
   if (!company) {
     return (
-      <Card className={`card-linkedin ${className}`}>
+      <Card className={`rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] ${className}`}>
         <CardContent className="py-12 text-center">
-          <Building2 className="mx-auto h-12 w-12 text-muted-foreground/50" />
+          <Building2 className="mx-auto h-12 w-12 text-[var(--muted-foreground)]/50" />
           <p className="mt-3 font-medium">Aucune entreprise associée à votre compte.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             Votre entreprise a été créée lors de l&apos;inscription. Contactez le support si vous ne voyez pas votre fiche.
           </p>
         </CardContent>
@@ -364,7 +364,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
             )}
             {/* Recruteur : barre "Changer la bannière" en overlay en bas de la bannière */}
             <div className="absolute bottom-0 left-0 right-0 flex flex-wrap items-center gap-2 bg-background/95 px-3 py-2 border-t border-[var(--border)]">
-              <Label htmlFor="cover-url-recruiter" className="text-xs font-medium text-muted-foreground shrink-0">
+              <Label htmlFor="cover-url-recruiter" className="text-xs font-medium text-[var(--muted-foreground)] shrink-0">
                 Bannière (URL)
               </Label>
               <Input
@@ -393,7 +393,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                       height={96}
                     />
                   ) : (
-                    <Building2 className="h-10 w-10 text-muted-foreground sm:h-12 sm:w-12" />
+                    <Building2 className="h-10 w-10 text-[var(--muted-foreground)] sm:h-12 sm:w-12" />
                   )}
                 </div>
                 <input
@@ -426,7 +426,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
         <div className="p-6 bg-background flex flex-wrap items-end gap-4 border-b border-[var(--border)]">
           <div className="min-w-0 flex-1 pb-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl capitalize font-bold text-foreground sm:text-3xl">
+              <h1 className="text-2xl capitalize font-bold text-[var(--foreground)] sm:text-3xl">
                 {company.companyName}
               </h1>
               {offers.length >= 3 && (
@@ -436,7 +436,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
               )}
             </div>
             {quickInfos.length > 0 && (
-              <p className="mt-2 flex flex-wrap gap-x-1 text-muted-foreground capitalize">
+              <p className="mt-2 flex flex-wrap gap-x-1 text-[var(--muted-foreground)] capitalize">
                 {quickInfos.map((info, i) => (
                   <span key={info.key}>
                     {i > 0 && " · "}
@@ -489,12 +489,12 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                 className={`relative shrink-0 px-4 py-4 font-medium transition-colors ${
                   activeTab === tab.id
                     ? "text-[var(--primary)]"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                 }`}
               >
                 {tab.label}
                 {tab.id === "jobs" && offers.length > 0 && (
-                  <span className="ml-1.5 text-muted-foreground">({offers.length})</span>
+                  <span className="ml-1.5 text-[var(--muted-foreground)]">({offers.length})</span>
                 )}
                 {activeTab === tab.id && (
                   <span
@@ -512,7 +512,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
         {activeTab === "home" && (
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
             <div className="min-w-0">
-              <Card className="card-linkedin">
+              <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-semibold">À propos</h2>
@@ -521,7 +521,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                       Modifier
                     </Button>
                   </div>
-                  <div className="mt-3 text-muted-foreground">
+                  <div className="mt-3 text-[var(--muted-foreground)]">
                     {descriptionExpanded ? (
                       <p className="whitespace-pre-wrap">{company.description}</p>
                     ) : (
@@ -543,10 +543,10 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
               </Card>
             </div>
             <div className="lg:sticky lg:top-6 lg:self-start space-y-4">
-              <Card className="card-linkedin">
+              <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-semibold text-foreground">Informations générales</h3>
+                    <h3 className="font-semibold text-[var(--foreground)]">Informations générales</h3>
                     <Button variant="outline" size="sm" className="gap-1.5" onClick={() => openModal("general")}>
                       <Pencil className="h-3.5 w-3.5" />
                       Modifier
@@ -555,7 +555,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                   <ul className="mt-3 space-y-2">
                     {company.companyWebsite && (
                       <li className="flex items-center gap-2">
-                        <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Globe className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <a
                           href={company.companyWebsite}
                           target="_blank"
@@ -568,37 +568,37 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                     )}
                     {company.industry && (
                       <li className="flex items-center gap-2">
-                        <Briefcase className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Briefcase className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>{company.industry}</span>
                       </li>
                     )}
                     {company.companySize && (
                       <li className="flex items-center gap-2">
-                        <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Users className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>{COMPANY_SIZE_LABELS[company.companySize] ?? company.companySize}</span>
                       </li>
                     )}
                     {(company.headquarters || company.address) && (
                       <li className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <MapPin className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>{company.headquarters || company.address}</span>
                       </li>
                     )}
                     {company.createdAt && (
                       <li className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Calendar className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>Créée le {formatDate(company.createdAt)}</span>
                       </li>
                     )}
                   </ul>
                   {specializationsList.length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs font-medium text-muted-foreground">Spécialités</p>
+                      <p className="text-xs font-medium text-[var(--muted-foreground)]">Spécialités</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {specializationsList.map((s) => (
                           <span
                             key={s}
-                            className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground"
+                            className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-[var(--foreground)]"
                           >
                             {s}
                           </span>
@@ -609,18 +609,18 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                 </CardContent>
               </Card>
               {recentOffers.length > 0 && (
-                <Card className="card-linkedin">
+                <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                   <CardContent className="pt-6">
-                    <h3 className="font-semibold text-foreground">Offres d&apos;emploi récentes</h3>
+                    <h3 className="font-semibold text-[var(--foreground)]">Offres d&apos;emploi récentes</h3>
                     <ul className="mt-3 space-y-2">
                       {recentOffers.map((offer) => (
                         <li key={offer.id}>
                           <Link
                             href={`/dashboard/offers/${offer.id}`}
-                            className="block rounded-md py-1.5 text-foreground hover:bg-muted/50 hover:text-[var(--primary)]"
+                            className="block rounded-md py-1.5 text-[var(--foreground)] hover:bg-muted/50 hover:text-[var(--primary)]"
                           >
                             <span className="font-medium">{offer.title}</span>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-[var(--muted-foreground)]">
                               {[offer.location, offer.publishedAt && formatDate(offer.publishedAt)]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -646,7 +646,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
         )}
 
         {activeTab === "about" && (
-          <Card className="card-linkedin">
+          <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">À propos</h2>
@@ -655,7 +655,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                   Modifier
                 </Button>
               </div>
-              <div className="mt-4 text-muted-foreground">
+              <div className="mt-4 text-[var(--muted-foreground)]">
                 {company.description ? (
                   <p className="whitespace-pre-wrap">{company.description}</p>
                 ) : (
@@ -670,7 +670,7 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
           <div className="space-y-4">
             {offers.length > 0 ? (
               <>
-                <Card className="card-linkedin">
+                <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                   <CardContent className="pt-6">
                     <h3 className="font-semibold">Filtres</h3>
                     <div className="mt-3 flex flex-wrap gap-3">
@@ -711,21 +711,21 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                 <ul className="space-y-2">
                   {filteredOffers.map((offer) => (
                     <li key={offer.id}>
-                      <Card className="card-linkedin transition-shadow hover:shadow-md">
+                      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] transition-shadow hover:shadow-md">
                         <CardContent className="p-4">
                           <Link href={`/dashboard/offers/${offer.id}`} className="block group">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <h3 className="font-semibold text-foreground group-hover:text-[var(--primary)]">
+                                <h3 className="font-semibold text-[var(--foreground)] group-hover:text-[var(--primary)]">
                                   {offer.title}
                                 </h3>
-                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                                   {[offer.location, offer.employmentType && EMPLOYMENT_LABELS[offer.employmentType], offer.seniority && SENIORITY_LABELS[offer.seniority], offer.publishedAt && formatDate(offer.publishedAt)]
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </p>
                                 {offer.status && (
-                                  <span className="mt-1.5 inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                  <span className="mt-1.5 inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium text-[var(--muted-foreground)]">
                                     {offer.status === "published" ? "Publiée" : "Brouillon"}
                                   </span>
                                 )}
@@ -739,14 +739,14 @@ export function RecruiterCompanyForm({ className = "" }: { className?: string })
                   ))}
                 </ul>
                 {filteredOffers.length === 0 && (
-                  <p className="text-center text-muted-foreground">
+                  <p className="text-center text-[var(--muted-foreground)]">
                     Aucune offre ne correspond aux filtres.
                   </p>
                 )}
               </>
             ) : (
-              <Card className="card-linkedin">
-                <CardContent className="py-12 text-center text-muted-foreground">
+              <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+                <CardContent className="py-12 text-center text-[var(--muted-foreground)]">
                   <Briefcase className="mx-auto h-12 w-12 opacity-50" />
                   <p className="mt-3 font-medium">Aucune offre pour le moment.</p>
                   <Button asChild variant="outline" size="sm" className="mt-3">

@@ -22,11 +22,11 @@ export async function GET(
       },
       select: { id: true, candidateId: true, notes: true, pipelineStage: true, createdAt: true },
     });
-    if (!fav) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!fav) return NextResponse.json({ error: "Favori introuvable." }, { status: 404 });
     return NextResponse.json(fav);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -52,7 +52,7 @@ export async function POST(
     return NextResponse.json(fav);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -69,7 +69,7 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -82,7 +82,7 @@ export async function PATCH(
     const { candidateId } = await params;
     const body = await request.json();
     const parsed = patchSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const data: { notes?: string | null; pipelineStage?: string | null } = {};
     if (parsed.data.notes !== undefined) data.notes = parsed.data.notes;
     if (parsed.data.pipelineStage !== undefined) data.pipelineStage = parsed.data.pipelineStage;
@@ -90,7 +90,7 @@ export async function PATCH(
       where: { recruiterId: profile.id, candidateId },
       data,
     });
-    if (fav.count === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (fav.count === 0) return NextResponse.json({ error: "Favori introuvable." }, { status: 404 });
     const updated = await prisma.recruiterFavorite.findFirst({
       where: { recruiterId: profile.id, candidateId },
       include: { candidate: { select: { id: true, firstName: true, lastName: true } } },
@@ -98,6 +98,6 @@ export async function PATCH(
     return NextResponse.json(updated);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3, MessageSquare, ClipboardList, FileText, CalendarClock, Trash2, Copy, Link2, Code2 } from "lucide-react";
+import { User, MapPin, Briefcase, ChevronRight, Download, EyeOff, Eye, List, LayoutGrid, Star, Sparkles, Check, AlertTriangle, Columns3, MessageSquare, ClipboardList, FileText, CalendarClock, Trash2, Copy, Link2, Code2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { Drawer } from "@/components/ui/drawer";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -22,6 +22,9 @@ type ApplicationItem = {
   utmMedium: string | null;
   utmCampaign: string | null;
   agency?: { id: string; name: string } | null;
+  agencyFee?: { id: string; amountCents: number; status: string; paidAt: string | null } | null;
+  agencyRating?: { id: string; rating: number; comment: string | null } | null;
+  referredBy?: { id: string; firstName: string | null; lastName: string | null } | null;
   screeningAnswers?: Record<string, string> | null;
   screeningKnockout?: boolean;
   candidate: {
@@ -35,6 +38,78 @@ type ApplicationItem = {
     expectedSalaryMax?: number | null;
   };
 };
+
+function referredByLabel(r: { firstName: string | null; lastName: string | null } | null | undefined): string {
+  if (!r) return "";
+  const name = [r.firstName, r.lastName].filter(Boolean).join(" ").trim();
+  return name || "Cooptant";
+}
+
+function AgencyRatingForm({
+  jobOfferId,
+  applicationId,
+  onRated,
+}: {
+  jobOfferId: string;
+  applicationId: string;
+  onRated: (r: { id: string; rating: number; comment: string | null }) => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  return (
+    <div className="mt-2">
+      <p className="text-xs text-[var(--muted-foreground)]">Noter la qualité du profil soumis par l&apos;agence (1 à 5)</p>
+      <div className="mt-1.5 flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setRating(n)}
+            className="rounded p-0.5 text-lg text-[var(--muted-foreground)] hover:text-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            aria-label={`${n} étoiles`}
+          >
+            <Star className={`h-5 w-5 ${rating >= n ? "fill-amber-400 text-amber-400" : ""}`} />
+          </button>
+        ))}
+      </div>
+      <input
+        type="text"
+        placeholder="Commentaire (optionnel)"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        className="mt-1.5 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"
+      />
+      <Button
+        type="button"
+        size="sm"
+        className="mt-1.5"
+        disabled={rating < 1 || submitting}
+        onClick={async () => {
+          setSubmitting(true);
+          try {
+            const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${applicationId}/agency-rating`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ rating, comment: comment.trim() || null }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              onRated({ id: data.id, rating: data.rating, comment: data.comment ?? null });
+              toast.success("Notation enregistrée");
+            } else {
+              toast.error((data as { error?: string }).error ?? "Erreur");
+            }
+          } finally {
+            setSubmitting(false);
+          }
+        }}
+      >
+        {submitting ? "Envoi…" : "Enregistrer la notation"}
+      </Button>
+    </div>
+  );
+}
 
 const DEFAULT_PIPELINE_STAGE_OPTIONS: { value: string; label: string }[] = [
   { value: "", label: "— Étape —" },
@@ -147,12 +222,14 @@ export function OfferApplicationsBlock({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [applicationNotes, setApplicationNotes] = useState<Array<{ id: string; content: string; createdAt: string; visibility?: string }>>([]);
-  const [applicationInterviews, setApplicationInterviews] = useState<Array<{ id: string; scheduledAt: string; endAt: string; durationMinutes: number; title: string; meetingUrl?: string | null; status: string }>>([]);
+  const [applicationInterviews, setApplicationInterviews] = useState<Array<{ id: string; scheduledAt: string; endAt: string; durationMinutes: number; title: string; meetingUrl?: string | null; status: string; recruiterFeedbackToCandidate?: string | null; candidateFeedbackSentAt?: string | null }>>([]);
   const [applicationInterviewsLoading, setApplicationInterviewsLoading] = useState(false);
   const [feedbackLinks, setFeedbackLinks] = useState<Array<{ id: string; title: string; scheduledAt: string; tokens: Array<{ id: string; url: string; expiresAt: string; invitedEmail: string | null; submittedAt: string | null; createdAt: string }> }>>([]);
   const [feedbackLinkCreating, setFeedbackLinkCreating] = useState(false);
   const [feedbackLinkInterviewId, setFeedbackLinkInterviewId] = useState<string>("");
   const [feedbackLinkEmail, setFeedbackLinkEmail] = useState("");
+  const [candidateFeedbackDraft, setCandidateFeedbackDraft] = useState<Record<string, string>>({});
+  const [candidateFeedbackSendingId, setCandidateFeedbackSendingId] = useState<string | null>(null);
   const [newInterviewDate, setNewInterviewDate] = useState("");
   const [newInterviewTime, setNewInterviewTime] = useState("10:00");
   const [newInterviewDuration, setNewInterviewDuration] = useState(45);
@@ -218,6 +295,15 @@ export function OfferApplicationsBlock({
   const [offerLetterTemplates, setOfferLetterTemplates] = useState<OfferLetterTemplateItem[]>([]);
   const [currentRecruiterId, setCurrentRecruiterId] = useState<string | null>(null);
   const [referralCode, setReferralCode] = useState<string | null>(null);
+  type AsyncVideoResponseItem = {
+    id: string;
+    videoFileUrl: string;
+    durationSeconds: number | null;
+    submittedAt: string;
+    question: { id: string; questionText: string; displayOrder: number; maxDurationSeconds: number | null };
+  };
+  const [asyncVideoResponses, setAsyncVideoResponses] = useState<AsyncVideoResponseItem[]>([]);
+  const [asyncVideoResponsesLoading, setAsyncVideoResponsesLoading] = useState(false);
   const [companyRecruitersForApproval, setCompanyRecruitersForApproval] = useState<Array<{ id: string; firstName: string; lastName: string }>>([]);
   const [selectedApproverIds, setSelectedApproverIds] = useState<Set<string>>(new Set());
   const [approvalSubmitting, setApprovalSubmitting] = useState(false);
@@ -268,8 +354,16 @@ export function OfferApplicationsBlock({
     });
   }
 
+  const BULK_SELECTION_MAX = 500;
+
   function selectAllFiltered() {
-    setSelectedIds(new Set(filteredList.map((a) => a.id)));
+    const ids = filteredList.map((a) => a.id);
+    if (ids.length > BULK_SELECTION_MAX) {
+      setSelectedIds(new Set(ids.slice(0, BULK_SELECTION_MAX)));
+      toast.info(`Sélection limitée à ${BULK_SELECTION_MAX} candidatures maximum. Utilisez les filtres pour cibler.`);
+    } else {
+      setSelectedIds(new Set(ids));
+    }
   }
 
   function clearSelection() {
@@ -277,7 +371,7 @@ export function OfferApplicationsBlock({
   }
 
   async function bulkUpdateStage(pipelineStage: string) {
-    const ids = Array.from(selectedIds);
+    const ids = Array.from(selectedIds).slice(0, BULK_SELECTION_MAX);
     if (ids.length === 0) return;
     setBulkSubmitting(true);
     try {
@@ -291,16 +385,18 @@ export function OfferApplicationsBlock({
         toast.success(`${data.updated} candidature(s) mise(s) à jour`);
         setSelectedIds(new Set());
         setPreviewApp(null);
+        setLoading(true);
         const params = new URLSearchParams();
         if (statusFilter) params.set("status", statusFilter);
         const listRes = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications?${params}`);
         const listData = await listRes.json().catch(() => ({}));
         setList(listData.applications ?? []);
       } else {
-        toast.error(data.error ?? "Erreur lors de la mise à jour");
+        toast.error(data.error ?? "Erreur lors de la mise à jour en masse.");
       }
     } finally {
       setBulkSubmitting(false);
+      setLoading(false);
     }
   }
 
@@ -315,7 +411,10 @@ export function OfferApplicationsBlock({
         if (!cancelled) setList(data.applications ?? []);
       })
       .catch(() => {
-        if (!cancelled) setList([]);
+        if (!cancelled) {
+          setList([]);
+          toast.error("Impossible de charger les candidatures. Réessayez.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -470,6 +569,19 @@ export function OfferApplicationsBlock({
   }, [previewApp?.id, jobOfferId]);
 
   useEffect(() => {
+    if (!previewApp?.id || !jobOfferId) {
+      setAsyncVideoResponses([]);
+      return;
+    }
+    setAsyncVideoResponsesLoading(true);
+    fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/async-video-responses`)
+      .then((r) => (r.ok ? r.json() : { responses: [] }))
+      .then((data) => setAsyncVideoResponses(Array.isArray(data.responses) ? data.responses : []))
+      .catch(() => setAsyncVideoResponses([]))
+      .finally(() => setAsyncVideoResponsesLoading(false));
+  }, [previewApp?.id, jobOfferId]);
+
+  useEffect(() => {
     if (!comparisonOpen || !jobOfferId) return;
     setComparisonLoading(true);
     fetch(`/api/recruiters/job-offers/${jobOfferId}/assessment-comparison`)
@@ -587,6 +699,7 @@ export function OfferApplicationsBlock({
     const idsToFetch = [...new Set(candidateIds)].filter((id) => matchByCandidateId[id] === undefined);
     if (idsToFetch.length === 0) return;
 
+    let cancelled = false;
     const CONCURRENCY = 5;
     setMatchByCandidateId((prev) => {
       const next = { ...prev };
@@ -611,6 +724,7 @@ export function OfferApplicationsBlock({
         const chunkResults = await Promise.all(chunk.map(fetchOne));
         results.push(...chunkResults);
       }
+      if (cancelled) return;
       setMatchByCandidateId((prev) => {
         const next = { ...prev };
         results.forEach(({ candidateId, data }) => {
@@ -633,10 +747,12 @@ export function OfferApplicationsBlock({
         return next;
       });
     })();
+    return () => { cancelled = true; };
     // Only re-fetch when the set of candidate IDs in the list changes, not when matchByCandidateId updates
   }, [jobOfferId, listCandidateIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function updatePipelineStage(applicationId: string, pipelineStage: string | null) {
+    if (updatingStageId !== null) return;
     setUpdatingStageId(applicationId);
     try {
       const res = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${applicationId}`, {
@@ -664,14 +780,14 @@ export function OfferApplicationsBlock({
         body: JSON.stringify({ agencyId }),
       });
       if (res.ok) {
-        const updated = await res.json();
+        await res.json();
         const agency = agencyId ? companyAgencies.find((a) => a.id === agencyId) : null;
         setList((prev) => prev.map((a) => (a.id === applicationId ? { ...a, agency: agency ?? null } : a)));
         if (previewApp?.id === applicationId) setPreviewApp((p) => (p ? { ...p, agency: agency ?? null } : null));
         toast.success(agency ? `Soumis par : ${agency.name}` : "Agence retirée");
       } else {
         const err = await res.json().catch(() => ({}));
-        toast.error(err?.error ?? "Erreur");
+        toast.error(err?.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setAgencyUpdating(false);
@@ -689,7 +805,11 @@ export function OfferApplicationsBlock({
     const headers = ["Nom", "Prénom", "Poste actuel", "Lieu", "Expérience (ans)", "Statut", "Étape", hasScores ? "Score match %" : "", "Source", "Présélection", "Message", "Date"].filter(Boolean);
     const rows = toExport.map((app) => {
       const score = getAppMatchScore(app, matchByCandidateId);
-      const sourceLabel = app.agency ? `Agence : ${app.agency.name}` : (app.applicationSource ?? (app.utmSource ? app.utmSource : null) ?? "—");
+      const sourceLabel = app.referredBy
+        ? `Coopté par ${referredByLabel(app.referredBy)}`
+        : app.agency
+          ? `Agence : ${app.agency.name}`
+          : (app.applicationSource ?? (app.utmSource ? app.utmSource : null) ?? "—");
       const preselectLabel = app.screeningKnockout ? "Rejeté (présélection)" : "—";
       const base = [
         app.candidate.lastName,
@@ -726,11 +846,12 @@ export function OfferApplicationsBlock({
 
   if (loading && list.length === 0) {
     return (
-      <div className={`space-y-2 ${className}`}>
-        <div className="h-6 w-48 animate-pulse rounded bg-muted" />
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />
+      <div className={`space-y-2 ${className}`} aria-busy="true" aria-live="polite" role="status">
+        <div className="h-6 w-48 animate-pulse rounded bg-[var(--muted)]" />
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-20 animate-pulse rounded-xl bg-[var(--muted)]" />
         ))}
+        <span className="sr-only">Chargement des candidatures…</span>
       </div>
     );
   }
@@ -738,7 +859,7 @@ export function OfferApplicationsBlock({
   return (
     <section id="candidatures" className={className}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="text-lg font-semibold text-[var(--foreground)]">
           <Tooltip content="Liste des candidatures pour cette offre. Filtrez par statut ou étape, consultez les scores de match et gérez le pipeline." side="bottom">
             <span>
               Candidatures ({list.length})
@@ -753,25 +874,25 @@ export function OfferApplicationsBlock({
           </Tooltip>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-[var(--border)] p-0.5 bg-muted/50 text-sm">
+          <div className="flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--muted)]/50 text-sm">
             <button
               type="button"
               onClick={() => setStatusFilter("")}
-              className={`rounded-md px-2 py-1 transition-colors ${statusFilter === "" ? "bg-[var(--secondary)] text-[var(--primary)] shadow-sm" : "text-muted-foreground hover:bg-[var(--muted)]/50 hover:text-foreground"}`}
+              className={`rounded-md px-2 py-1 transition-colors ${statusFilter === "" ? "bg-[var(--secondary)] text-[var(--primary)] shadow-sm" : "text-[var(--muted-foreground)] hover:bg-[var(--muted)]/50 hover:text-[var(--foreground)]"}`}
             >
               Toutes
             </button>
             <button
               type="button"
               onClick={() => setStatusFilter("applied")}
-              className={`rounded-md px-2 py-1 transition-colors ${statusFilter === "applied" ? "bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm" : "text-muted-foreground hover:bg-[var(--muted)]/50 hover:text-foreground"}`}
+              className={`rounded-md px-2 py-1 transition-colors ${statusFilter === "applied" ? "bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm" : "text-[var(--muted-foreground)] hover:bg-[var(--muted)]/50 hover:text-[var(--foreground)]"}`}
             >
               Postulées
             </button>
             <button
               type="button"
               onClick={() => setStatusFilter("saved")}
-              className={`rounded-md px-2 py-1 transition-colors ${statusFilter === "saved" ? "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)] shadow-sm" : "text-muted-foreground hover:bg-[var(--muted)]/50 hover:text-foreground"}`}
+              className={`rounded-md px-2 py-1 transition-colors ${statusFilter === "saved" ? "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)] shadow-sm" : "text-[var(--muted-foreground)] hover:bg-[var(--muted)]/50 hover:text-[var(--foreground)]"}`}
             >
               Enregistrées
             </button>
@@ -812,12 +933,12 @@ export function OfferApplicationsBlock({
               <option value="scoreAsc">Score croissant</option>
             </select>
           </Tooltip>
-          <div className="flex rounded-lg border border-[var(--border)] p-0.5 bg-muted/50 text-sm">
+          <div className="flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--muted)]/50 text-sm">
             <Tooltip content="Vue cartes" side="bottom">
               <button
                 type="button"
                 onClick={() => setViewMode("cards")}
-                className={`rounded-md p-1.5 ${viewMode === "cards" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-muted-foreground hover:text-foreground"}`}
+                className={`rounded-md p-1.5 ${viewMode === "cards" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
                 aria-label="Vue cartes"
               >
                 <LayoutGrid className="h-4 w-4" />
@@ -827,7 +948,7 @@ export function OfferApplicationsBlock({
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
-                className={`rounded-md p-1.5 ${viewMode === "list" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-muted-foreground hover:text-foreground"}`}
+                className={`rounded-md p-1.5 ${viewMode === "list" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
                 aria-label="Vue liste"
               >
                 <List className="h-4 w-4" />
@@ -837,7 +958,7 @@ export function OfferApplicationsBlock({
               <button
                 type="button"
                 onClick={() => setViewMode("kanban")}
-                className={`rounded-md p-1.5 ${viewMode === "kanban" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-muted-foreground hover:text-foreground"}`}
+                className={`rounded-md p-1.5 ${viewMode === "kanban" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
                 aria-label="Vue Kanban"
               >
                 <Columns3 className="h-4 w-4" />
@@ -848,7 +969,7 @@ export function OfferApplicationsBlock({
             <button
               type="button"
               onClick={() => setComparisonOpen((o) => !o)}
-              className={`rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm gap-1.5 inline-flex items-center ${comparisonOpen ? "bg-[var(--secondary)] text-[var(--primary)]" : "bg-muted/50 text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm gap-1.5 inline-flex items-center ${comparisonOpen ? "bg-[var(--secondary)] text-[var(--primary)]" : "bg-[var(--muted)]/50 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
               aria-label="Tableau des tests"
             >
               <Code2 className="h-4 w-4" />
@@ -892,7 +1013,7 @@ export function OfferApplicationsBlock({
         </div>
       </div>
       {comparisonOpen && (
-        <Card className="mb-4 overflow-hidden rounded-xl border-[var(--card-border)]">
+        <Card className="mb-4 overflow-hidden rounded-xl border-[var(--border)]">
           <CardContent className="p-0">
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
               <span className="text-sm font-medium text-[var(--foreground)] flex items-center gap-2">
@@ -1002,7 +1123,7 @@ export function OfferApplicationsBlock({
         </p>
       )}
       {list.length === 0 ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardContent className="flex flex-col items-center justify-center py-10 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--muted)]">
               <Briefcase className="h-6 w-6 text-[var(--muted-foreground)]" />
@@ -1022,9 +1143,12 @@ export function OfferApplicationsBlock({
           </CardContent>
         </Card>
       ) : filteredList.length === 0 ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] animate-fade-in">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] animate-fade-in">
           <CardContent className="flex flex-col items-center justify-center py-10 text-center">
-            <p className="font-medium text-[var(--foreground)]">Aucune candidature à afficher</p>
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--muted)]">
+              <FileText className="h-6 w-6 text-[var(--muted-foreground)]" />
+            </div>
+            <p className="mt-3 font-medium text-[var(--foreground)]">Aucune candidature à afficher</p>
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               {scoreMinFilter
                 ? "Aucune candidature ne correspond au filtre de score. Essayez un seuil plus bas (ex. ≥ 50 %) ou affichez tous les scores."
@@ -1234,7 +1358,7 @@ export function OfferApplicationsBlock({
                     <Tooltip content="Date de candidature" side="top">
                       <span className="shrink-0 text-xs text-[var(--muted-foreground)]">
                         {new Date(app.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
-                        {(app.applicationSource || app.utmSource) && ` · ${app.applicationSource ?? app.utmSource}`}
+                        {(app.applicationSource || app.utmSource || app.referredBy) && ` · ${app.referredBy ? `Coopté par ${referredByLabel(app.referredBy)}` : (app.applicationSource ?? app.utmSource)}`}
                       </span>
                     </Tooltip>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
@@ -1264,17 +1388,17 @@ export function OfferApplicationsBlock({
                 : "";
             const CandidateBlock = (
               <>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
                   <User className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-medium text-foreground group-hover:text-[var(--primary)]">
+                  <p className="font-medium text-[var(--foreground)] group-hover:text-[var(--primary)]">
                     {app.candidate.firstName} {app.candidate.lastName}
                   </p>
                   {app.candidate.currentTitle && (
-                    <p className="text-sm text-muted-foreground">{app.candidate.currentTitle}</p>
+                    <p className="text-sm text-[var(--muted-foreground)]">{app.candidate.currentTitle}</p>
                   )}
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0 text-xs text-muted-foreground">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0 text-xs text-[var(--muted-foreground)]">
                     {app.candidate.location && (
                       <span className="flex items-center gap-0.5">
                         <MapPin className="h-3 shrink-0" />
@@ -1295,7 +1419,7 @@ export function OfferApplicationsBlock({
                     )}
                   </div>
                   {app.message && (
-                    <p className="mt-1.5 line-clamp-2 text-sm italic text-muted-foreground">
+                    <p className="mt-1.5 line-clamp-2 text-sm italic text-[var(--muted-foreground)]">
                       « {app.message} »
                     </p>
                   )}
@@ -1304,7 +1428,7 @@ export function OfferApplicationsBlock({
             );
             return (
             <li key={app.id}>
-              <Card className="card-linkedin transition-shadow hover:shadow-md">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <input
@@ -1400,14 +1524,14 @@ export function OfferApplicationsBlock({
                         </span>
                       )}
                       <Tooltip content="Date de candidature" side="top">
-                        <span className="text-muted-foreground text-xs">
+                        <span className="text-[var(--muted-foreground)] text-xs">
                           {new Date(app.createdAt).toLocaleDateString("fr-FR", {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
                           })}
-                          {(app.applicationSource || app.utmSource) && (
-                            <> · <span className="text-[var(--muted-foreground)]">Source : {app.applicationSource ?? app.utmSource}</span></>
+                          {(app.applicationSource || app.utmSource || app.referredBy) && (
+                            <> · <span className="text-[var(--muted-foreground)]">{app.referredBy ? `Coopté par ${referredByLabel(app.referredBy)}` : `Source : ${app.applicationSource ?? app.utmSource}`}</span></>
                           )}
                         </span>
                       </Tooltip>
@@ -1424,7 +1548,7 @@ export function OfferApplicationsBlock({
                     </div>
                   </div>
                   {isBlindAnonymous && (
-                    <p className="mt-2 text-xs text-muted-foreground">
+                    <p className="mt-2 text-xs text-[var(--muted-foreground)]">
                       Candidature en mode anonyme (Blind First). Révélez l&apos;identité pour accéder au profil complet.
                     </p>
                   )}
@@ -1483,8 +1607,8 @@ export function OfferApplicationsBlock({
                   )}
                   <span className="text-xs text-[var(--muted-foreground)]">
                     Candidature le {new Date(previewApp.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
-                    {(previewApp.applicationSource || previewApp.utmSource || previewApp.agency) && (
-                      <> · {previewApp.agency ? `Soumis par l'agence : ${previewApp.agency.name}` : `Source : ${previewApp.applicationSource ?? previewApp.utmSource}`}</>
+                    {(previewApp.referredBy || previewApp.applicationSource || previewApp.utmSource || previewApp.agency) && (
+                      <> · {previewApp.referredBy ? `Coopté par ${referredByLabel(previewApp.referredBy)}` : previewApp.agency ? `Soumis par l'agence : ${previewApp.agency.name}` : `Source : ${previewApp.applicationSource ?? previewApp.utmSource}`}</>
                     )}
                   </span>
                 </div>
@@ -1505,10 +1629,36 @@ export function OfferApplicationsBlock({
                     {companyAgenciesLoading && <span className="text-xs text-[var(--muted-foreground)]">Chargement…</span>}
                   </div>
                 )}
+                {previewApp.agency && (previewApp.agencyFee || previewApp.pipelineStage === "hired" || previewApp.pipelineStage === "rejected") && (
+                  <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Agence — Commission & notation</h4>
+                    {previewApp.agencyFee && (
+                      <p className="mt-1.5 text-sm text-[var(--foreground)]">
+                        Commission : {(previewApp.agencyFee.amountCents / 100).toFixed(2)} € — {previewApp.agencyFee.status === "paid" ? "Payée" : "En attente"}
+                        {previewApp.agencyFee.paidAt && ` (${new Date(previewApp.agencyFee.paidAt).toLocaleDateString("fr-FR")})`}
+                      </p>
+                    )}
+                    {previewApp.agencyRating ? (
+                      <p className="mt-1.5 text-sm text-[var(--foreground)]">
+                        <Star className="inline h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {previewApp.agencyRating.rating}/5
+                        {previewApp.agencyRating.comment && <span className="text-[var(--muted-foreground)]"> — {previewApp.agencyRating.comment}</span>}
+                      </p>
+                    ) : (previewApp.pipelineStage === "hired" || previewApp.pipelineStage === "rejected") && (
+                      <AgencyRatingForm
+                        jobOfferId={jobOfferId}
+                        applicationId={previewApp.id}
+                        onRated={(rating) => {
+                          setPreviewApp((p) => (p ? { ...p, agencyRating: rating } : null));
+                          setList((prev) => prev.map((a) => (a.id === previewApp.id ? { ...a, agencyRating: rating } : a)));
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             {previewApp.screeningAnswers && Object.keys(previewApp.screeningAnswers).length > 0 && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-preselection">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                   Réponses de présélection
                 </h4>
@@ -1525,6 +1675,45 @@ export function OfferApplicationsBlock({
                 </ul>
               </div>
             )}
+            {(asyncVideoResponsesLoading || asyncVideoResponses.length > 0) && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-video">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <Video className="h-3.5 w-3.5" />
+                  Réponses vidéo asynchrones
+                </h4>
+                {asyncVideoResponsesLoading ? (
+                  <p className="mt-2 text-sm text-[var(--muted-foreground)]">Chargement…</p>
+                ) : (
+                  <ul className="mt-2 space-y-4">
+                    {asyncVideoResponses.map((r) => (
+                      <li key={r.id} className="rounded-lg border border-[var(--border)]/50 bg-background p-3">
+                        <p className="text-sm font-medium text-[var(--foreground)]">{r.question.questionText}</p>
+                        {r.durationSeconds != null && (
+                          <p className="text-xs text-[var(--muted-foreground)]">Durée : {r.durationSeconds}s</p>
+                        )}
+                        <video
+                          src={r.videoFileUrl}
+                          controls
+                          className="mt-2 max-h-64 w-full rounded-md bg-black"
+                          preload="metadata"
+                        />
+                        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                          Envoyé le {new Date(r.submittedAt).toLocaleString("fr-FR")}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <nav className="sticky top-0 z-10 flex flex-wrap gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)]/95 p-2 text-xs backdrop-blur-sm" aria-label="Aller à la section">
+              <a href="#drawer-section-entretiens" className="text-[var(--primary)] hover:underline">Entretiens</a>
+              <a href="#drawer-section-notes" className="text-[var(--primary)] hover:underline">Notes</a>
+              <a href="#drawer-section-tests" className="text-[var(--primary)] hover:underline">Tests</a>
+              {asyncVideoResponses.length > 0 && <a href="#drawer-section-video" className="text-[var(--primary)] hover:underline">Vidéo</a>}
+              <a href="#drawer-section-scorecard" className="text-[var(--primary)] hover:underline">Scorecard</a>
+              <a href="#drawer-section-lettre" className="text-[var(--primary)] hover:underline">Lettre d&apos;offre</a>
+            </nav>
             {schedulingLinkUrl && (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
                 <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
@@ -1563,11 +1752,14 @@ export function OfferApplicationsBlock({
                 </div>
               </div>
             )}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
-              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                <CalendarClock className="h-3.5 w-3.5" />
-                Entretiens
-              </h4>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-entretiens">
+              <details className="group" open>
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [&::-webkit-details-marker]:hidden">
+                  <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                  <span>Entretiens</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+                </summary>
+                <div className="mt-2">
               {applicationInterviewsLoading ? (
                 <p className="mt-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
               ) : (
@@ -1621,7 +1813,9 @@ export function OfferApplicationsBlock({
                           setNewInterviewTitle("Entretien");
                           setNewInterviewMeetingUrl("");
                           toast.success("Entretien ajouté");
-                        } else toast.error(data?.error ?? "Erreur");
+                        } else {
+                          toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                        }
                       } finally {
                         setAddingInterview(false);
                       }
@@ -1670,6 +1864,8 @@ export function OfferApplicationsBlock({
                   </form>
                 </>
               )}
+                </div>
+              </details>
             </div>
             {applicationInterviews.length > 0 && (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
@@ -1748,7 +1944,9 @@ export function OfferApplicationsBlock({
                                 toast.success("Lien créé et copié");
                                 setFeedbackLinkInterviewId("");
                                 setFeedbackLinkEmail("");
-                              } else toast.error(data?.error ?? "Erreur");
+                              } else {
+                                toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                              }
                             } finally {
                               setFeedbackLinkCreating(false);
                             }
@@ -1758,6 +1956,87 @@ export function OfferApplicationsBlock({
                         </Button>
                       </div>
                     </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {applicationInterviews.length > 0 && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Feedback au candidat
+                </h4>
+                <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+                  Rédigez le feedback envoyé au candidat après l&apos;entretien (sous 48h recommandé). Un rappel vous sera envoyé si non fait.
+                </p>
+                <div className="mt-2 space-y-3">
+                  {applicationInterviews.map((inv) => {
+                    const sentAt = inv.candidateFeedbackSentAt;
+                    const text = inv.recruiterFeedbackToCandidate ?? candidateFeedbackDraft[inv.id] ?? "";
+                    const isOver48h = new Date(inv.scheduledAt).getTime() < Date.now() - 48 * 60 * 60 * 1000;
+                    return (
+                      <div key={inv.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2">
+                        <p className="text-xs font-medium text-[var(--foreground)]">{inv.title}</p>
+                        <p className="text-[10px] text-[var(--muted-foreground)]">
+                          {new Date(inv.scheduledAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                        {sentAt ? (
+                          <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                            Feedback envoyé au candidat le {new Date(sentAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}.
+                          </p>
+                        ) : (
+                          <>
+                            {isOver48h && (
+                              <p className="mt-1 text-[10px] font-medium text-amber-600 dark:text-amber-500">
+                                À envoyer sous 48h — un rappel vous a été envoyé par email si configuré.
+                              </p>
+                            )}
+                            <textarea
+                              placeholder="Rédigez le feedback pour le candidat…"
+                              value={text}
+                              onChange={(e) => setCandidateFeedbackDraft((prev) => ({ ...prev, [inv.id]: e.target.value }))}
+                              className="mt-1.5 w-full min-h-[80px] rounded border border-input bg-background px-2 py-1.5 text-xs"
+                              rows={3}
+                            />
+                            <Button
+                              size="sm"
+                              className="mt-1.5"
+                              disabled={!text.trim() || candidateFeedbackSendingId === inv.id}
+                              onClick={async () => {
+                                if (!previewApp?.id || !jobOfferId || !text.trim()) return;
+                                setCandidateFeedbackSendingId(inv.id);
+                                try {
+                                  const patchRes = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/interviews/${inv.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ recruiterFeedbackToCandidate: text.trim() }),
+                                  });
+                                  if (!patchRes.ok) {
+                                    const err = await patchRes.json().catch(() => ({}));
+                                    toast.error((err as { error?: string }).error ?? "Une erreur s'est produite. Réessayez.");
+                                    return;
+                                  }
+                                  const sendRes = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/interviews/${inv.id}/send-feedback-to-candidate`, { method: "POST" });
+                                  const sendData = await sendRes.json().catch(() => ({}));
+                                  if (sendRes.ok) {
+                                    setApplicationInterviews((prev) =>
+                                      prev.map((i) => (i.id === inv.id ? { ...i, candidateFeedbackSentAt: sendData.sentAt, recruiterFeedbackToCandidate: text.trim() } : i))
+                                    );
+                                    toast.success("Feedback envoyé au candidat");
+                                  } else {
+                                    toast.error((sendData as { error?: string }).error ?? "Erreur lors de l'envoi. Réessayez.");
+                                  }
+                                } finally {
+                                  setCandidateFeedbackSendingId(null);
+                                }
+                              }}
+                            >
+                              {candidateFeedbackSendingId === inv.id ? "Envoi…" : "Envoyer le feedback au candidat"}
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -1800,19 +2079,24 @@ export function OfferApplicationsBlock({
               </div>
             ) : null}
             {applicationAssessmentsLoading ? (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                  <Code2 className="h-3.5 w-3.5" />
-                  Tests
-                </h4>
-                <p className="mt-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-tests">
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [&::-webkit-details-marker]:hidden">
+                    <Code2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>Tests</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+                  </summary>
+                  <p className="mt-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+                </details>
               </div>
             ) : applicationAssessments.length > 0 ? (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                  <Code2 className="h-3.5 w-3.5" />
-                  Tests
-                </h4>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-tests">
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [&::-webkit-details-marker]:hidden">
+                    <Code2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>Tests</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+                  </summary>
                 <div className="mt-2 space-y-3">
                   {applicationAssessments.map((a) => (
                     <div key={a.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2">
@@ -1851,7 +2135,9 @@ export function OfferApplicationsBlock({
                               const data = await fetch(`/api/recruiters/job-offers/${jobOfferId}/applications/${previewApp.id}/assessment-results`).then((r) => r.json()).catch(() => ({ assessments: [] }));
                               setApplicationAssessments(data.assessments ?? []);
                               toast.success("Résultat enregistré");
-                            } else toast.error(postData?.error ?? "Erreur");
+                            } else {
+                              toast.error(postData?.error ?? "Une erreur s'est produite. Réessayez.");
+                            }
                           } finally {
                             setAssessmentResultSavingId(null);
                           }
@@ -1872,14 +2158,18 @@ export function OfferApplicationsBlock({
                     </div>
                   ))}
                 </div>
+                </details>
               </div>
             ) : null}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
-              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                <MessageSquare className="h-3.5 w-3.5" />
-                Notes d&apos;équipe
-              </h4>
-              <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-notes">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [&::-webkit-details-marker]:hidden">
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                  <span>Notes d&apos;équipe</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+                </summary>
+                <div className="mt-2">
+              <ul className="max-h-32 space-y-2 overflow-y-auto">
                 {applicationNotes.length === 0 && (
                   <li className="text-xs text-[var(--muted-foreground)]">Aucune note.</li>
                 )}
@@ -1917,7 +2207,9 @@ export function OfferApplicationsBlock({
                       setApplicationNotes((prev) => [{ id: data.id, content: data.content, createdAt: data.createdAt, visibility: data.visibility }, ...prev]);
                       setNoteInput("");
                       toast.success("Note ajoutée");
-                    } else toast.error(data?.error ?? "Erreur");
+                    } else {
+                      toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                    }
                   } finally {
                     setNoteSubmitting(false);
                   }
@@ -1947,17 +2239,21 @@ export function OfferApplicationsBlock({
                   Ajouter
                 </Button>
               </form>
+                </div>
+              </details>
             </div>
             {scorecardCriteria.length > 0 && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                  <ClipboardList className="h-3.5 w-3.5" />
-                  Grille d&apos;évaluation
-                </h4>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-scorecard">
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [&::-webkit-details-marker]:hidden">
+                    <ClipboardList className="h-3.5 w-3.5 shrink-0" />
+                    <span>Grille d&apos;évaluation</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+                  </summary>
                 {scorecardLoading ? (
                   <p className="mt-2 text-sm text-[var(--muted-foreground)]">Chargement…</p>
                 ) : (
-                  <div className="mt-2 space-y-3">
+                <div className="mt-2 space-y-3">
                     {scorecardCriteria.map((c) => (
                       <div key={c.id} className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-2">
                         <p className="text-sm font-medium text-[var(--foreground)]">{c.name}{c.description ? ` — ${c.description}` : ""}</p>
@@ -2012,7 +2308,9 @@ export function OfferApplicationsBlock({
                             });
                             setScorecardForm(form);
                             toast.success("Scorecard enregistrée");
-                          } else toast.error(data?.error ?? "Erreur");
+                          } else {
+                            toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                          }
                         } finally {
                           setScorecardSaving(false);
                         }
@@ -2022,13 +2320,17 @@ export function OfferApplicationsBlock({
                     </Button>
                   </div>
                 )}
+                </details>
               </div>
             )}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3">
-              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                <FileText className="h-3.5 w-3.5" />
-                Lettre d&apos;offre
-              </h4>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3" id="drawer-section-lettre">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [&::-webkit-details-marker]:hidden">
+                  <FileText className="h-3.5 w-3.5 shrink-0" />
+                  <span>Lettre d&apos;offre</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+                </summary>
+              <div className="mt-2">
               {offerLetterLoading ? (
                 <p className="mt-2 text-sm text-[var(--muted-foreground)]">Chargement…</p>
               ) : offerLetter && offerLetter.status !== "draft" && offerLetter.status !== "pending_approval" ? (
@@ -2066,7 +2368,9 @@ export function OfferApplicationsBlock({
                           if (res.ok) {
                             setOfferLetter((prev) => prev ? { ...prev, handoffUrl: data.letter?.handoffUrl ?? null } : null);
                             toast.success("Lien enregistré");
-                          } else toast.error(data?.error ?? "Erreur");
+                          } else {
+                            toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                          }
                         } finally {
                           setHandoffUrlSaving(false);
                         }
@@ -2107,7 +2411,9 @@ export function OfferApplicationsBlock({
                           if (res.ok) {
                             setOfferLetter((prev) => prev ? { ...prev, startDate: data.letter?.startDate ?? null } : null);
                             toast.success("Date enregistrée");
-                          } else toast.error(data?.error ?? "Erreur");
+                          } else {
+                            toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                          }
                         } finally {
                           setStartDateSaving(false);
                         }
@@ -2221,7 +2527,9 @@ export function OfferApplicationsBlock({
                                 setNewChecklistLabel("");
                                 toast.success("Tâche ajoutée");
                               }
-                            } else toast.error(data?.error ?? "Erreur");
+                            } else {
+                              toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                            }
                           } finally {
                             setChecklistAdding(false);
                           }
@@ -2283,7 +2591,7 @@ export function OfferApplicationsBlock({
                                   toast.success("Approbation enregistrée");
                                 } else {
                                   const err = await res.json().catch(() => ({}));
-                                  toast.error(err.error ?? "Erreur");
+                                  toast.error(err.error ?? "Une erreur s'est produite. Réessayez.");
                                 }
                               } finally {
                                 setApprovalResponding(false);
@@ -2314,7 +2622,7 @@ export function OfferApplicationsBlock({
                                   toast.success("Refus enregistré");
                                 } else {
                                   const err = await res.json().catch(() => ({}));
-                                  toast.error(err.error ?? "Erreur");
+                                  toast.error(err.error ?? "Une erreur s'est produite. Réessayez.");
                                 }
                               } finally {
                                 setApprovalResponding(false);
@@ -2377,7 +2685,9 @@ export function OfferApplicationsBlock({
                           if (res.ok) {
                             setOfferLetter(data.letter);
                             toast.success("Brouillon enregistré");
-                          } else toast.error(data?.error ?? "Erreur");
+                          } else {
+                            toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+                          }
                         } finally {
                           setOfferLetterSaving(false);
                         }
@@ -2403,7 +2713,7 @@ export function OfferApplicationsBlock({
                             toast.success("Lettre envoyée au candidat");
                           } else {
                             const err = await res.json().catch(() => ({}));
-                            toast.error(err.error ?? "Erreur");
+                            toast.error(err.error ?? "Une erreur s'est produite. Réessayez.");
                           }
                         } finally {
                           setOfferLetterSaving(false);
@@ -2486,7 +2796,7 @@ export function OfferApplicationsBlock({
                                       setSelectedApproverIds(new Set());
                                       toast.success("Demande d'approbation envoyée");
                                     } else {
-                                      toast.error(data.error ?? "Erreur");
+                                      toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
                                     }
                                   } finally {
                                     setApprovalSubmitting(false);
@@ -2511,6 +2821,8 @@ export function OfferApplicationsBlock({
                   </div>
                 </div>
               )}
+              </div>
+            </details>
             </div>
             {matchLoading && (
               <p className="text-sm text-[var(--muted-foreground)]">Calcul du score de match…</p>

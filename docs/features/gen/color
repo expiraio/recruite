@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Color & Design Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a2e;
+    --paper: #f9f7f3;
+    --gold: #c9a84c;
+    --rule: #e0dbd0;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    padding: 40px 20px 80px;
+    max-width: 960px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 60px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    color: #777;
+    font-weight: 300;
+    font-size: 1.05rem;
+  }
+
+  .gold-rule {
+    width: 60px;
+    height: 2px;
+    background: var(--gold);
+    margin: 16px auto;
+  }
+
+  section { margin-bottom: 60px; }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  /* PALETTE GRID */
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 24px;
+  }
+
+  .palette-card {
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .palette-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  }
+
+  .palette-preview {
+    height: 80px;
+    display: flex;
+  }
+
+  .palette-preview span { flex: 1; }
+
+  .palette-info { padding: 16px; }
+
+  .palette-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .palette-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+  }
+
+  .palette-desc {
+    font-size: 0.85rem;
+    color: #777;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .swatches {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: #666;
+  }
+
+  .swatch-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.1);
+    flex-shrink: 0;
+  }
+
+  /* DESIGN STYLES */
+  .design-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+  }
+
+  .design-card {
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .design-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  }
+
+  .design-mockup {
+    height: 160px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* Classic */
+  .mockup-classic {
+    background: #ffffff;
+    padding: 16px;
+    flex-direction: column;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mockup-classic .mc-name { font-weight: 700; font-size: 1rem; color: #1a1a2e; border-bottom: 2px solid #1a1a2e; padding-bottom: 4px; margin-bottom: 8px; }
+  .mockup-classic .mc-line { height: 6px; background: #e0e0e0; border-radius: 3px; margin-bottom: 5px; }
+  .mockup-classic .mc-line.short { width: 60%; }
+  .mockup-classic .mc-line.shorter { width: 40%; }
+  .mockup-classic .mc-section { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: #1a1a2e; margin: 8px 0 4px; font-weight: 700; }
+
+  /* Modern */
+  .mockup-modern {
+    background: #fff;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mockup-modern .sidebar { width: 35%; background: #2d3748; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .mockup-modern .sidebar .dot { width: 28px; height: 28px; border-radius: 50%; background: #4a90d9; }
+  .mockup-modern .sidebar .s-line { height: 5px; background: rgba(255,255,255,0.2); border-radius: 3px; }
+  .mockup-modern .sidebar .s-line.short { width: 70%; }
+  .mockup-modern .main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 5px; }
+  .mockup-modern .main .m-title { height: 7px; background: #2d3748; border-radius: 3px; width: 55%; }
+  .mockup-modern .main .m-line { height: 5px; background: #e0e0e0; border-radius: 3px; }
+  .mockup-modern .main .m-line.short { width: 75%; }
+  .mockup-modern .main .m-accent { height: 5px; background: #4a90d9; border-radius: 3px; width: 30%; }
+
+  /* Minimalist */
+  .mockup-minimal {
+    background: #fafafa;
+    padding: 20px;
+    flex-direction: column;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mockup-minimal .mm-name { font-size: 1.1rem; font-weight: 300; color: #111; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 4px; }
+  .mockup-minimal .mm-title { font-size: 0.6rem; letter-spacing: 0.1em; color: #999; margin-bottom: 12px; }
+  .mockup-minimal .mm-line { height: 1px; background: #ddd; margin-bottom: 6px; }
+  .mockup-minimal .mm-line.short { width: 60%; }
+  .mockup-minimal .mm-dot-line { display: flex; gap: 6px; align-items: center; margin-bottom: 5px; }
+  .mockup-minimal .mm-dot { width: 4px; height: 4px; background: #111; border-radius: 50%; }
+  .mockup-minimal .mm-dl { height: 5px; background: #e8e8e8; border-radius: 3px; flex: 1; }
+
+  /* Creative */
+  .mockup-creative {
+    background: #0f0f1a;
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden;
+    position: relative;
+  }
+  .mockup-creative .accent-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #e63946, #f4a261); }
+  .mockup-creative .cc-inner { padding: 14px 14px 14px 18px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .mockup-creative .cc-name { font-size: 0.95rem; font-weight: 700; color: #fff; }
+  .mockup-creative .cc-sub { height: 4px; background: #e63946; border-radius: 2px; width: 40%; }
+  .mockup-creative .cc-line { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+  .mockup-creative .cc-line.short { width: 70%; }
+
+  /* Executive */
+  .mockup-executive {
+    background: #fff;
+    border-bottom: 1px solid var(--rule);
+    flex-direction: column;
+    padding: 14px;
+  }
+  .mockup-executive .ex-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #8b7355; padding-bottom: 8px; margin-bottom: 10px; }
+  .mockup-executive .ex-name { font-family: 'Playfair Display', serif; font-size: 0.95rem; color: #2c2c2c; }
+  .mockup-executive .ex-tag { height: 4px; width: 28px; background: #8b7355; border-radius: 2px; }
+  .mockup-executive .ex-line { height: 5px; background: #efefef; border-radius: 3px; margin-bottom: 5px; }
+  .mockup-executive .ex-line.short { width: 65%; }
+
+  /* Academic */
+  .mockup-academic {
+    background: #f5f0eb;
+    padding: 14px;
+    flex-direction: column;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mockup-academic .ac-name { font-family: 'Playfair Display', serif; text-align: center; font-size: 0.95rem; color: #2c1810; margin-bottom: 2px; }
+  .mockup-academic .ac-rule { height: 1px; background: #2c1810; margin-bottom: 8px; }
+  .mockup-academic .ac-line { height: 4px; background: #d9cfc6; border-radius: 2px; margin-bottom: 4px; }
+  .mockup-academic .ac-line.short { width: 55%; }
+  .mockup-academic .ac-line.shorter { width: 35%; }
+
+  .design-info { padding: 16px; }
+  .design-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .tag-popular { background: #e8f5e9; color: #2e7d32; }
+  .tag-trending { background: #fff3e0; color: #e65100; }
+  .tag-classic { background: #e3f2fd; color: #1565c0; }
+  .tag-bold { background: #fce4ec; color: #c62828; }
+  .tag-formal { background: #ede7f6; color: #4527a0; }
+
+  .design-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 6px;
+  }
+
+  .design-desc {
+    font-size: 0.85rem;
+    color: #777;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .design-best {
+    font-size: 0.78rem;
+    color: #555;
+  }
+
+  .design-best strong {
+    color: #333;
+    font-weight: 500;
+  }
+
+  /* TIPS */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .tip-card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 20px;
+  }
+
+  .tip-icon {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+  }
+
+  .tip-title {
+    font-weight: 500;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+  }
+
+  .tip-text {
+    font-size: 0.82rem;
+    color: #777;
+    line-height: 1.5;
+  }
+
+  footer {
+    text-align: center;
+    color: #aaa;
+    font-size: 0.8rem;
+    padding-top: 40px;
+    border-top: 1px solid var(--rule);
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="section-title" style="justify-content:center; font-size:0.8rem; letter-spacing:0.1em; text-transform:uppercase; color:#aaa; margin-bottom:12px; font-family:'DM Sans',sans-serif;">Design Reference</p>
+  <h1>CV Colors & Design Styles</h1>
+  <div class="gold-rule"></div>
+  <p>Professional palettes and the most-used CV layouts in 2025</p>
+</header>
+
+<!-- COLOR PALETTES -->
+<section>
+  <h2 class="section-title">Color Palettes</h2>
+  <div class="palette-grid">
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#1a1a2e"></span>
+        <span style="background:#16213e"></span>
+        <span style="background:#0f3460"></span>
+        <span style="background:#e94560"></span>
+        <span style="background:#f5f5f5"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Tech / Creative</div>
+        <div class="palette-name">Midnight Navy</div>
+        <div class="palette-desc">Dark navy base with a punchy coral accent. Bold, modern, and memorable for tech and design roles.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#1a1a2e"></div>#1a1a2e</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#0f3460"></div>#0f3460</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#e94560"></div>#e94560</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#2d3748"></span>
+        <span style="background:#4a5568"></span>
+        <span style="background:#4a90d9"></span>
+        <span style="background:#ebf8ff"></span>
+        <span style="background:#ffffff"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Most Popular</div>
+        <div class="palette-name">Professional Blue</div>
+        <div class="palette-desc">The universal safe choice. Clean slate grey paired with trust-signaling blue. Works for any industry.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#2d3748"></div>#2d3748</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#4a90d9"></div>#4a90d9</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#ebf8ff"></div>#ebf8ff</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#1b4332"></span>
+        <span style="background:#2d6a4f"></span>
+        <span style="background:#52b788"></span>
+        <span style="background:#d8f3dc"></span>
+        <span style="background:#ffffff"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Sustainability / Health</div>
+        <div class="palette-name">Forest Green</div>
+        <div class="palette-desc">Earthy, credible, and calm. Strong for sustainability, healthcare, education, and NGO roles.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#1b4332"></div>#1b4332</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#52b788"></div>#52b788</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#d8f3dc"></div>#d8f3dc</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#2c2c2c"></span>
+        <span style="background:#8b7355"></span>
+        <span style="background:#c9a84c"></span>
+        <span style="background:#f5f0e8"></span>
+        <span style="background:#ffffff"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Executive / Finance</div>
+        <div class="palette-name">Gold & Charcoal</div>
+        <div class="palette-desc">Timeless prestige. Deep charcoal with warm gold accents. Ideal for senior, finance, and consulting roles.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#2c2c2c"></div>#2c2c2c</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#c9a84c"></div>#c9a84c</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#f5f0e8"></div>#f5f0e8</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#f8f4f0"></span>
+        <span style="background:#e8ddd5"></span>
+        <span style="background:#c4956a"></span>
+        <span style="background:#8b5e3c"></span>
+        <span style="background:#3d2b1f"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Warm Neutral</div>
+        <div class="palette-name">Terracotta</div>
+        <div class="palette-desc">Warm, approachable, and refined. Great for marketing, communications, HR, and creative management.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#c4956a"></div>#c4956a</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#8b5e3c"></div>#8b5e3c</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#f8f4f0"></div>#f8f4f0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#111111"></span>
+        <span style="background:#222222"></span>
+        <span style="background:#444444"></span>
+        <span style="background:#f0f0f0"></span>
+        <span style="background:#ffffff"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Minimalist</div>
+        <div class="palette-name">Pure Monochrome</div>
+        <div class="palette-desc">Zero distraction. Typography-first. Dominant in architecture, academic, and high-end design roles.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#111111"></div>#111111</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#444444"></div>#444444</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#f0f0f0"></div>#f0f0f0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#e63946"></span>
+        <span style="background:#f4a261"></span>
+        <span style="background:#2a9d8f"></span>
+        <span style="background:#264653"></span>
+        <span style="background:#f8f9fa"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Creative / Design</div>
+        <div class="palette-name">Vivid Bold</div>
+        <div class="palette-desc">High energy, high contrast. For designers, artists, and brand roles where standing out is the job.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#e63946"></div>#e63946</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#f4a261"></div>#f4a261</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#2a9d8f"></div>#2a9d8f</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-preview">
+        <span style="background:#6b4226"></span>
+        <span style="background:#4e3b6e"></span>
+        <span style="background:#2d6b9b"></span>
+        <span style="background:#f2ede6"></span>
+        <span style="background:#ffffff"></span>
+      </div>
+      <div class="palette-info">
+        <div class="palette-label">Academic</div>
+        <div class="palette-name">Heritage</div>
+        <div class="palette-desc">Rich, scholarly depth. Browns, deep purples, and muted blue — evoke authority and deep expertise.</div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-dot" style="background:#6b4226"></div>#6b4226</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#4e3b6e"></div>#4e3b6e</div>
+          <div class="swatch"><div class="swatch-dot" style="background:#f2ede6"></div>#f2ede6</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- DESIGN STYLES -->
+<section>
+  <h2 class="section-title">Most-Used CV Designs</h2>
+  <div class="design-grid">
+
+    <div class="design-card">
+      <div class="design-mockup mockup-classic">
+        <div class="mc-name">JOHN DOE</div>
+        <div class="mc-line"></div>
+        <div class="mc-line short"></div>
+        <div class="mc-section">Experience</div>
+        <div class="mc-line"></div>
+        <div class="mc-line shorter"></div>
+        <div class="mc-line short"></div>
+      </div>
+      <div class="design-info">
+        <span class="design-tag tag-classic">Classic</span>
+        <div class="design-name">Traditional Single Column</div>
+        <div class="design-desc">Name at top, clean sections stacked vertically, black/navy on white. ATS-friendly and universally accepted.</div>
+        <div class="design-best"><strong>Best for:</strong> Finance, Law, Government, Academia</div>
+      </div>
+    </div>
+
+    <div class="design-card">
+      <div class="design-mockup mockup-modern">
+        <div class="sidebar">
+          <div class="dot"></div>
+          <div class="s-line"></div>
+          <div class="s-line short"></div>
+          <div class="s-line"></div>
+          <div class="s-line short"></div>
+          <div class="s-line"></div>
+        </div>
+        <div class="main">
+          <div class="m-title"></div>
+          <div class="m-accent"></div>
+          <div class="m-line"></div>
+          <div class="m-line short"></div>
+          <div class="m-line"></div>
+          <div class="m-line short"></div>
+          <div class="m-line"></div>
+        </div>
+      </div>
+      <div class="design-info">
+        <span class="design-tag tag-popular">Most Popular</span>
+        <div class="design-name">Two-Column Sidebar</div>
+        <div class="design-desc">Dark or colored sidebar holds contact/skills; main column holds experience. Best balance of style and readability.</div>
+        <div class="design-best"><strong>Best for:</strong> Tech, Marketing, Business, Management</div>
+      </div>
+    </div>
+
+    <div class="design-card">
+      <div class="design-mockup mockup-minimal">
+        <div class="mm-name">JANE SMITH</div>
+        <div class="mm-title">Product Designer</div>
+        <div class="mm-line"></div>
+        <div class="mm-dot-line"><div class="mm-dot"></div><div class="mm-dl"></div></div>
+        <div class="mm-dot-line"><div class="mm-dot"></div><div class="mm-dl" style="width:70%"></div></div>
+        <div class="mm-dot-line"><div class="mm-dot"></div><div class="mm-dl" style="width:85%"></div></div>
+        <div class="mm-line short" style="margin-top:6px"></div>
+      </div>
+      <div class="design-info">
+        <span class="design-tag tag-trending">Trending</span>
+        <div class="design-name">Ultra Minimalist</div>
+        <div class="design-desc">Maximum white space, one accent color, serif or geometric font. The design itself becomes the portfolio piece.</div>
+        <div class="design-best"><strong>Best for:</strong> Design, Architecture, UX, Creative Directors</div>
+      </div>
+    </div>
+
+    <div class="design-card">
+      <div class="design-mockup mockup-creative">
+        <div class="accent-bar"></div>
+        <div class="cc-inner">
+          <div class="cc-name">ALEX REYES</div>
+          <div class="cc-sub"></div>
+          <div class="cc-line"></div>
+          <div class="cc-line short"></div>
+          <div class="cc-line"></div>
+          <div class="cc-line short"></div>
+          <div class="cc-line"></div>
+        </div>
+      </div>
+      <div class="design-info">
+        <span class="design-tag tag-bold">Bold</span>
+        <div class="design-name">Dark Mode / Accent Bar</div>
+        <div class="design-desc">Dark background with a vivid left border stripe. Striking and cinematic — makes a strong first impression.</div>
+        <div class="design-best"><strong>Best for:</strong> Developers, Game Design, UI/UX, Startups</div>
+      </div>
+    </div>
+
+    <div class="design-card">
+      <div class="design-mockup mockup-executive">
+        <div class="ex-header">
+          <div class="ex-name">Jonathan Pierce</div>
+          <div class="ex-tag"></div>
+        </div>
+        <div class="ex-line"></div>
+        <div class="ex-line short"></div>
+        <div class="ex-line"></div>
+        <div class="ex-line short"></div>
+        <div class="ex-line"></div>
+        <div class="ex-line" style="width:50%"></div>
+      </div>
+      <div class="design-info">
+        <span class="design-tag tag-formal">Formal</span>
+        <div class="design-name">Executive / Serif</div>
+        <div class="design-desc">Wide layout, serif fonts, gold or copper underline. Conveys gravitas, seniority, and leadership presence.</div>
+        <div class="design-best"><strong>Best for:</strong> C-Suite, Consulting, Finance, Legal Partners</div>
+      </div>
+    </div>
+
+    <div class="design-card">
+      <div class="design-mockup mockup-academic">
+        <div class="ac-name">Dr. Marie Lambert</div>
+        <div class="ac-rule"></div>
+        <div class="ac-line"></div>
+        <div class="ac-line short"></div>
+        <div class="ac-line shorter"></div>
+        <div class="ac-line"></div>
+        <div class="ac-line short"></div>
+      </div>
+      <div class="design-info">
+        <span class="design-tag tag-classic">Academic</span>
+        <div class="design-name">Curriculum Vitae (Long-form)</div>
+        <div class="design-desc">Centered name, full horizontal rules, cream paper tone. Prioritizes completeness over visual flair — publications, grants, all included.</div>
+        <div class="design-best"><strong>Best for:</strong> Academia, Research, Medicine, Science</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- QUICK TIPS -->
+<section>
+  <h2 class="section-title">Rules to Follow</h2>
+  <div class="tips-grid">
+    <div class="tip-card">
+      <div class="tip-icon">🎨</div>
+      <div class="tip-title">Max 3 Colors</div>
+      <div class="tip-text">Use 1 dark base, 1 accent, 1 light background. More colors signal inexperience in layout.</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">🤖</div>
+      <div class="tip-title">ATS Compatibility</div>
+      <div class="tip-text">For corporate roles, keep it single-column and avoid tables or text boxes — ATS bots struggle with them.</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">📏</div>
+      <div class="tip-title">White Space is Power</div>
+      <div class="tip-text">Breathing room signals confidence. Dense CVs feel desperate. Margin of 15–20mm is standard.</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">🖋️</div>
+      <div class="tip-title">Font Pairing</div>
+      <div class="tip-text">Serif for name/headings (Playfair, Garamond) + sans-serif for body (Lato, DM Sans) is the gold standard.</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">🌍</div>
+      <div class="tip-title">Industry Matters</div>
+      <div class="tip-text">Finance/Law = conservative colors. Tech/Design = can be bolder. Healthcare = greens and blues.</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-icon">🖨️</div>
+      <div class="tip-title">Print-Test It</div>
+      <div class="tip-text">Dark backgrounds eat ink and look muddy printed. Always check a grayscale print preview before sending.</div>
+    </div>
+  </div>
+</section>
+
+<footer>CV Design Reference · Made for professionals · 2025</footer>
+
+</body>
+</html>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireCandidate } from "@/lib/auth-utils";
+import { getTypicalPathsFromTitle, getPathBetween } from "@/lib/career-paths";
 
 export type SuggestedRole = {
   title: string;
@@ -8,13 +9,24 @@ export type SuggestedRole = {
   count: number;
 };
 
+export type TypicalPath = {
+  toTitle: string;
+  medianMonths: number;
+  count: number;
+};
+
 /**
  * GET /api/candidates/career-gps
  * Returns suggested next roles for the candidate (Career GPS). Based on current profile + published job titles.
+ * Also returns typical career paths from trajectory data (Experience + currentTitle) when available.
+ * Query params (optional): fromTitle, toTitle — for Mode Reconversion, returns reconversionPath if data exists.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { profile } = await requireCandidate();
+    const { searchParams } = new URL(request.url);
+    const fromTitle = searchParams.get("fromTitle")?.trim() || null;
+    const toTitle = searchParams.get("toTitle")?.trim() || null;
 
     const full = await prisma.candidateProfile.findUnique({
       where: { id: profile.id },
@@ -24,18 +36,22 @@ export async function GET() {
         yearsOfExperience: true,
       },
     });
-    if (!full) return NextResponse.json({ suggestedRoles: [] });
+    if (!full) return NextResponse.json({ suggestedRoles: [], typicalPaths: [], reconversionPath: null });
 
     const seniorityOrder = ["internship", "entry", "associate", "mid_senior", "director", "executive"] as const;
     const currentIdx = full.seniority ? seniorityOrder.indexOf(full.seniority as (typeof seniorityOrder)[number]) : 2;
     const nextLevel = currentIdx < seniorityOrder.length - 1 ? seniorityOrder[currentIdx + 1]! : null;
     const twoLevelsUp = currentIdx < seniorityOrder.length - 2 ? seniorityOrder[currentIdx + 2]! : null;
 
-    const publishedTitles = await prisma.jobOffer.findMany({
-      where: { status: "published" },
-      select: { title: true, seniority: true },
-      take: 500,
-    });
+    const [publishedTitles, typicalPaths, reconversionPath] = await Promise.all([
+      prisma.jobOffer.findMany({
+        where: { status: "published" },
+        select: { title: true, seniority: true },
+        take: 500,
+      }),
+      getTypicalPathsFromTitle(full.currentTitle, 6),
+      fromTitle && toTitle ? getPathBetween(fromTitle, toTitle) : Promise.resolve(null),
+    ]);
 
     const byTitle = new Map<string, { count: number; seniority: string | null }>();
     for (const o of publishedTitles) {
@@ -67,9 +83,9 @@ export async function GET() {
     suggestedRoles.sort((a, b) => b.count - a.count);
     const top = suggestedRoles.slice(0, 12);
 
-    return NextResponse.json({ suggestedRoles: top });
+    return NextResponse.json({ suggestedRoles: top, typicalPaths, reconversionPath });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement. Réessayez." }, { status: 500 });
   }
 }

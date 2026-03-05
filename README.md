@@ -66,7 +66,9 @@ Using this README:
 
 **→ Voir [docs/PROJECT_COMPLETION.md](docs/PROJECT_COMPLETION.md) pour la checklist de finalisation, le quick start et le déploiement.**
 
----
+**→ Pour publier l'app en production :** [PUBLISH.md](PUBLISH.md) (checklist, variables d'environnement, étapes). Scope simplifié v1 : [docs/SIMPLIFIED_SCOPE.md](docs/SIMPLIFIED_SCOPE.md).
+
+**Documentation produit :** Spécifications par module dans [docs/features/](docs/features/) ; état d’avancement dans [docs/features/IMPLEMENTATION_STATUS.md](docs/features/IMPLEMENTATION_STATUS.md) ; prochaines étapes et priorités dans [docs/features/NEXT_TO_DEVELOP_AND_IMPROVE.md](docs/features/NEXT_TO_DEVELOP_AND_IMPROVE.md). Voir aussi [CONTRIBUTING.md](CONTRIBUTING.md) pour contribuer.
 https://ui.shadcn.com/docs/components
 https://tailwindcss.com/
 https://nodejs.org/en

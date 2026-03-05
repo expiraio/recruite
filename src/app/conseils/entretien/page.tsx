@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public/PublicLayout";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, ArrowRight } from "lucide-react";
+
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
 
 const SECTIONS = [
   {
@@ -50,7 +53,7 @@ const SECTIONS = [
   },
 ];
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Questions d'entretien d'embauche | CVthèque",
   description:
     "Banque de questions d'entretien : comportementales (STAR), techniques selon le poste et questions à poser au recruteur. Préparation entretien, tous secteurs.",
@@ -65,8 +68,14 @@ export const metadata = {
   openGraph: {
     title: "Questions d'entretien | CVthèque",
     description: "Questions fréquentes pour préparer un entretien : comportementales, techniques et à poser au recruteur.",
+    url: `${SITE_URL}/conseils/entretien`,
     type: "article",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/conseils/entretien` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Questions d'entretien | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function ConseilsEntretienPage() {

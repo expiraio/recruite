@@ -21,10 +21,10 @@ export async function GET(
         preHireMissions: { where: { status: "open" }, orderBy: { deadline: "asc" } },
       },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
     return NextResponse.json(offer);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de l'offre. Réessayez." }, { status: 500 });
   }
 }

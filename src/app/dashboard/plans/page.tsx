@@ -1,11 +1,13 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlansPageActions, SubscriptionManagementActions } from "@/components/dashboard/PlansPageActions";
 import { BillingInvoicesAndPayment } from "@/components/dashboard/BillingInvoicesAndPayment";
-import { ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { PageHeader } from "@/components/dashboard/PageHeader";
+import { CreditCard, Calendar, AlertCircle, ExternalLink, FileText, HelpCircle, Check, Sparkles } from "lucide-react";
 
 const PLAN_LABELS: Record<string, string> = {
   starter: "Starter",
@@ -132,9 +134,9 @@ export default async function PlansPage() {
   let subscriptionEndDate: Date | null = null;
   let hasStripeSubscription = false;
   let cancelAtPeriodEnd = false;
+  let contactsUsage: { used: number; limit: number | null } | null = null;
   if (role === "recruiter" && (session.user as { id?: string }).id) {
     const userId = (session.user as { id: string }).id;
-    // stripeSubscriptionId/cancelAtPeriodEnd exist after migration add_stripe_subscription_fields
     const profile = await prisma.recruiterProfile.findUnique({
       where: { userId },
       select: {
@@ -143,66 +145,137 @@ export default async function PlansPage() {
         subscriptionEndDate: true,
         stripeSubscriptionId: true,
         cancelAtPeriodEnd: true,
-      } as { subscriptionPlan: true; subscriptionStatus: true; subscriptionEndDate: true; stripeSubscriptionId: true; cancelAtPeriodEnd: true },
+        contactsUsedThisMonth: true,
+        monthlyContactLimit: true,
+      } as {
+        subscriptionPlan: true;
+        subscriptionStatus: true;
+        subscriptionEndDate: true;
+        stripeSubscriptionId: true;
+        cancelAtPeriodEnd: true;
+        contactsUsedThisMonth: true;
+        monthlyContactLimit: true;
+      },
     });
     if (profile?.subscriptionPlan) currentPlan = profile.subscriptionPlan;
     if (profile?.subscriptionStatus) currentStatus = profile.subscriptionStatus;
     if (profile?.subscriptionEndDate) subscriptionEndDate = profile.subscriptionEndDate;
     if (profile && "stripeSubscriptionId" in profile && profile.stripeSubscriptionId) hasStripeSubscription = true;
     if (profile && "cancelAtPeriodEnd" in profile && profile.cancelAtPeriodEnd) cancelAtPeriodEnd = true;
+    if (profile) contactsUsage = { used: profile.contactsUsedThisMonth, limit: profile.monthlyContactLimit };
   }
   const isBillingEnabled = Boolean(process.env.STRIPE_PRICE_ID_PRO);
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div>
-        <Link
-          href="/dashboard"
-          className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          Retour au tableau de bord
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-          Plans & tarification
-        </h1>
-        <p className="mt-1 text-[var(--muted-foreground)]">
-          Choisissez l’offre adaptée à votre usage. Les contacts correspondent aux révélations de coordonnées (email, téléphone) des candidats. Chaque plan inclut l’accès à l’Assistant IA.
-        </p>
-      </div>
+      <BackLink href="/dashboard" label="Retour au tableau de bord" />
+      <PageHeader
+        className="mt-4"
+        title="Plans & tarification"
+        description="Choisissez l'offre adaptée à votre usage. Les contacts correspondent aux révélations de coordonnées (email, téléphone) des candidats. Chaque plan inclut l'accès à l'Assistant IA."
+      />
 
       {role === "recruiter" && (currentPlan || currentStatus) && (
-        <Card className="border-primary/30 bg-primary/5">
+        <Card className="overflow-hidden rounded-2xl border-2 border-[var(--primary)]/20 bg-gradient-to-br from-[var(--primary)]/5 to-transparent shadow-[var(--shadow-sm)]">
           <CardContent className="pt-6">
-            <h2 className="text-sm font-medium text-muted-foreground">Votre abonnement actuel</h2>
-            <p className="mt-1 text-lg font-semibold text-foreground">
-              {currentPlan ? PLAN_LABELS[currentPlan] ?? currentPlan : "—"}
-              {currentStatus ? ` · ${STATUS_LABELS[currentStatus] ?? currentStatus}` : ""}
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/15">
+                <CreditCard className="h-6 w-6 text-[var(--primary)]" aria-hidden />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-medium text-[var(--muted-foreground)]">Votre abonnement actuel</h2>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-semibold text-[var(--foreground)]">
+                  {currentPlan ? PLAN_LABELS[currentPlan] ?? currentPlan : "—"}
+                  {currentStatus && (
+                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                      currentStatus === "active" || currentStatus === "trial" ? "bg-[var(--status-success-bg)] text-[var(--status-success)]" :
+                      currentStatus === "past_due" ? "bg-[var(--status-error-bg)] text-[var(--status-error)]" :
+                      "bg-[var(--muted)] text-[var(--muted-foreground)]"
+                    }`}>
+                      {currentStatus === "past_due" && <AlertCircle className="mr-1 h-3 w-3" />}
+                      {STATUS_LABELS[currentStatus] ?? currentStatus}
+                    </span>
+                  )}
+                </p>
+                {currentStatus === "past_due" && (
+                  <p className="mt-2 flex items-center gap-2 text-sm text-[var(--status-error)]">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    Paiement en échec. Mettez à jour votre moyen de paiement ci‑dessous pour éviter l’interruption de votre accès.
+                  </p>
+                )}
+                {cancelAtPeriodEnd && (
+                  <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
+                    Résiliation en fin de période. Vous pouvez réactiver ci‑dessous.
+                  </p>
+                )}
+                {subscriptionEndDate && (
+                  <p className="mt-2 flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+                    <Calendar className="h-4 w-4 shrink-0" />
+                    {currentStatus === "trial" ? "Fin de l'essai : " : "Prochaine échéance : "}
+                    <span className="font-medium text-[var(--foreground)]">
+                      {subscriptionEndDate.toLocaleDateString("fr-FR", { dateStyle: "long" })}
+                    </span>
+                  </p>
+                )}
+                {contactsUsage != null && contactsUsage.limit != null && contactsUsage.limit > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs font-medium text-[var(--muted-foreground)]">
+                      Révélations de contacts ce mois : {contactsUsage.used} / {contactsUsage.limit}
+                    </p>
+                    <div className="mt-1.5 h-2 w-full max-w-[200px] overflow-hidden rounded-full bg-[var(--muted)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--primary)] transition-all"
+                        style={{ width: `${Math.min(100, (contactsUsage.used / contactsUsage.limit) * 100)}%` }}
+                        aria-hidden
+                      />
+                    </div>
+                  </div>
+                )}
+                <SubscriptionManagementActions
+                  hasStripeSubscription={hasStripeSubscription}
+                  cancelAtPeriodEnd={cancelAtPeriodEnd}
+                  isBillingEnabled={isBillingEnabled}
+                  currentPlan={currentPlan}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Liens utiles */}
+      {role === "recruiter" && (
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
+          <CardContent className="pt-6">
+            <h2 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Liens utiles</h2>
+            <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+              Page tarifs publics, factures et support.
             </p>
-            {currentStatus === "past_due" && (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
-                Paiement en échec. Mettez à jour votre moyen de paiement ci‑dessous pour éviter l’interruption de votre accès.
-              </p>
-            )}
-            {cancelAtPeriodEnd && (
-              <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
-                Résiliation en fin de période. Vous pouvez réactiver ci‑dessous.
-              </p>
-            )}
-            {subscriptionEndDate && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {currentStatus === "trial" ? "Fin de l'essai : " : "Prochaine échéance : "}
-                <span className="font-medium text-foreground">
-                  {subscriptionEndDate.toLocaleDateString("fr-FR", { dateStyle: "long" })}
-                </span>
-              </p>
-            )}
-            <SubscriptionManagementActions
-              hasStripeSubscription={hasStripeSubscription}
-              cancelAtPeriodEnd={cancelAtPeriodEnd}
-              isBillingEnabled={isBillingEnabled}
-              currentPlan={currentPlan}
-            />
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link
+                href="/tarifs"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--muted)]/50 hover:border-[var(--primary)]/30"
+              >
+                <ExternalLink className="h-4 w-4 text-[var(--primary)]" />
+                Voir la page Tarifs (version publique)
+              </Link>
+              <Link
+                href="/dashboard/invoices"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--muted)]/50 hover:border-[var(--primary)]/30"
+              >
+                <FileText className="h-4 w-4 text-[var(--primary)]" />
+                Mes reçus & factures
+              </Link>
+              <Link
+                href="/contact?subject=abonnement"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--muted)]/50 hover:border-[var(--primary)]/30"
+              >
+                <HelpCircle className="h-4 w-4 text-[var(--primary)]" />
+                Contacter le support
+              </Link>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -211,18 +284,22 @@ export default async function PlansPage() {
         {PLANS.map((plan) => (
           <Card
             key={plan.id}
-            className={`card-linkedin relative flex flex-col overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] ${
-              plan.highlighted ? "ring-2 ring-[var(--primary)]" : ""
+            className={`relative flex flex-col overflow-hidden rounded-2xl border-2 shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] ${
+              plan.highlighted
+                ? "border-[var(--primary)]/40 bg-[var(--card)] ring-2 ring-[var(--primary)]/15"
+                : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--border)]"
             }`}
           >
             {plan.badge && (
-              <div className="bg-[var(--muted)] px-4 py-1.5 text-center text-xs font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
+              <div className={`px-4 py-1.5 text-center text-xs font-medium uppercase tracking-wide ${
+                plan.highlighted ? "bg-[var(--primary)]/15 text-[var(--primary)]" : "bg-[var(--muted)] text-[var(--muted-foreground)]"
+              }`}>
                 {plan.badge}
               </div>
             )}
             {plan.highlighted && (
-              <div className="absolute right-4 top-4 rounded-full bg-[var(--primary)] px-3 py-0.5 text-xs font-medium text-[var(--primary-foreground)]">
-                Recommandé
+              <div className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-[var(--primary)] px-3 py-0.5 text-xs font-medium text-[var(--primary-foreground)]">
+                <Sparkles className="h-3 w-3" /> Recommandé
               </div>
             )}
             <CardContent className="flex flex-1 flex-col pt-6">
@@ -241,10 +318,10 @@ export default async function PlansPage() {
                   {plan.trial}
                 </p>
               )}
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-[var(--muted-foreground)]">
+              <ul className="mt-4 flex-1 space-y-2.5 text-sm text-[var(--muted-foreground)]">
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
-                    <span className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden>✓</span>
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden />
                     <span>{f}</span>
                   </li>
                 ))}
@@ -265,9 +342,9 @@ export default async function PlansPage() {
         ))}
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold text-[var(--foreground)]">Comparatif des offres</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">Comparatif des offres</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             Détail des fonctionnalités par plan, dont les outils IA.
           </p>
@@ -309,7 +386,7 @@ export default async function PlansPage() {
       )}
 
       {!isBillingEnabled && role === "recruiter" && (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-sm text-[var(--muted-foreground)]">
           Configurez STRIPE_SECRET_KEY et STRIPE_PRICE_ID_PRO pour activer la souscription Pro.
         </p>
       )}

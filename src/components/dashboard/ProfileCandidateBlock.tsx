@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { Pencil, ChevronDown, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +26,11 @@ type Profile = {
   workMode: string | null;
   expectedSalaryMin: number | null;
   expectedSalaryMax: number | null;
+  dailyRateMin?: number | null;
+  dailyRateMax?: number | null;
+  openToMissions?: boolean;
+  openToMissionsNote?: string | null;
+  preferredCurrency?: string | null;
   bio: string | null;
   professionalSummary: string | null;
   cvFileUrl: string | null;
@@ -189,6 +195,10 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
             workMode: data.workMode ?? "",
             expectedSalaryMin: data.expectedSalaryMin ?? undefined,
             expectedSalaryMax: data.expectedSalaryMax ?? undefined,
+            dailyRateMin: data.dailyRateMin ?? undefined,
+            dailyRateMax: data.dailyRateMax ?? undefined,
+            openToMissions: data.openToMissions ?? false,
+            openToMissionsNote: data.openToMissionsNote ?? "",
             bio: data.bio ?? "",
             professionalSummary: data.professionalSummary ?? "",
             status: data.status ?? "active",
@@ -279,6 +289,11 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
       workMode: form.workMode || null,
       expectedSalaryMin: form.expectedSalaryMin != null ? form.expectedSalaryMin : null,
       expectedSalaryMax: form.expectedSalaryMax != null ? form.expectedSalaryMax : null,
+      dailyRateMin: form.dailyRateMin != null ? form.dailyRateMin : null,
+      dailyRateMax: form.dailyRateMax != null ? form.dailyRateMax : null,
+      openToMissions: form.openToMissions ?? false,
+      openToMissionsNote: form.openToMissionsNote || null,
+      preferredCurrency: form.preferredCurrency?.trim() || null,
       bio: form.bio || null,
       professionalSummary: form.professionalSummary || null,
       status: form.status === "hidden" ? "hidden" : "active",
@@ -331,7 +346,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
         return;
       }
       if (!res.ok) {
-        toast.error(data.message ?? data.error ?? "Erreur");
+        toast.error(data.message ?? data.error ?? "Une erreur s'est produite. Réessayez.");
         return;
       }
       if (data.profile) {
@@ -614,7 +629,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
       </div>
 
       {/* 1. PROFILE HEADER (Hero) — doc: cover 220px cliquable, avatar 152x152, buttons [Open to] [Add section] [More] */}
-      <div className="card-linkedin card-lift mb-6 overflow-hidden rounded-2xl p-0 transition-shadow hover:shadow-lg">
+      <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mb-6 overflow-hidden p-0">
         <button
           type="button"
           className="block h-[220px] w-full bg-[var(--primary)] text-left transition-opacity hover:opacity-95"
@@ -707,7 +722,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
       </div>
 
       {/* 2. ABOUT — line-clamp 3, "Voir plus" expand, padding 24px */}
-      <div className="card-linkedin card-lift mb-6 rounded-2xl p-6 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-md">
+      <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mb-6 rounded-2xl p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 w-full">
             <h2 className="section-title text-[var(--foreground)]">À propos</h2>
@@ -733,7 +748,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
       </div>
 
       {/* CV block — keep for upload/download */}
-      <div className="card-linkedin card-lift mb-6 rounded-2xl p-5 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-md md:mb-8">
+      <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mb-6 rounded-2xl p-5 md:mb-8">
         <h2 className="section-title text-[var(--foreground)]">CV</h2>
         {profile.cvFileUrl && (
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -777,7 +792,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
       </div>
 
       {/* Conseils IA */}
-      <div className="card-linkedin card-lift mb-6 rounded-2xl p-5 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-md md:p-6">
+      <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mb-6 rounded-2xl p-5 md:p-6">
         <h2 className="section-title flex items-center gap-2 text-[var(--foreground)]">
           <Sparkles className="h-5 w-5 text-[var(--primary)]" />
           Conseils IA
@@ -923,7 +938,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
         </Dialog>
 
         {/* Informations personnelles — lecture seule + modale */}
-        <div className="card-linkedin card-lift rounded-2xl p-5 shadow-[var(--shadow-sm)] md:p-6">
+        <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] rounded-2xl p-5 shadow-[var(--shadow-sm)] md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2 ">
               <h2 className="section-title text-[var(--foreground)]">Informations personnelles</h2>
@@ -987,7 +1002,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
         </Dialog>
 
         {/* Visibilité & partage — lecture seule + modale */}
-        <div className="card-linkedin card-lift rounded-2xl p-5 shadow-[var(--shadow-sm)] md:p-6">
+        <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] rounded-2xl p-5 shadow-[var(--shadow-sm)] md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <h2 className="section-title text-[var(--foreground)]">Visibilité & partage</h2>
@@ -1038,7 +1053,7 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
         </Dialog>
 
         {/* Profil professionnel — lecture seule + modale */}
-        <div className="card-linkedin card-lift rounded-2xl p-5 shadow-[var(--shadow-sm)] md:p-6">
+        <div id="freelance" className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] rounded-2xl p-5 shadow-[var(--shadow-sm)] md:p-6 scroll-mt-24">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2 ">
               <h2 className="section-title text-[var(--foreground)]">Profil professionnel</h2>
@@ -1048,12 +1063,23 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
               {form.availability && <p className="text-[var(--foreground)]"><span className="font-medium">Disponibilité :</span> {AVAILABILITY_OPTIONS.find((o) => o.value === form.availability)?.label ?? form.availability}</p>}
               {form.workMode && <p className="text-[var(--foreground)]"><span className="font-medium">Mode de travail :</span> {WORK_MODE_OPTIONS.find((o) => o.value === form.workMode)?.label ?? form.workMode}</p>}
               {(form.expectedSalaryMin != null || form.expectedSalaryMax != null) && <p className="text-[var(--foreground)]"><span className="font-medium">Salaire :</span> {[form.expectedSalaryMin != null ? `${form.expectedSalaryMin} k€` : "", form.expectedSalaryMax != null ? `${form.expectedSalaryMax} k€` : ""].filter(Boolean).join(" – ") || "—"}</p>}
-              {!form.currentTitle && form.yearsOfExperience == null && !form.seniority && !form.availability && !form.workMode && form.expectedSalaryMin == null && form.expectedSalaryMax == null && <p className="text-[var(--muted-foreground)]">Aucune information professionnelle renseignée.</p>}
+              {(form.dailyRateMin != null || form.dailyRateMax != null) && <p className="text-[var(--foreground)]"><span className="font-medium">TJM :</span> {[form.dailyRateMin != null ? `${form.dailyRateMin} €/j` : "", form.dailyRateMax != null ? `${form.dailyRateMax} €/j` : ""].filter(Boolean).join(" – ") || "—"}</p>}
+              {form.openToMissions && <p className="text-[var(--foreground)]"><span className="font-medium">Ouvert aux missions</span>{form.openToMissionsNote ? ` — ${form.openToMissionsNote}` : ""}</p>}
+              {form.preferredCurrency && <p className="text-[var(--foreground)]"><span className="font-medium">Devise préférée :</span> {form.preferredCurrency}</p>}
+              {!form.currentTitle && form.yearsOfExperience == null && !form.seniority && !form.availability && !form.workMode && form.expectedSalaryMin == null && form.expectedSalaryMax == null && (form.dailyRateMin == null && form.dailyRateMax == null) && !form.openToMissions && !form.preferredCurrency && <p className="text-[var(--muted-foreground)]">Aucune information professionnelle renseignée.</p>}
             </div>
             <Button variant="outline" size="sm" onClick={() => setModalProfessional(true)} className="shrink-0">
               <Pencil className="mr-1.5 h-4 w-4" /> Modifier
             </Button>
           </div>
+          {form.openToMissions && (
+            <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+              Freelance ou en mission ?{" "}
+              <Link href="/dashboard/freelance" className="font-medium text-[var(--primary)] hover:underline">
+                Gérez votre activité freelance
+              </Link>
+            </p>
+          )}
         </div>
 
         <Dialog open={modalProfessional} onOpenChange={setModalProfessional} title="Profil professionnel">
@@ -1098,6 +1124,39 @@ export function ProfileCandidateBlock({ className = "" }: { className?: string }
                 <label className="mb-1.5 block  font-medium text-[var(--foreground)]">Salaire max. (k€)</label>
                 <input type="number" min={0} value={form.expectedSalaryMax ?? ""} onChange={(e) => setForm((f) => ({ ...f, expectedSalaryMax: e.target.value ? parseInt(e.target.value, 10) : undefined }))} className="ui-input w-full" />
               </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block  font-medium text-[var(--foreground)]">TJM min (€/jour)</label>
+                <input type="number" min={0} value={form.dailyRateMin ?? ""} onChange={(e) => setForm((f) => ({ ...f, dailyRateMin: e.target.value ? parseInt(e.target.value, 10) : undefined }))} className="ui-input w-full" placeholder="Freelance" />
+              </div>
+              <div>
+                <label className="mb-1.5 block  font-medium text-[var(--foreground)]">TJM max. (€/jour)</label>
+                <input type="number" min={0} value={form.dailyRateMax ?? ""} onChange={(e) => setForm((f) => ({ ...f, dailyRateMax: e.target.value ? parseInt(e.target.value, 10) : undefined }))} className="ui-input w-full" placeholder="Freelance" />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={form.openToMissions ?? false} onChange={(e) => setForm((f) => ({ ...f, openToMissions: e.target.checked }))} className="h-4 w-4 rounded border-[var(--input)]" />
+                <span className="font-medium text-[var(--foreground)]">Ouvert aux missions (freelance / court terme)</span>
+              </label>
+            </div>
+            {form.openToMissions && (
+              <div>
+                <label className="mb-1.5 block font-medium text-[var(--foreground)]">Précision (optionnel)</label>
+                <input type="text" value={form.openToMissionsNote ?? ""} onChange={(e) => setForm((f) => ({ ...f, openToMissionsNote: e.target.value }))} className="ui-input w-full" placeholder="ex. Missions 3-6 mois, missions courtes" maxLength={255} />
+              </div>
+            )}
+            <div>
+              <label className="mb-1.5 block font-medium text-[var(--foreground)]">Devise préférée (optionnel)</label>
+              <select value={form.preferredCurrency ?? ""} onChange={(e) => setForm((f) => ({ ...f, preferredCurrency: e.target.value || null }))} className="ui-input w-full">
+                <option value="">Aucune</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="USD">USD ($)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="CHF">CHF</option>
+              </select>
+              <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Utile pour les profils freelance / international.</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setModalProfessional(false)}>Annuler</Button>
@@ -1197,9 +1256,38 @@ function ProfileVersionsSection() {
     }
   }
 
-  if (loading || versions.length === 0) return null;
+  if (loading) {
+    return (
+      <div className="mt-8 rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] p-5">
+        <div className="h-6 w-56 rounded bg-[var(--muted)] animate-pulse" />
+        <div className="mt-1 h-4 w-full max-w-md rounded bg-[var(--muted)]/70 animate-pulse" />
+        <ul className="mt-3 space-y-2" aria-hidden>
+          {[1, 2, 3, 4].map((i) => (
+            <li key={i} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--muted)] px-3 py-2">
+              <div className="h-4 w-36 rounded bg-[var(--muted)]/70 animate-pulse" />
+              <div className="flex gap-2">
+                <div className="h-5 w-28 rounded bg-[var(--muted)]/50 animate-pulse" />
+                <div className="h-5 w-20 rounded bg-[var(--muted)]/50 animate-pulse" />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <span className="sr-only">Chargement de l’historique des versions…</span>
+      </div>
+    );
+  }
+
+  if (versions.length === 0) {
+    return (
+      <div className="mt-8 rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] p-5">
+        <h2 className="section-title text-[var(--foreground)]">Historique des versions</h2>
+        <p className="mt-1 text-[var(--muted-foreground)]">Aucune version enregistrée. Les sauvegardes sont créées à chaque enregistrement du profil.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="mt-8 card-linkedin card-lift rounded-2xl p-5 shadow-[var(--shadow-sm)]">
+    <div className="mt-8 rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] p-5">
       <h2 className="section-title text-[var(--foreground)]">Historique des versions</h2>
       <p className="mt-1  text-[var(--muted-foreground)]">Sauvegardes créées à chaque enregistrement. Comparez une version au profil actuel.</p>
       <ul className="mt-3 space-y-2">

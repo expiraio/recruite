@@ -6,12 +6,8 @@ import { getScoutLevelFromPlacements, computeCommissionFullCents, type ScoutLeve
 import { getNextInvoiceNumber, createPlatformInvoice } from "@/lib/invoice-utils";
 import { runPipelineAutomationsForStage } from "@/lib/pipeline-automations";
 import { notifyRecruitersOnHire } from "@/lib/hire-notifications";
-
-const patchSchema = z.object({
-  pipelineStage: z.string().min(1).max(80).nullable().optional(),
-  revealIdentity: z.literal(true).optional(),
-  agencyId: z.string().cuid().nullable().optional(),
-});
+import { createAgencyFeeIfHired } from "@/lib/agency-fees";
+import { patchSchema } from "./validation";
 
 /** Micro-gains in cents (doc: 5€ submitted, 25€ interview, 75€ final). */
 const MICRO_SUBMITTED_CENTS = 500;
@@ -42,16 +38,16 @@ export async function PATCH(
       where: { id: jobOfferId, recruiterId: profile.id },
       include: { company: { select: { companyName: true } } },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const app = await prisma.jobApplication.findFirst({
       where: { id: applicationId, jobOfferId },
     });
-    if (!app) return NextResponse.json({ error: "Application not found" }, { status: 404 });
+    if (!app) return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides." }, { status: 400 });
 
     if (parsed.data.agencyId !== undefined) {
       if (parsed.data.agencyId !== null && offer.companyId) {
@@ -67,7 +63,8 @@ export async function PATCH(
     if (parsed.data.pipelineStage !== undefined) {
       data.pipelineStage = parsed.data.pipelineStage ?? null;
       data.pipelineStageEnteredAt = new Date(); // when stage changes, record entry time (for stage_stale automations)
-      if (parsed.data.pipelineStage && ["shortlisted", "interview"].includes(parsed.data.pipelineStage) && !appWithMeta.interestExpressedAt) {
+      // Score d'équité Blind First : intérêt exprimé (passage en présélection/entretien) avant révélation de l'identité
+      if (parsed.data.pipelineStage && ["shortlisted", "interview"].includes(parsed.data.pipelineStage) && !appWithMeta.interestExpressedAt && !appWithMeta.identityRevealedAt) {
         data.interestExpressedAt = new Date();
       }
       if (parsed.data.pipelineStage === "hired") {
@@ -132,6 +129,14 @@ export async function PATCH(
           candidateName,
           jobTitle: offer.title,
         });
+        if (updated.agencyId) {
+          await createAgencyFeeIfHired({
+            applicationId,
+            agencyId: updated.agencyId,
+            jobOfferId,
+            companyId: offer.companyId ?? null,
+          });
+        }
       }
     }
 
@@ -284,6 +289,6 @@ export async function PATCH(
     return NextResponse.json(updated);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour de la candidature. Réessayez." }, { status: 500 });
   }
 }

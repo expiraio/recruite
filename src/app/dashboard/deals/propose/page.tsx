@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { ProposeDealForm } from "./ProposeDealForm";
 import { MyDealsList } from "./MyDealsList";
 
@@ -12,19 +13,19 @@ export default async function ProposeDealPage() {
   }
 
   return (
-    <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/deals" className="hover:text-foreground">Deals membres</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Proposer un deal</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">Proposer un deal</h1>
-      <p className="mt-1 text-muted-foreground">
-        Soumettez une offre partenaire. Elle sera visible par les membres après validation par un administrateur.
-      </p>
-      <div className="mt-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <BackLink href="/dashboard/deals" label="Retour aux deals" />
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">Proposer un deal</h1>
+          <p className="mt-1 text-[var(--gray-600)]">
+            Soumettez une offre partenaire. Elle sera visible par les membres après validation par un administrateur.
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-6">
         <ProposeDealForm />
       </div>
       <MyDealsList />

@@ -72,6 +72,6 @@ export async function GET() {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du tableau de bord. Réessayez." }, { status: 500 });
   }
 }

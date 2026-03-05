@@ -19,7 +19,7 @@ export async function POST(
     const proj = await prisma.project.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!proj) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!proj) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
 
     const currentUrls = proj.imageUrls ?? [];
     if (currentUrls.length >= MAX_IMAGES_PER_PROJECT) {
@@ -83,7 +83,7 @@ export async function DELETE(
     const proj = await prisma.project.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!proj) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!proj) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
 
     const currentUrls = proj.imageUrls ?? [];
     const newUrls = currentUrls.filter((u) => u !== url);

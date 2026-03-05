@@ -3,6 +3,8 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { JobOffersBrowse } from "@/components/dashboard/JobOffersBrowse";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 
 export default async function CandidateJobsPage() {
   const session = await auth();
@@ -11,21 +13,23 @@ export default async function CandidateJobsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col min-h-[calc(100vh-7rem)] animate-fade-in">
-      <div className="mb-6 shrink-0">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-          Offres d&apos;emploi
-        </h1>
-        <p className="mt-1 text-[var(--muted-foreground)]">
-          Parcourez les offres par poste, lieu, entreprise et type de contrat. Enregistrez vos favoris et postulez en un clic.
-          <Link href="/dashboard/companies" className="ml-2 inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">
-            Parcourir par entreprise
-          </Link>
-          <span className="mx-1.5 text-[var(--border)]" aria-hidden>·</span>
-          <Link href="/aide/recherche-ia" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">
-            Recherche par IA — comment ça marche ?
-          </Link>
-        </p>
-      </div>
+      <BackLink href="/dashboard" label="Retour au tableau de bord" />
+      <PageHeader
+        className="mt-4 mb-6 shrink-0"
+        title="Offres d'emploi"
+        description={
+          <>
+            Parcourez les offres par poste, lieu, entreprise et type de contrat. Enregistrez vos favoris et postulez en un clic.
+            <Link href="/dashboard/companies" className="ml-2 inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">
+              Parcourir par entreprise
+            </Link>
+            <span className="mx-1.5 text-[var(--border)]" aria-hidden>·</span>
+            <Link href="/aide/recherche-ia" className="inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">
+              Recherche par IA — comment ça marche ?
+            </Link>
+          </>
+        }
+      />
       <Suspense
         fallback={
           <div className="flex min-h-[400px] flex-col gap-4">

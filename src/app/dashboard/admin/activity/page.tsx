@@ -10,8 +10,8 @@ export default async function AdminActivityPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Journaux d’activité</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Historique des actions de sécurité (connexions, inscriptions, réinitialisation MDP, etc.).</p>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Journaux d’activité</h1>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">Historique des actions de sécurité (connexions, inscriptions, réinitialisation MDP, etc.).</p>
       </div>
       <AdminActivityClient />
     </div>

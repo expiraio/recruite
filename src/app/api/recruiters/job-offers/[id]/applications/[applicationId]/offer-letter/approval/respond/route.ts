@@ -52,12 +52,12 @@ export async function POST(
       },
     });
     if (!step || step.approval.offerLetter.applicationId !== applicationId) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json({ error: "Étape d'approbation ou lettre d'offre introuvable." }, { status: 404 });
     }
     const letter = step.approval.offerLetter;
     const app = letter.application;
     if (app.jobOffer.id !== jobOfferId) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json({ error: "Étape d'approbation ou lettre d'offre introuvable." }, { status: 404 });
     }
     if (step.status !== "pending") {
       return NextResponse.json({ error: "Cette étape a déjà été traitée" }, { status: 400 });
@@ -140,6 +140,6 @@ export async function POST(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

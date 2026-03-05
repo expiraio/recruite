@@ -274,10 +274,11 @@ export function JobOffersList({ className = "" }: { className?: string }) {
           status === "published" ? "Offre publiée" : status === "closed" ? "Offre fermée" : "Offre en brouillon"
         );
       } else {
-        toast.error("Erreur");
+        const data = await res.json().catch(() => ({}));
+        toast.error((data as { error?: string }).error ?? "Une erreur s'est produite. Réessayez.");
       }
     } catch {
-      toast.error("Erreur");
+      toast.error("Une erreur s'est produite. Réessayez.");
     }
   }
 
@@ -297,10 +298,11 @@ export function JobOffersList({ className = "" }: { className?: string }) {
         ]);
         toast.success("Offre dupliquée en brouillon");
       } else {
-        toast.error("Erreur lors de la duplication");
+        const data = await res.json().catch(() => ({}));
+        toast.error((data as { error?: string }).error ?? "Erreur lors de la duplication. Réessayez.");
       }
     } catch {
-      toast.error("Erreur lors de la duplication");
+      toast.error("Une erreur s'est produite. Réessayez.");
     } finally {
       setDuplicatingId(null);
     }
@@ -345,10 +347,11 @@ export function JobOffersList({ className = "" }: { className?: string }) {
         setSelectedIds((prev) => { const next = new Set(prev); next.delete(offer.id); return next; });
         toast.success("Offre supprimée");
       } else {
-        toast.error("Erreur lors de la suppression");
+        const data = await res.json().catch(() => ({}));
+        toast.error((data as { error?: string }).error ?? "Erreur lors de la suppression. Réessayez.");
       }
     } catch {
-      toast.error("Erreur lors de la suppression");
+      toast.error("Erreur lors de la suppression. Réessayez.");
     } finally {
       setDeletingId(null);
     }
@@ -438,7 +441,7 @@ export function JobOffersList({ className = "" }: { className?: string }) {
         <div className="h-16 animate-pulse rounded-xl bg-[var(--muted)]" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Card key={i} className="overflow-hidden rounded-2xl border-[var(--card-border)] animate-pulse">
+            <Card key={i} className="overflow-hidden rounded-2xl border-[var(--border)] animate-pulse">
               <CardContent className="p-4">
                 <div className="flex gap-3">
                   <div className="h-12 w-12 shrink-0 rounded-xl bg-[var(--muted)]" />
@@ -648,7 +651,7 @@ export function JobOffersList({ className = "" }: { className?: string }) {
       )}
 
       {list.length === 0 ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardContent className="flex flex-col items-center justify-center py-16 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--muted)]">
               <Building2 className="h-8 w-8 text-[var(--muted-foreground)]" />
@@ -668,7 +671,7 @@ export function JobOffersList({ className = "" }: { className?: string }) {
           </CardContent>
         </Card>
       ) : filteredAndSorted.length === 0 ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] animate-fade-in">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] animate-fade-in">
           <CardContent className="py-12 text-center">
             <FileText className="mx-auto h-10 w-10 text-[var(--muted-foreground)]" />
             <p className="mt-3 font-medium text-[var(--foreground)]">Aucune offre ne correspond aux filtres</p>
@@ -693,10 +696,10 @@ export function JobOffersList({ className = "" }: { className?: string }) {
         </Card>
       ) : (
         <>
-        <ul id="offres-liste" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 animate-fade-in" role="list">
+        <ul id="offres-liste" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 animate-fade-in" role="list" aria-label="Liste des offres d'emploi">
           {visibleList.map((offer) => (
             <li key={offer.id}>
-              <Card className="card-linkedin card-lift h-full overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)]">
+              <Card className="overflow-hidden rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="flex h-full flex-col p-4">
                   <div className="flex gap-3">
                     <button
@@ -875,6 +878,7 @@ export function JobOffersList({ className = "" }: { className?: string }) {
                 size="sm"
                 className="rounded-full"
                 onClick={() => setVisibleCount((c) => c + OFFERS_PAGE_SIZE)}
+                aria-label={`Charger plus d'offres (${filteredAndSorted.length - visibleCount} restante${filteredAndSorted.length - visibleCount !== 1 ? "s" : ""})`}
               >
                 Charger plus ({filteredAndSorted.length - visibleCount} restante{filteredAndSorted.length - visibleCount !== 1 ? "s" : ""})
               </Button>
@@ -884,6 +888,7 @@ export function JobOffersList({ className = "" }: { className?: string }) {
                 size="sm"
                 className="rounded-full text-[var(--muted-foreground)]"
                 onClick={() => setVisibleCount(filteredAndSorted.length)}
+                aria-label={`Afficher toutes les offres (${filteredAndSorted.length})`}
               >
                 Afficher tout ({filteredAndSorted.length})
               </Button>

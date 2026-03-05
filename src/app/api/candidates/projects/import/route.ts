@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const { profile } = await requireCandidate();
     const body = await request.json().catch(() => ({}));
     const parsed = importSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const created: { id: string; name: string }[] = [];
     for (const p of parsed.data.projects) {
       const proj = await prisma.project.create({

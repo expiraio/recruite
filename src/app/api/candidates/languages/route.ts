@@ -22,7 +22,7 @@ export async function GET() {
     if (e instanceof Response) return e;
     console.error("GET /api/candidates/languages error:", e);
     return NextResponse.json(
-      { error: "Failed", details: e instanceof Error ? e.message : "Unknown error" },
+      { error: "Erreur lors du chargement des langues. Réessayez.", details: e instanceof Error ? e.message : "Unknown error" },
       { status: 500 }
     );
   }
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
     const name = parsed.data.languageName.trim();
     const lang = await prisma.language.upsert({

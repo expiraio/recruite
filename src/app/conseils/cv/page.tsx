@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public/PublicLayout";
 import { Button } from "@/components/ui/button";
 import { FileText, CheckCircle2, ArrowRight } from "lucide-react";
+
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
 
 const TIPS = [
   {
@@ -30,7 +33,7 @@ const TIPS = [
   },
 ];
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Conseils CV | CVthèque — Rédiger un CV percutant",
   description:
     "Comment rédiger et améliorer votre CV : résumé percutant, expériences chiffrées, compétences et lisibilité pour les recruteurs. Tous secteurs.",
@@ -45,8 +48,14 @@ export const metadata = {
   openGraph: {
     title: "Conseils CV | CVthèque",
     description: "Rédiger un CV efficace : résumé, expériences, compétences et lisibilité. Tous secteurs.",
+    url: `${SITE_URL}/conseils/cv`,
     type: "article",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/conseils/cv` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Conseils CV | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function ConseilsCvPage() {

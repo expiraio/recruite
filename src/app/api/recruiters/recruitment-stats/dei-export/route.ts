@@ -96,6 +96,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'export DEI. Réessayez." }, { status: 500 });
   }
 }

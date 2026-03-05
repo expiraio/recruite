@@ -29,7 +29,7 @@ export async function GET() {
     return NextResponse.json(list);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const { profile } = await requireRecruiter();
     const body = await request.json().catch(() => ({}));
     const parsed = createSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
 
     const { jobOfferId, title, description, rewardCents, deadline } = parsed.data;
 
@@ -70,6 +70,6 @@ export async function POST(request: Request) {
     return NextResponse.json(bounty);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

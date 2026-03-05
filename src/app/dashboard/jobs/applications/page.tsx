@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { MyApplicationsList } from "@/components/dashboard/MyApplicationsList";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { Briefcase, Building2 } from "lucide-react";
 
 export default async function MyApplicationsPage() {
@@ -11,12 +12,8 @@ export default async function MyApplicationsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col min-h-[calc(100vh-7rem)]">
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard/jobs" className="hover:text-foreground">Offres</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Mes candidatures</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">
+      <BackLink href="/dashboard/jobs" label="Retour aux offres" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)]">
         Mes candidatures
       </h1>
       <p className="mt-1 text-[var(--muted-foreground)]">

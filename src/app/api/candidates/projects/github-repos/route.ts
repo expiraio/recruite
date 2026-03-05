@@ -37,6 +37,6 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("GitHub repos fetch error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des dépôts. Réessayez." }, { status: 500 });
   }
 }

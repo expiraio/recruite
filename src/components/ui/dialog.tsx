@@ -79,7 +79,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
       <div
         ref={contentRef}
         className={cn(
-          "relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--card-border)] bg-[var(--card)] shadow-[var(--shadow-modal)] animate-scale-in",
+          "relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-modal)] animate-scale-in",
           className
         )}
         onClick={(e) => e.stopPropagation()}

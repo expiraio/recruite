@@ -10,55 +10,55 @@ const patchSchema = z.object({
 });
 
 /**
- * GET /api/recruiters/company/agencies/[id]
+ * GET /api/recruiters/company/agencies/[agencyId]
  * Get one agency (must belong to current recruiter's company).
  */
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ agencyId: string }> }
 ) {
   try {
     const { profile } = await requireRecruiter();
     if (!profile.companyId) {
       return NextResponse.json({ error: "Aucune entreprise associée" }, { status: 400 });
     }
-    const { id } = await params;
+    const { agencyId } = await params;
     const agency = await prisma.agency.findFirst({
-      where: { id, companyId: profile.companyId },
+      where: { id: agencyId, companyId: profile.companyId },
     });
     if (!agency) return NextResponse.json({ error: "Agence introuvable" }, { status: 404 });
     return NextResponse.json(agency);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de l'agence. Réessayez." }, { status: 500 });
   }
 }
 
 /**
- * PATCH /api/recruiters/company/agencies/[id]
+ * PATCH /api/recruiters/company/agencies/[agencyId]
  * Update an agency (must belong to current recruiter's company).
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ agencyId: string }> }
 ) {
   try {
     const { profile } = await requireRecruiter();
     if (!profile.companyId) {
       return NextResponse.json({ error: "Aucune entreprise associée" }, { status: 400 });
     }
-    const { id } = await params;
+    const { agencyId } = await params;
     const agency = await prisma.agency.findFirst({
-      where: { id, companyId: profile.companyId },
+      where: { id: agencyId, companyId: profile.companyId },
     });
     if (!agency) return NextResponse.json({ error: "Agence introuvable" }, { status: 404 });
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
     }
     const updated = await prisma.agency.update({
-      where: { id },
+      where: { id: agencyId },
       data: {
         ...(parsed.data.name !== undefined && { name: parsed.data.name }),
         ...(parsed.data.contactEmail !== undefined && { contactEmail: parsed.data.contactEmail }),
@@ -68,32 +68,32 @@ export async function PATCH(
     return NextResponse.json(updated);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour de l'agence. Réessayez." }, { status: 500 });
   }
 }
 
 /**
- * DELETE /api/recruiters/company/agencies/[id]
+ * DELETE /api/recruiters/company/agencies/[agencyId]
  * Delete an agency (must belong to current recruiter's company). Applications keep agencyId but agency is removed (SetNull).
  */
 export async function DELETE(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ agencyId: string }> }
 ) {
   try {
     const { profile } = await requireRecruiter();
     if (!profile.companyId) {
       return NextResponse.json({ error: "Aucune entreprise associée" }, { status: 400 });
     }
-    const { id } = await params;
+    const { agencyId } = await params;
     const agency = await prisma.agency.findFirst({
-      where: { id, companyId: profile.companyId },
+      where: { id: agencyId, companyId: profile.companyId },
     });
     if (!agency) return NextResponse.json({ error: "Agence introuvable" }, { status: 404 });
-    await prisma.agency.delete({ where: { id } });
+    await prisma.agency.delete({ where: { id: agencyId } });
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la suppression de l'agence. Réessayez." }, { status: 500 });
   }
 }

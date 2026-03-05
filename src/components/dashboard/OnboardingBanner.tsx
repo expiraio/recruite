@@ -47,7 +47,7 @@ export function OnboardingBanner({
   return (
     <div
       role="status"
-      className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 p-4"
+      className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary)]/5 p-4 shadow-[var(--shadow-xs)]"
     >
       <div className="flex items-center gap-3">
         {variant === "candidate" ? (
@@ -87,7 +87,7 @@ export function OnboardingBanner({
       <div className="flex shrink-0 items-center gap-2">
         {variant === "candidate" && (
           <>
-            <Button asChild size="sm" className="rounded-full">
+            <Button asChild size="sm" className="rounded-xl font-medium shadow-sm">
               <Link href="/dashboard/profile">Compléter mon profil</Link>
             </Button>
             <Link
@@ -114,7 +114,7 @@ export function OnboardingBanner({
         <button
           type="button"
           onClick={handleDismiss}
-          className="rounded-lg p-2 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+          className="rounded-xl p-2 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
           aria-label="Fermer"
         >
           <X className="h-4 w-4" />

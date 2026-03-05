@@ -27,6 +27,7 @@ export default function GlobalError({
             <button
               type="button"
               onClick={() => reset()}
+              aria-label="Réessayer de charger la page"
               style={{
                 padding: "0.75rem 1.5rem",
                 fontSize: "0.875rem",
@@ -42,6 +43,7 @@ export default function GlobalError({
             </button>
             <a
               href="/"
+              aria-label="Retour à l'accueil"
               style={{
                 padding: "0.75rem 1.5rem",
                 fontSize: "0.875rem",

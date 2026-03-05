@@ -33,6 +33,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ skills });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement. Réessayez." }, { status: 500 });
   }
 }

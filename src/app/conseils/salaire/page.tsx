@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public/PublicLayout";
 import { ArrowRight } from "lucide-react";
 
-export const metadata = {
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
+export const metadata: Metadata = {
   title: "Négocier son salaire | CVthèque",
   description:
     "Fourchettes salariales, arguments et bonnes pratiques pour aborder la rémunération en entretien. Préparation négociation salaire, tous secteurs.",
@@ -16,8 +19,14 @@ export const metadata = {
   openGraph: {
     title: "Négocier son salaire | CVthèque",
     description: "Fourchettes, arguments et bonnes pratiques pour aborder la rémunération en entretien.",
+    url: `${SITE_URL}/conseils/salaire`,
     type: "article",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/conseils/salaire` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Négocier son salaire | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function ConseilsSalairePage() {
@@ -68,10 +77,10 @@ export default function ConseilsSalairePage() {
             Retour au blog
           </Link>
           <Link
-            href="/dashboard/tools/salary"
+            href="/outils/calculateur-salaire"
             className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-95"
           >
-            Calculateur salaire (membres)
+            Calculateur salaire brut / net
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

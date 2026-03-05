@@ -131,7 +131,7 @@ export function ConnectionRequestsPageClient({ className = "" }: { className?: s
         if (action === "accept") load();
         toast.success(action === "accept" ? "Connexion acceptée" : "Demande refusée");
       } else {
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setRespondingId(null);

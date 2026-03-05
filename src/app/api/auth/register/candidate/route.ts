@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getPasswordStrength } from "@/lib/password-strength";
@@ -16,6 +16,7 @@ const bodySchema = z.object({
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
   gdprConsent: z.literal(true),
+  affiliateCode: z.string().min(1).max(64).optional(),
 });
 
 const RATE_LIMIT = 5;
@@ -40,11 +41,11 @@ export async function POST(request: Request) {
     const parsed = bodySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
+        { error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
-    const { email, password, firstName, lastName } = parsed.data;
+    const { email, password, firstName, lastName, affiliateCode } = parsed.data;
 
     const { meetsMinimum } = getPasswordStrength(password);
     if (!meetsMinimum) {
@@ -59,9 +60,17 @@ export async function POST(request: Request) {
     });
     if (existing) {
       return NextResponse.json(
-        { error: "An account with this email already exists" },
+        { error: "Un compte avec cet email existe déjà." },
         { status: 409 }
       );
+    }
+
+    let affiliateId: string | null = null;
+    if (affiliateCode?.trim()) {
+      const affiliate = await prisma.affiliate.findFirst({
+        where: { code: affiliateCode.trim(), status: "active" },
+      });
+      if (affiliate) affiliateId = affiliate.id;
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
@@ -70,6 +79,7 @@ export async function POST(request: Request) {
         email: email.toLowerCase(),
         passwordHash,
         role: UserRole.candidate,
+        ...(affiliateId && { affiliateId }),
       },
     });
     await prisma.candidateProfile.create({
@@ -83,7 +93,7 @@ export async function POST(request: Request) {
       },
     });
 
-    const verifyToken = crypto.randomBytes(32).toString("hex");
+    const verifyToken = randomBytes(32).toString("hex");
     const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await prisma.emailVerificationToken.create({
       data: { userId: user.id, token: verifyToken, expiresAt: verifyExpires },
@@ -115,7 +125,7 @@ export async function POST(request: Request) {
   } catch (e) {
     console.error("Register candidate error:", e);
     return NextResponse.json(
-      { error: "Registration failed" },
+      { error: "Erreur lors de l'inscription. Réessayez." },
       { status: 500 }
     );
   }

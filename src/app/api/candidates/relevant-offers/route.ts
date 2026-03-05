@@ -22,6 +22,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ offers });
   } catch (e) {
     console.error("[GET /api/candidates/relevant-offers]", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des offres. Réessayez." }, { status: 500 });
   }
 }

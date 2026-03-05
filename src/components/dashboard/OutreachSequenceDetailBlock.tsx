@@ -10,9 +10,13 @@ import {
   User,
   ExternalLink,
   ListOrdered,
+  HelpCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 
 type Step = { id: string; stepOrder: number; delayDays: number; subject: string; body: string };
@@ -80,6 +84,15 @@ export function OutreachSequenceDetailBlock({
   }, [fetchSequence]);
 
   useEffect(() => {
+    fetch("/api/recruiters/job-offers")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: { id: string; title: string; company: { companyName: string | null } | null }[]) =>
+        setJobOffers(Array.isArray(list) ? list : [])
+      )
+      .catch(() => setJobOffers([]));
+  }, []);
+
+  useEffect(() => {
     if (!sequenceId) return;
     setRecipientsLoading(true);
     fetch(`/api/recruiters/outreach-sequences/${sequenceId}/recipients`)
@@ -117,7 +130,7 @@ export function OutreachSequenceDetailBlock({
         toast.success("Étape ajoutée");
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setSavingStep(false);
@@ -136,7 +149,7 @@ export function OutreachSequenceDetailBlock({
         fetchSequence();
         toast.success("Étape supprimée");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setDeletingStepId(null);
@@ -157,7 +170,7 @@ export function OutreachSequenceDetailBlock({
         );
         toast.success("Destinataire retiré");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setRemovingRecipientId(null);
@@ -177,7 +190,7 @@ export function OutreachSequenceDetailBlock({
         setSeq((prev) => (prev ? { ...prev, jobOfferId: updated.jobOfferId, jobOffer: updated.jobOffer } : null));
         toast.success("Offre liée mise à jour");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setSavingJobOffer(false);
@@ -207,28 +220,51 @@ export function OutreachSequenceDetailBlock({
 
       <div className="mb-6">
         <h2 className="text-xl font-semibold text-[var(--foreground)]">{seq.name}</h2>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="text-sm text-[var(--muted-foreground)]">Offre liée (placeholders) :</label>
-          <select
-            value={seq.jobOfferId ?? ""}
-            onChange={(e) => {
-              const v = e.target.value;
-              updateJobOffer(v ? v : null);
-            }}
-            disabled={savingJobOffer}
-            className="rounded-md border border-[var(--input)] bg-background px-3 py-1.5 text-sm"
-          >
-            <option value="">Aucune</option>
-            {jobOffers.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.title}
-                {o.company?.companyName ? ` — ${o.company.companyName}` : ""}
-              </option>
-            ))}
-          </select>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="seq-job-offer" className="text-sm text-[var(--muted-foreground)] shrink-0">
+              Offre liée (pour les placeholders) :
+            </Label>
+            <select
+              id="seq-job-offer"
+              value={seq.jobOfferId ?? ""}
+              onChange={(e) => {
+                const v = e.target.value;
+                updateJobOffer(v ? v : null);
+              }}
+              disabled={savingJobOffer}
+              className="rounded-lg border border-[var(--input)] bg-background px-3 py-2 text-sm min-w-[200px]"
+              aria-describedby="seq-job-offer-help"
+            >
+              <option value="">Aucune</option>
+              {jobOffers.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.title}
+                  {o.company?.companyName ? ` — ${o.company.companyName}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
           {savingJobOffer && <span className="text-xs text-[var(--muted-foreground)]">Enregistrement…</span>}
         </div>
+        <p id="seq-job-offer-help" className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+          Si vous liez une offre, les placeholders &#123;&#123;jobTitle&#125;&#125; et &#123;&#123;companyName&#125;&#125; seront remplacés par le titre et l&apos;entreprise de cette offre dans les emails.
+        </p>
       </div>
+
+      <Card className="mb-6 rounded-xl border-[var(--primary)]/20 bg-[var(--primary)]/5">
+        <CardContent className="flex gap-4 py-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/10">
+            <HelpCircle className="h-5 w-5 text-[var(--primary)]" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1 text-sm text-[var(--muted-foreground)]">
+            <p className="font-medium text-[var(--foreground)]">Placeholders disponibles</p>
+            <p className="mt-1">
+              Dans l&apos;objet et le corps des étapes, vous pouvez utiliser : <code className="rounded bg-[var(--muted)] px-1">&#123;&#123;firstName&#125;&#125;</code>, <code className="rounded bg-[var(--muted)] px-1">&#123;&#123;lastName&#125;&#125;</code>, <code className="rounded bg-[var(--muted)] px-1">&#123;&#123;jobTitle&#125;&#125;</code>, <code className="rounded bg-[var(--muted)] px-1">&#123;&#123;companyName&#125;&#125;</code>. Ils seront remplacés par les données du candidat et de l&apos;offre liée. Un lien de désinscription est ajouté automatiquement en pied d&apos;email.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="rounded-xl border-[var(--border)]">
@@ -238,13 +274,13 @@ export function OutreachSequenceDetailBlock({
               Étapes ({seq.steps.length})
             </h3>
             <p className="text-xs text-[var(--muted-foreground)]">
-              Placeholders : &#123;&#123;firstName&#125;&#125;, &#123;&#123;lastName&#125;&#125;, &#123;&#123;jobTitle&#125;&#125;, &#123;&#123;companyName&#125;&#125;
+              Délai en jours après l&apos;étape précédente. Étape 1 = premier email (souvent J+0). Les placeholders sont remplacés à l&apos;envoi.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
             {seq.steps.length === 0 && !addStepOpen && (
               <p className="text-sm text-[var(--muted-foreground)]">
-                Aucune étape. Ajoutez au moins une étape (ex. email J+0, relance J+3).
+                Aucune étape. Ajoutez au moins une étape (ex. email de prise de contact à J+0, puis relance à J+3 ou J+7).
               </p>
             )}
             {seq.steps.map((st) => (
@@ -273,34 +309,46 @@ export function OutreachSequenceDetailBlock({
               </div>
             ))}
             {addStepOpen ? (
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-4 space-y-3">
-                <label className="block text-xs font-medium text-[var(--foreground)]">
-                  Nouvelle étape (ordre : {seq.steps.length}, délai en jours)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={newStepDelayDays}
-                  onChange={(e) => setNewStepDelayDays(parseInt(e.target.value, 10) || 0)}
-                  className="h-8 w-20 rounded border border-[var(--input)] bg-background px-2 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Objet de l'email"
-                  value={newStepSubject}
-                  onChange={(e) => setNewStepSubject(e.target.value)}
-                  className="w-full h-8 rounded border border-[var(--input)] bg-background px-3 text-sm"
-                />
-                <textarea
-                  placeholder="Corps du message (placeholders autorisés)"
-                  value={newStepBody}
-                  onChange={(e) => setNewStepBody(e.target.value)}
-                  rows={4}
-                  className="w-full rounded border border-[var(--input)] bg-background px-3 py-2 text-sm"
-                />
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/10 p-4 space-y-4">
+                <p className="text-sm font-medium text-[var(--foreground)]">
+                  Nouvelle étape — ordre {seq.steps.length + 1}
+                </p>
+                <div>
+                  <Label htmlFor="step-delay" className="text-xs">Délai (jours après l&apos;étape précédente)</Label>
+                  <Input
+                    id="step-delay"
+                    type="number"
+                    min={0}
+                    value={newStepDelayDays}
+                    onChange={(e) => setNewStepDelayDays(parseInt(e.target.value, 10) || 0)}
+                    className="mt-1 h-9 w-24 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="step-subject" className="text-xs">Objet de l&apos;email *</Label>
+                  <Input
+                    id="step-subject"
+                    type="text"
+                    placeholder="Ex. Votre candidature — {{companyName}}"
+                    value={newStepSubject}
+                    onChange={(e) => setNewStepSubject(e.target.value)}
+                    className="mt-1 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="step-body" className="text-xs">Corps du message * (placeholders autorisés)</Label>
+                  <Textarea
+                    id="step-body"
+                    placeholder="Bonjour {{firstName}}, ..."
+                    value={newStepBody}
+                    onChange={(e) => setNewStepBody(e.target.value)}
+                    rows={4}
+                    className="mt-1 rounded-lg"
+                  />
+                </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={addStep} disabled={savingStep}>
-                    {savingStep ? "Ajout…" : "Ajouter"}
+                    {savingStep ? "Ajout…" : "Ajouter l'étape"}
                   </Button>
                   <Button
                     size="sm"
@@ -339,7 +387,7 @@ export function OutreachSequenceDetailBlock({
               Destinataires ({recipients.length})
             </h3>
             <p className="text-xs text-[var(--muted-foreground)]">
-              Ajoutez des candidats depuis leur fiche profil (« Ajouter à une séquence »).
+              Les destinataires sont ajoutés depuis la fiche candidat : <strong>Séquences</strong> → « Ajouter à une séquence » → choisir cette séquence.
             </p>
           </CardHeader>
           <CardContent>
@@ -347,7 +395,7 @@ export function OutreachSequenceDetailBlock({
               <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
             ) : recipients.length === 0 ? (
               <p className="text-sm text-[var(--muted-foreground)]">
-                Aucun destinataire. Sur un profil candidat, cliquez sur « Ajouter à une séquence » et choisissez cette séquence.
+                Aucun destinataire. Sur un <Link href="/dashboard/search" className="text-[var(--primary)] underline">profil candidat</Link>, cliquez sur <strong>Séquences</strong> → « Ajouter à une séquence » et choisissez « {seq.name} ». Les emails seront envoyés automatiquement selon les délais des étapes.
               </p>
             ) : (
               <ul className="space-y-2">

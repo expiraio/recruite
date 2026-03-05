@@ -41,6 +41,6 @@ export async function POST(request: Request) {
     if (e && typeof e === "object" && "code" in e && e.code === "P2002") {
       return NextResponse.json({ error: "Un pays avec ce nom ou ce code existe déjà." }, { status: 409 });
     }
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

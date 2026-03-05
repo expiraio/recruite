@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public/PublicLayout";
 import { FileText, MessageSquare, TrendingUp, Euro, ArrowRight } from "lucide-react";
+
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
 
 const ARTICLES = [
   {
@@ -29,7 +32,7 @@ const ARTICLES = [
   },
 ];
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Blog & Conseils recrutement | CVthèque — Tous secteurs",
   description:
     "Conseils CV, questions d'entretien, tendances recrutement 2025 et négociation salariale. Ressources gratuites pour candidats et recruteurs, tous secteurs.",
@@ -45,10 +48,15 @@ export const metadata = {
   ],
   openGraph: {
     title: "Blog & Conseils recrutement | CVthèque",
-    description:
-      "Conseils CV, entretien, tendances et salaire. Ressources pour candidats et recruteurs, tous secteurs.",
+    description: "Conseils CV, entretien, tendances et salaire. Ressources pour candidats et recruteurs, tous secteurs.",
+    url: `${SITE_URL}/conseils`,
     type: "website",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/conseils` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Blog & Conseils recrutement | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function ConseilsHubPage() {

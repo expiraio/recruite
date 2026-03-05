@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { MemberDealStatus } from "@prisma/client";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ const getCachedDeal = cache(async (id: string) => {
     where: {
       id,
       active: true,
-      status: "approved",
-    } as { id: string; active: boolean; status: string },
+      status: MemberDealStatus.approved,
+    },
   });
 });
 
@@ -39,9 +40,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: metaDesc,
       url: `${SITE_URL}/deals/${id}`,
       type: "website",
+      siteName: "CVthèque",
     },
+    twitter: { card: "summary_large_image", title: `${deal.title} | CVthèque` },
     alternates: { canonical: `${SITE_URL}/deals/${id}` },
     robots: { index: true, follow: true },
+    other: { "geo.region": "FR" },
   };
 }
 
@@ -88,7 +92,7 @@ export default async function PublicDealDetailPage({ params }: Props) {
           </Link>
 
           <article className="space-y-6">
-            <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-sm">
+            <Card className="card-exsit overflow-hidden">
               <CardContent className="p-6 lg:p-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -165,18 +169,20 @@ export default async function PublicDealDetailPage({ params }: Props) {
               </CardContent>
             </Card>
 
-            <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] bg-[var(--secondary)]/30 p-6">
-              <p className="text-sm text-[var(--gray-600)]">
-                Pour proposer un deal partenaire ou accéder à votre espace membres,{" "}
-                <Link href="/login" className="font-medium text-[var(--primary)] hover:underline">
-                  connectez-vous
-                </Link>{" "}
-                ou{" "}
-                <Link href="/register" className="font-medium text-[var(--primary)] hover:underline">
-                  créez un compte gratuit
-                </Link>
-                .
-              </p>
+            <Card className="card-exsit overflow-hidden bg-[var(--secondary)]/30">
+              <CardContent className="p-6">
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  Pour proposer un deal partenaire ou accéder à votre espace membres,{" "}
+                  <Link href="/login" className="font-medium text-[var(--primary)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">
+                    connectez-vous
+                  </Link>{" "}
+                  ou{" "}
+                  <Link href="/register" className="font-medium text-[var(--primary)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">
+                    créez un compte gratuit
+                  </Link>
+                  .
+                </p>
+              </CardContent>
             </Card>
           </article>
         </div>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth-utils";
 import { z } from "zod";
+import { MemberDealAudience, MemberDealStatus } from "@prisma/client";
 
 /**
  * GET /api/deals
@@ -45,20 +46,20 @@ export async function GET(request: Request) {
     const deals = await prisma.memberDeal.findMany({
       where: {
         active: true,
-        status: "approved",
+        status: MemberDealStatus.approved,
         ...(audienceParam === "candidate"
-          ? { OR: [{ audience: "candidate" }, { audience: "both" }] }
+          ? { OR: [{ audience: MemberDealAudience.candidate }, { audience: MemberDealAudience.both }] }
           : audienceParam === "recruiter"
-            ? { OR: [{ audience: "recruiter" }, { audience: "both" }] }
+            ? { OR: [{ audience: MemberDealAudience.recruiter }, { audience: MemberDealAudience.both }] }
             : {}),
-      } as { active: boolean; status: string; OR?: Array<{ audience: string }> },
+      },
       orderBy: { displayOrder: "asc" },
     });
 
     return NextResponse.json({ deals });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to load deals" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des deals. Réessayez." }, { status: 500 });
   }
 }
 
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
     const parsed = submitSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
+        { error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -114,6 +115,6 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("[POST /api/deals]", e);
-    return NextResponse.json({ error: "Failed to submit deal" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'envoi du deal. Réessayez." }, { status: 500 });
   }
 }

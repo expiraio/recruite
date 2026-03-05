@@ -70,19 +70,19 @@ export default async function CandidateProfilePage({
       <div className="flex flex-col gap-6 lg:flex-row">
         <CandidateProfileSidebar candidateId={profile.id} className="lg:w-[280px]" />
         <div className="min-w-0 flex-1">
-      <Card className="overflow-hidden border-[var(--card-border)] shadow-[var(--shadow-sm)] rounded-2xl">
+      <Card className="overflow-hidden border-[var(--border)] shadow-[var(--shadow-sm)] rounded-2xl">
         <CardContent className="p-6 lg:p-8">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
           {profile.firstName} {profile.lastName}
         </h1>
         {profile.currentTitle && (
-          <p className="mt-1 text-muted-foreground font-medium">{profile.currentTitle}</p>
+          <p className="mt-1 text-[var(--muted-foreground)] font-medium">{profile.currentTitle}</p>
         )}
         {profile.location && (
-          <p className="mt-0.5 text-sm text-muted-foreground">{profile.location}</p>
+          <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{profile.location}</p>
         )}
         {(profile.yearsOfExperience != null || profile.seniority) && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-[var(--muted-foreground)]">
             {profile.yearsOfExperience != null && (
               <span>{profile.yearsOfExperience} an{profile.yearsOfExperience > 1 ? "s" : ""} d’expérience</span>
             )}
@@ -213,7 +213,7 @@ export default async function CandidateProfilePage({
               {profile.projects.map((proj: { id: string; name: string; description: string | null; projectUrl: string | null; githubUrl: string | null; technologiesUsed: string[] }) => (
                 <li key={proj.id} className="border-l-2 border-primary/30 pl-4">
                   <p className="font-medium ">{proj.name}</p>
-                  {proj.description && <p className="text-sm text-muted-foreground">{proj.description}</p>}
+                  {proj.description && <p className="text-sm text-[var(--muted-foreground)]">{proj.description}</p>}
                   <div className="mt-1 flex flex-wrap gap-2">
                     {proj.projectUrl && (
                       <a href={proj.projectUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Projet</a>

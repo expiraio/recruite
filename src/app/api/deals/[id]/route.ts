@@ -26,7 +26,7 @@ export async function GET(
       const deal = await prisma.memberDeal.findFirst({
         where: { id, submittedByUserId: userId } as { id: string; submittedByUserId: string },
       });
-      if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+      if (!deal) return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
       return NextResponse.json({
         deal: {
           id: deal.id,
@@ -63,7 +63,7 @@ export async function GET(
       } as object,
     });
 
-    if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    if (!deal) return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
 
     const canEdit = !!userId && (deal as { submittedByUserId?: string }).submittedByUserId === userId;
 
@@ -85,7 +85,7 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to get deal" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du deal. Réessayez." }, { status: 500 });
   }
 }
 
@@ -116,7 +116,7 @@ export async function PATCH(
 
     const { id } = await params;
     const deal = await prisma.memberDeal.findFirst({ where: { id } });
-    if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    if (!deal) return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
     if ((deal as { submittedByUserId?: string }).submittedByUserId !== userId) {
       return NextResponse.json({ error: "Vous ne pouvez modifier que vos propres propositions." }, { status: 403 });
     }
@@ -125,7 +125,7 @@ export async function PATCH(
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
+        { error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -150,8 +150,8 @@ export async function PATCH(
   } catch (e) {
     if (e instanceof Response) return e;
     if ((e as { code?: string })?.code === "P2025")
-      return NextResponse.json({ error: "Deal not found" }, { status: 404 });
-    return NextResponse.json({ error: "Failed to update deal" }, { status: 500 });
+      return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour du deal. Réessayez." }, { status: 500 });
   }
 }
 
@@ -169,7 +169,7 @@ export async function DELETE(
 
     const { id } = await params;
     const deal = await prisma.memberDeal.findFirst({ where: { id } });
-    if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    if (!deal) return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
     if ((deal as { submittedByUserId?: string }).submittedByUserId !== userId) {
       return NextResponse.json({ error: "Vous ne pouvez supprimer que vos propres propositions." }, { status: 403 });
     }
@@ -184,7 +184,7 @@ export async function DELETE(
   } catch (e) {
     if (e instanceof Response) return e;
     if ((e as { code?: string })?.code === "P2025")
-      return NextResponse.json({ error: "Deal not found" }, { status: 404 });
-    return NextResponse.json({ error: "Failed to delete deal" }, { status: 500 });
+      return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
+    return NextResponse.json({ error: "Erreur lors de la suppression du deal. Réessayez." }, { status: 500 });
   }
 }

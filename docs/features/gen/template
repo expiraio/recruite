@@ -1,0 +1,585 @@
+import { useState, useRef } from "react";
+
+// ─── GOOGLE FONTS ──────────────────────────────────────────────────────────────
+const FontLoader = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&family=Syne:wght@400;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f0f0f; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1a1a1a; }
+    ::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; } 50% { opacity:0.5; }
+    }
+    .fade-in { animation: fadeSlideIn 0.4s ease forwards; }
+
+    .tab-btn { transition: all 0.2s ease; }
+    .tab-btn:hover { color: #fff !important; }
+    .field-input {
+      width:100%; background:#1e1e1e; border:1px solid #2e2e2e;
+      color:#e0e0e0; padding:10px 14px; border-radius:8px;
+      font-family:'DM Sans',sans-serif; font-size:14px; outline:none;
+      transition: border-color 0.2s;
+    }
+    .field-input:focus { border-color: #c8a96e; }
+    .field-input::placeholder { color:#555; }
+    .template-card { transition: all 0.25s ease; cursor:pointer; }
+    .template-card:hover { transform: translateY(-4px); }
+  `}</style>
+);
+
+// ─── MOCK USER DATA ────────────────────────────────────────────────────────────
+const defaultProfile = {
+  firstName: "Sophie",
+  lastName: "Marchand",
+  title: "Directrice Marketing Digital",
+  email: "sophie.marchand@email.com",
+  phone: "+33 6 12 34 56 78",
+  location: "Paris, France",
+  linkedin: "linkedin.com/in/sophiemarchand",
+  summary: "Professionnelle du marketing digital avec 8 ans d'expérience. Spécialisée dans la stratégie de contenu, le SEO et la croissance organique. Passionnée par l'analyse data et la création de campagnes à fort impact.",
+  experiences: [
+    { id: 1, company: "Agence Lumière", role: "Directrice Marketing", period: "2021 – Présent", desc: "Direction d'une équipe de 6 personnes. Croissance organique +140%. Pilotage de campagnes multi-canaux avec un budget de 2M€." },
+    { id: 2, company: "StartupFactory", role: "Responsable Growth", period: "2018 – 2021", desc: "Mise en place du funnel acquisition. +80K utilisateurs en 18 mois. Partenariats stratégiques avec 15 marques." },
+    { id: 3, company: "MediaGroup", role: "Chef de Projet Digital", period: "2016 – 2018", desc: "Gestion de projets web et refonte UX. Coordination avec équipes tech et créatives." },
+  ],
+  education: [
+    { id: 1, school: "Sciences Po Paris", degree: "Master Communication & Marketing", year: "2016" },
+    { id: 2, school: "Université Paris-Dauphine", degree: "Licence Économie-Gestion", year: "2014" },
+  ],
+  skills: ["Stratégie digitale", "SEO / SEA", "Google Analytics", "Salesforce", "Copywriting", "Gestion d'équipe", "Data Analysis", "Social Media"],
+  languages: [
+    { lang: "Français", level: "Natif" },
+    { lang: "Anglais", level: "Courant (C1)" },
+    { lang: "Espagnol", level: "Intermédiaire (B2)" },
+  ],
+};
+
+// ─── CV TEMPLATES ──────────────────────────────────────────────────────────────
+
+const TemplateClassic = ({ p }) => (
+  <div style={{ fontFamily: "'Cormorant Garamond', serif", color: "#1a1a1a", background: "#fff", width: "100%", padding: "48px 52px", minHeight: "100%", fontSize: "10.5px" }}>
+    {/* Header */}
+    <div style={{ borderBottom: "2px solid #1a1a1a", paddingBottom: "20px", marginBottom: "24px" }}>
+      <div style={{ fontSize: "28px", fontWeight: 600, letterSpacing: "0.02em", lineHeight: 1 }}>{p.firstName} {p.lastName}</div>
+      <div style={{ fontSize: "13px", fontWeight: 300, color: "#555", marginTop: "4px", letterSpacing: "0.08em", textTransform: "uppercase" }}>{p.title}</div>
+      <div style={{ display: "flex", gap: "18px", marginTop: "10px", fontSize: "9.5px", color: "#666", flexWrap: "wrap" }}>
+        {[p.email, p.phone, p.location, p.linkedin].map((v, i) => v && <span key={i}>{v}</span>)}
+      </div>
+    </div>
+    {/* Summary */}
+    {p.summary && <Section title="Profil" color="#1a1a1a"><p style={{ lineHeight: 1.7, fontSize: "10px", color: "#444" }}>{p.summary}</p></Section>}
+    {/* Experience */}
+    <Section title="Expériences" color="#1a1a1a">
+      {p.experiences.map(e => (
+        <div key={e.id} style={{ marginBottom: "14px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+            <span style={{ fontWeight: 600, fontSize: "11px" }}>{e.role}</span>
+            <span style={{ fontSize: "9px", color: "#888" }}>{e.period}</span>
+          </div>
+          <div style={{ color: "#666", fontSize: "9.5px", fontStyle: "italic" }}>{e.company}</div>
+          <div style={{ color: "#555", fontSize: "9.5px", marginTop: "4px", lineHeight: 1.6 }}>{e.desc}</div>
+        </div>
+      ))}
+    </Section>
+    {/* Education */}
+    <Section title="Formation" color="#1a1a1a">
+      {p.education.map(e => (
+        <div key={e.id} style={{ marginBottom: "10px", display: "flex", justifyContent: "space-between" }}>
+          <div><div style={{ fontWeight: 600, fontSize: "10.5px" }}>{e.degree}</div><div style={{ color: "#666", fontSize: "9.5px", fontStyle: "italic" }}>{e.school}</div></div>
+          <span style={{ fontSize: "9px", color: "#888" }}>{e.year}</span>
+        </div>
+      ))}
+    </Section>
+    {/* Skills */}
+    <Section title="Compétences" color="#1a1a1a">
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+        {p.skills.map((s, i) => <span key={i} style={{ border: "1px solid #ccc", padding: "2px 10px", fontSize: "9px", borderRadius: "2px" }}>{s}</span>)}
+      </div>
+    </Section>
+    {/* Languages */}
+    <Section title="Langues" color="#1a1a1a">
+      <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
+        {p.languages.map((l, i) => <span key={i} style={{ fontSize: "9.5px" }}><b>{l.lang}</b> — {l.level}</span>)}
+      </div>
+    </Section>
+  </div>
+);
+
+const Section = ({ title, color, children }) => (
+  <div style={{ marginBottom: "20px" }}>
+    <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color, borderBottom: "1px solid #e0e0e0", paddingBottom: "4px", marginBottom: "12px" }}>{title}</div>
+    {children}
+  </div>
+);
+
+// Template 2 — Modern Sidebar
+const TemplateModern = ({ p }) => (
+  <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", display: "flex", background: "#fff", width: "100%", minHeight: "100%", fontSize: "10px" }}>
+    {/* Sidebar */}
+    <div style={{ width: "36%", background: "#1B2B4B", color: "#fff", padding: "40px 24px", flexShrink: 0 }}>
+      <div style={{ marginBottom: "28px" }}>
+        <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#4a6fa5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px", fontWeight: 700, marginBottom: "14px" }}>{p.firstName?.[0]}{p.lastName?.[0]}</div>
+        <div style={{ fontSize: "17px", fontWeight: 600, lineHeight: 1.2 }}>{p.firstName}<br />{p.lastName}</div>
+        <div style={{ fontSize: "9px", color: "#7fa3c8", marginTop: "4px", textTransform: "uppercase", letterSpacing: "0.08em" }}>{p.title}</div>
+      </div>
+      <SideSection title="Contact" accent="#4a6fa5">
+        {[{ icon: "✉", v: p.email }, { icon: "☎", v: p.phone }, { icon: "⌖", v: p.location }, { icon: "🔗", v: p.linkedin }].filter(x => x.v).map((x, i) => (
+          <div key={i} style={{ display: "flex", gap: "8px", marginBottom: "6px", alignItems: "flex-start" }}>
+            <span style={{ opacity: 0.6, fontSize: "9px", marginTop: 1 }}>{x.icon}</span>
+            <span style={{ fontSize: "9px", color: "#c8d8e8", wordBreak: "break-all" }}>{x.v}</span>
+          </div>
+        ))}
+      </SideSection>
+      <SideSection title="Compétences" accent="#4a6fa5">
+        {p.skills.map((s, i) => (
+          <div key={i} style={{ marginBottom: "6px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "9px", color: "#c8d8e8", marginBottom: "3px" }}><span>{s}</span></div>
+            <div style={{ height: "3px", background: "#2e4a6e", borderRadius: "2px" }}>
+              <div style={{ height: "100%", background: "#7fa3c8", borderRadius: "2px", width: `${70 + (i % 3) * 10}%` }} />
+            </div>
+          </div>
+        ))}
+      </SideSection>
+      <SideSection title="Langues" accent="#4a6fa5">
+        {p.languages.map((l, i) => <div key={i} style={{ fontSize: "9px", color: "#c8d8e8", marginBottom: "5px" }}><b style={{ color: "#fff" }}>{l.lang}</b> · {l.level}</div>)}
+      </SideSection>
+    </div>
+    {/* Main */}
+    <div style={{ flex: 1, padding: "40px 28px" }}>
+      {p.summary && <div style={{ marginBottom: "22px" }}><ModernSectionTitle>Profil</ModernSectionTitle><p style={{ color: "#444", lineHeight: 1.7, fontSize: "9.5px" }}>{p.summary}</p></div>}
+      <ModernSectionTitle>Expériences</ModernSectionTitle>
+      {p.experiences.map(e => (
+        <div key={e.id} style={{ marginBottom: "16px", paddingLeft: "12px", borderLeft: "2px solid #e8eef5" }}>
+          <div style={{ fontWeight: 600, fontSize: "11px", color: "#1B2B4B" }}>{e.role}</div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2px" }}>
+            <span style={{ color: "#4a6fa5", fontSize: "9.5px" }}>{e.company}</span>
+            <span style={{ color: "#aaa", fontSize: "9px" }}>{e.period}</span>
+          </div>
+          <div style={{ color: "#555", fontSize: "9.5px", marginTop: "6px", lineHeight: 1.6 }}>{e.desc}</div>
+        </div>
+      ))}
+      <ModernSectionTitle>Formation</ModernSectionTitle>
+      {p.education.map(e => (
+        <div key={e.id} style={{ marginBottom: "12px", paddingLeft: "12px", borderLeft: "2px solid #e8eef5" }}>
+          <div style={{ fontWeight: 600, fontSize: "10.5px", color: "#1B2B4B" }}>{e.degree}</div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "#4a6fa5", fontSize: "9.5px" }}>{e.school}</span>
+            <span style={{ color: "#aaa", fontSize: "9px" }}>{e.year}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+const SideSection = ({ title, accent, children }) => (
+  <div style={{ marginBottom: "22px" }}>
+    <div style={{ fontSize: "9px", textTransform: "uppercase", letterSpacing: "0.1em", color: "#7fa3c8", borderBottom: "1px solid #2e4a6e", paddingBottom: "4px", marginBottom: "10px" }}>{title}</div>
+    {children}
+  </div>
+);
+const ModernSectionTitle = ({ children }) => (
+  <div style={{ fontSize: "10px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "#1B2B4B", borderBottom: "2px solid #1B2B4B", paddingBottom: "4px", marginBottom: "12px" }}>{children}</div>
+);
+
+// Template 3 — Minimal
+const TemplateMinimal = ({ p }) => (
+  <div style={{ fontFamily: "'DM Sans', sans-serif", background: "#fff", padding: "52px 60px", width: "100%", minHeight: "100%", fontSize: "10.5px", color: "#111" }}>
+    <div style={{ marginBottom: "36px" }}>
+      <div style={{ fontSize: "32px", fontWeight: 300, letterSpacing: "-0.02em", color: "#111" }}>{p.firstName} <span style={{ fontWeight: 700 }}>{p.lastName}</span></div>
+      <div style={{ fontSize: "12px", color: "#888", marginTop: "4px", letterSpacing: "0.04em" }}>{p.title}</div>
+      <div style={{ display: "flex", gap: "16px", marginTop: "12px", flexWrap: "wrap" }}>
+        {[p.email, p.phone, p.location].map((v, i) => v && <span key={i} style={{ fontSize: "9.5px", color: "#666", display: "flex", alignItems: "center", gap: "4px" }}><span style={{ color: "#ddd" }}>—</span>{v}</span>)}
+      </div>
+    </div>
+    {p.summary && <div style={{ marginBottom: "28px", paddingTop: "20px", borderTop: "1px solid #eee" }}><p style={{ color: "#555", lineHeight: 1.8, fontSize: "10px", maxWidth: "540px" }}>{p.summary}</p></div>}
+    <div style={{ borderTop: "1px solid #eee", paddingTop: "20px", marginBottom: "24px" }}>
+      <MinRow label="Expériences">
+        {p.experiences.map(e => (
+          <div key={e.id} style={{ marginBottom: "16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span style={{ fontWeight: 500, fontSize: "11px" }}>{e.role} <span style={{ fontWeight: 300, color: "#666" }}>@ {e.company}</span></span>
+              <span style={{ fontSize: "9px", color: "#bbb" }}>{e.period}</span>
+            </div>
+            <div style={{ color: "#666", fontSize: "9.5px", marginTop: "5px", lineHeight: 1.7 }}>{e.desc}</div>
+          </div>
+        ))}
+      </MinRow>
+    </div>
+    <div style={{ borderTop: "1px solid #eee", paddingTop: "20px", marginBottom: "24px" }}>
+      <MinRow label="Formation">
+        {p.education.map(e => (
+          <div key={e.id} style={{ marginBottom: "10px", display: "flex", justifyContent: "space-between" }}>
+            <div><div style={{ fontWeight: 500, fontSize: "10.5px" }}>{e.degree}</div><div style={{ color: "#888", fontSize: "9.5px" }}>{e.school}</div></div>
+            <span style={{ fontSize: "9px", color: "#bbb" }}>{e.year}</span>
+          </div>
+        ))}
+      </MinRow>
+    </div>
+    <div style={{ borderTop: "1px solid #eee", paddingTop: "20px" }}>
+      <MinRow label="Compétences & Langues">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
+          {p.skills.map((s, i) => <span key={i} style={{ background: "#f5f5f5", padding: "3px 10px", borderRadius: "20px", fontSize: "9.5px", color: "#444" }}>{s}</span>)}
+        </div>
+        <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+          {p.languages.map((l, i) => <span key={i} style={{ fontSize: "9.5px", color: "#666" }}>{l.lang} <span style={{ color: "#bbb" }}>({l.level})</span></span>)}
+        </div>
+      </MinRow>
+    </div>
+  </div>
+);
+const MinRow = ({ label, children }) => (
+  <div style={{ display: "flex", gap: "32px" }}>
+    <div style={{ width: "100px", flexShrink: 0, fontSize: "8.5px", textTransform: "uppercase", letterSpacing: "0.1em", color: "#bbb", paddingTop: "2px" }}>{label}</div>
+    <div style={{ flex: 1 }}>{children}</div>
+  </div>
+);
+
+// Template 4 — Creative Bold
+const TemplateBold = ({ p }) => (
+  <div style={{ fontFamily: "'Syne', sans-serif", background: "#fff", width: "100%", minHeight: "100%", fontSize: "10px" }}>
+    {/* Hero header */}
+    <div style={{ background: "#111", color: "#fff", padding: "36px 44px 28px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "20px", flexWrap: "wrap" }}>
+        <div>
+          <div style={{ fontSize: "30px", fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1, textTransform: "uppercase" }}>{p.firstName}<br />{p.lastName}</div>
+          <div style={{ fontSize: "11px", color: "#c8a96e", marginTop: "8px", fontWeight: 400, textTransform: "uppercase", letterSpacing: "0.08em" }}>{p.title}</div>
+        </div>
+        <div style={{ textAlign: "right", fontSize: "9px", color: "#888", lineHeight: 2 }}>
+          {[p.email, p.phone, p.location, p.linkedin].filter(Boolean).map((v, i) => <div key={i}>{v}</div>)}
+        </div>
+      </div>
+    </div>
+    {/* Content */}
+    <div style={{ display: "flex", gap: "0" }}>
+      <div style={{ flex: 1, padding: "32px 44px" }}>
+        {p.summary && <div style={{ marginBottom: "24px" }}><BoldSectionTitle color="#111">À propos</BoldSectionTitle><p style={{ color: "#555", lineHeight: 1.7, fontSize: "10px" }}>{p.summary}</p></div>}
+        <BoldSectionTitle color="#111">Expériences</BoldSectionTitle>
+        {p.experiences.map(e => (
+          <div key={e.id} style={{ marginBottom: "18px", display: "flex", gap: "14px" }}>
+            <div style={{ width: "3px", background: "#c8a96e", borderRadius: "2px", flexShrink: 0, marginTop: "3px", alignSelf: "stretch" }} />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: "11.5px", color: "#111", textTransform: "uppercase", letterSpacing: "0.02em" }}>{e.role}</div>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "2px" }}>
+                <span style={{ color: "#c8a96e", fontSize: "9.5px" }}>{e.company}</span>
+                <span style={{ color: "#ccc", fontSize: "8px" }}>•</span>
+                <span style={{ color: "#aaa", fontSize: "9px" }}>{e.period}</span>
+              </div>
+              <div style={{ color: "#555", fontSize: "9.5px", marginTop: "6px", lineHeight: 1.6 }}>{e.desc}</div>
+            </div>
+          </div>
+        ))}
+        <BoldSectionTitle color="#111">Formation</BoldSectionTitle>
+        {p.education.map(e => (
+          <div key={e.id} style={{ marginBottom: "12px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div><div style={{ fontWeight: 700, fontSize: "10.5px", textTransform: "uppercase" }}>{e.degree}</div><div style={{ color: "#c8a96e", fontSize: "9.5px" }}>{e.school}</div></div>
+            <span style={{ fontSize: "9px", color: "#aaa", flexShrink: 0, marginLeft: "10px" }}>{e.year}</span>
+          </div>
+        ))}
+      </div>
+      {/* Right column */}
+      <div style={{ width: "200px", background: "#f8f6f2", padding: "32px 22px", flexShrink: 0 }}>
+        <BoldSectionTitle color="#111" small>Compétences</BoldSectionTitle>
+        {p.skills.map((s, i) => (
+          <div key={i} style={{ marginBottom: "8px" }}>
+            <div style={{ fontSize: "9px", color: "#444", marginBottom: "3px" }}>{s}</div>
+            <div style={{ height: "2px", background: "#e0d8cc", borderRadius: "1px" }}><div style={{ height: "100%", background: "#c8a96e", borderRadius: "1px", width: `${65 + (i * 7) % 30}%` }} /></div>
+          </div>
+        ))}
+        <div style={{ marginTop: "22px" }}><BoldSectionTitle color="#111" small>Langues</BoldSectionTitle>
+          {p.languages.map((l, i) => <div key={i} style={{ fontSize: "9px", color: "#444", marginBottom: "6px" }}><div style={{ fontWeight: 700 }}>{l.lang}</div><div style={{ color: "#888" }}>{l.level}</div></div>)}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+const BoldSectionTitle = ({ children, color, small }) => (
+  <div style={{ fontSize: small ? "8.5px" : "9.5px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", color, borderBottom: `${small ? 1 : 2}px solid ${small ? "#ddd" : "#111"}`, paddingBottom: "4px", marginBottom: "14px" }}>{children}</div>
+);
+
+// Template 5 — Executive
+const TemplateExec = ({ p }) => (
+  <div style={{ fontFamily: "'Playfair Display', serif", background: "#FAFAF8", width: "100%", minHeight: "100%", padding: "48px 56px", fontSize: "10.5px", color: "#2a2a2a" }}>
+    {/* Header centered */}
+    <div style={{ textAlign: "center", borderBottom: "1px solid #c8a96e", paddingBottom: "24px", marginBottom: "28px" }}>
+      <div style={{ fontSize: "30px", fontWeight: 900, letterSpacing: "0.04em", color: "#1a1a1a" }}>{p.firstName} {p.lastName}</div>
+      <div style={{ fontSize: "12px", fontWeight: 400, fontStyle: "italic", color: "#7a6a50", marginTop: "6px" }}>{p.title}</div>
+      <div style={{ display: "flex", justifyContent: "center", gap: "20px", marginTop: "12px", flexWrap: "wrap" }}>
+        {[p.email, p.phone, p.location, p.linkedin].filter(Boolean).map((v, i) => (
+          <span key={i} style={{ fontSize: "9px", color: "#888", fontFamily: "'DM Sans', sans-serif" }}>{v}</span>
+        ))}
+      </div>
+    </div>
+    {/* Summary */}
+    {p.summary && <div style={{ textAlign: "center", maxWidth: "500px", margin: "0 auto 28px", color: "#555", fontSize: "10.5px", lineHeight: 1.8, fontStyle: "italic" }}>{p.summary}</div>}
+    {/* Two-col lower */}
+    <div style={{ display: "flex", gap: "40px" }}>
+      <div style={{ flex: 2 }}>
+        <ExecSectionTitle>Expérience Professionnelle</ExecSectionTitle>
+        {p.experiences.map(e => (
+          <div key={e.id} style={{ marginBottom: "18px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span style={{ fontWeight: 700, fontSize: "11.5px", color: "#1a1a1a" }}>{e.role}</span>
+              <span style={{ fontSize: "9px", color: "#888", fontFamily: "'DM Sans',sans-serif" }}>{e.period}</span>
+            </div>
+            <div style={{ color: "#7a6a50", fontStyle: "italic", fontSize: "10px", marginTop: "2px" }}>{e.company}</div>
+            <div style={{ color: "#555", fontSize: "10px", marginTop: "6px", lineHeight: 1.7, fontFamily: "'DM Sans', sans-serif" }}>{e.desc}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ flex: 1 }}>
+        <ExecSectionTitle>Formation</ExecSectionTitle>
+        {p.education.map(e => (
+          <div key={e.id} style={{ marginBottom: "14px" }}>
+            <div style={{ fontWeight: 700, fontSize: "10.5px", color: "#1a1a1a" }}>{e.degree}</div>
+            <div style={{ color: "#7a6a50", fontStyle: "italic", fontSize: "10px" }}>{e.school}</div>
+            <div style={{ color: "#aaa", fontSize: "9px", fontFamily: "'DM Sans',sans-serif" }}>{e.year}</div>
+          </div>
+        ))}
+        <ExecSectionTitle>Compétences</ExecSectionTitle>
+        {p.skills.map((s, i) => <div key={i} style={{ fontSize: "9.5px", color: "#555", marginBottom: "4px", fontFamily: "'DM Sans',sans-serif" }}>• {s}</div>)}
+        <div style={{ marginTop: "16px" }}>
+          <ExecSectionTitle>Langues</ExecSectionTitle>
+          {p.languages.map((l, i) => <div key={i} style={{ fontSize: "9.5px", color: "#555", marginBottom: "4px", fontFamily: "'DM Sans',sans-serif" }}><b style={{ color: "#1a1a1a" }}>{l.lang}</b> — {l.level}</div>)}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+const ExecSectionTitle = ({ children }) => (
+  <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7a6a50", borderBottom: "1px solid #e0d0b0", paddingBottom: "4px", marginBottom: "14px", marginTop: "4px" }}>{children}</div>
+);
+
+// ─── TEMPLATES REGISTRY ────────────────────────────────────────────────────────
+const TEMPLATES = [
+  { id: "classic",  name: "Classique",   tag: "Élégant",    color: "#f5f0eb", Component: TemplateClassic },
+  { id: "modern",   name: "Moderne",     tag: "Bicolonne",  color: "#e8eef5", Component: TemplateModern },
+  { id: "minimal",  name: "Minimaliste", tag: "Épuré",      color: "#f8f8f8", Component: TemplateMinimal },
+  { id: "bold",     name: "Créatif",     tag: "Bold",       color: "#1a1a1a", tagText: "#c8a96e", Component: TemplateBold },
+  { id: "exec",     name: "Exécutif",    tag: "Premium",    color: "#faf5ec", Component: TemplateExec },
+];
+
+// ─── EDITOR FIELDS ─────────────────────────────────────────────────────────────
+const Field = ({ label, value, onChange, textarea, placeholder }) => (
+  <div style={{ marginBottom: "14px" }}>
+    <label style={{ display: "block", fontSize: "11px", color: "#888", marginBottom: "5px", textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</label>
+    {textarea
+      ? <textarea className="field-input" rows={3} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={{ resize: "vertical" }} />
+      : <input className="field-input" type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />}
+  </div>
+);
+
+const TABS = ["Identité", "Expériences", "Formation", "Compétences"];
+
+// ─── MAIN APP ──────────────────────────────────────────────────────────────────
+export default function CVBuilder() {
+  const [profile, setProfile] = useState(defaultProfile);
+  const [selectedTemplate, setSelectedTemplate] = useState("classic");
+  const [step, setStep] = useState("gallery"); // gallery | editor
+  const [activeTab, setActiveTab] = useState(0);
+  const previewRef = useRef(null);
+
+  const tpl = TEMPLATES.find(t => t.id === selectedTemplate);
+  const CVComponent = tpl?.Component;
+
+  const updateProfile = (key, val) => setProfile(p => ({ ...p, [key]: val }));
+
+  const updateExp = (id, key, val) => setProfile(p => ({
+    ...p,
+    experiences: p.experiences.map(e => e.id === id ? { ...e, [key]: val } : e)
+  }));
+  const updateEdu = (id, key, val) => setProfile(p => ({
+    ...p,
+    education: p.education.map(e => e.id === id ? { ...e, [key]: val } : e)
+  }));
+
+  const addExp = () => setProfile(p => ({
+    ...p,
+    experiences: [...p.experiences, { id: Date.now(), company: "", role: "", period: "", desc: "" }]
+  }));
+  const removeExp = (id) => setProfile(p => ({ ...p, experiences: p.experiences.filter(e => e.id !== id) }));
+
+  const addEdu = () => setProfile(p => ({
+    ...p,
+    education: [...p.education, { id: Date.now(), school: "", degree: "", year: "" }]
+  }));
+
+  // ── Gallery Screen ──────────────────────────────────────────────────────────
+  if (step === "gallery") return (
+    <>
+      <FontLoader />
+      <div style={{ minHeight: "100vh", background: "#0f0f0f", color: "#e0e0e0" }}>
+        {/* Header */}
+        <div style={{ borderBottom: "1px solid #1e1e1e", padding: "24px 40px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <div style={{ width: "32px", height: "32px", background: "#c8a96e", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: 700, fontFamily: "'Syne',sans-serif", color: "#111" }}>R</div>
+            <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: "18px", letterSpacing: "-0.01em" }}>RecruitPro</span>
+            <span style={{ fontSize: "11px", color: "#555", marginLeft: "4px" }}>/ Générateur de CV</span>
+          </div>
+          <div style={{ fontSize: "13px", color: "#666", fontFamily: "'DM Sans',sans-serif" }}>Sophie Marchand</div>
+        </div>
+
+        {/* Hero */}
+        <div style={{ padding: "60px 40px 40px", maxWidth: "1100px", margin: "0 auto" }}>
+          <div className="fade-in" style={{ marginBottom: "48px" }}>
+            <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "44px", fontWeight: 900, lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: "16px" }}>
+              Choisissez votre<br /><span style={{ color: "#c8a96e" }}>template de CV</span>
+            </div>
+            <p style={{ fontFamily: "'DM Sans',sans-serif", color: "#777", fontSize: "16px", maxWidth: "500px", lineHeight: 1.7 }}>
+              Sélectionnez un modèle professionnel, personnalisez-le avec vos informations et exportez-le en quelques secondes.
+            </p>
+          </div>
+
+          {/* Templates grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "20px" }}>
+            {TEMPLATES.map((t, idx) => (
+              <div
+                key={t.id}
+                className="template-card fade-in"
+                style={{ animationDelay: `${idx * 0.07}s`, opacity: 0 }}
+                onClick={() => { setSelectedTemplate(t.id); setStep("editor"); }}
+              >
+                {/* Miniature preview */}
+                <div style={{ background: t.color, borderRadius: "12px 12px 0 0", overflow: "hidden", aspectRatio: "0.707", position: "relative", border: selectedTemplate === t.id ? "2px solid #c8a96e" : "2px solid transparent" }}>
+                  <div style={{ transform: "scale(0.28)", transformOrigin: "top left", width: "357%", height: "357%", pointerEvents: "none" }}>
+                    <t.Component p={profile} />
+                  </div>
+                  <div style={{ position: "absolute", top: "10px", right: "10px", background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "20px", fontSize: "9px", color: t.tagText || "#fff", fontFamily: "'DM Sans',sans-serif" }}>{t.tag}</div>
+                </div>
+                <div style={{ background: "#1a1a1a", borderRadius: "0 0 12px 12px", padding: "14px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: "14px" }}>{t.name}</div>
+                    <div style={{ fontSize: "11px", color: "#666", marginTop: "1px" }}>{t.tag}</div>
+                  </div>
+                  <div style={{ width: "28px", height: "28px", background: "#c8a96e", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#111", fontSize: "14px" }}>→</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
+  // ── Editor Screen ──────────────────────────────────────────────────────────
+  return (
+    <>
+      <FontLoader />
+      <div style={{ height: "100vh", background: "#0f0f0f", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        {/* Topbar */}
+        <div style={{ background: "#111", borderBottom: "1px solid #1e1e1e", padding: "12px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <button onClick={() => setStep("gallery")} style={{ background: "none", border: "1px solid #2e2e2e", color: "#888", padding: "6px 12px", borderRadius: "6px", cursor: "pointer", fontSize: "12px", fontFamily: "'DM Sans',sans-serif" }}>← Galerie</button>
+            <div style={{ width: "1px", height: "20px", background: "#2e2e2e" }} />
+            <div style={{ display: "flex", gap: "6px" }}>
+              {TEMPLATES.map(t => (
+                <button key={t.id} onClick={() => setSelectedTemplate(t.id)}
+                  style={{ background: selectedTemplate === t.id ? "#c8a96e" : "#1e1e1e", color: selectedTemplate === t.id ? "#111" : "#888", border: "none", padding: "5px 11px", borderRadius: "5px", cursor: "pointer", fontSize: "11px", fontFamily: "'Syne',sans-serif", fontWeight: 700, transition: "all 0.15s" }}>{t.name}</button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <button style={{ background: "#1e1e1e", border: "1px solid #2e2e2e", color: "#aaa", padding: "7px 16px", borderRadius: "7px", cursor: "pointer", fontSize: "12px", fontFamily: "'DM Sans',sans-serif" }}>Sauvegarder</button>
+            <button style={{ background: "#c8a96e", border: "none", color: "#111", padding: "7px 16px", borderRadius: "7px", cursor: "pointer", fontSize: "12px", fontFamily: "'DM Sans',sans-serif", fontWeight: 600 }}>↓ Exporter PDF</button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+          {/* Left — Editor */}
+          <div style={{ width: "340px", flexShrink: 0, background: "#111", borderRight: "1px solid #1e1e1e", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            {/* Tabs */}
+            <div style={{ display: "flex", borderBottom: "1px solid #1e1e1e" }}>
+              {TABS.map((tab, i) => (
+                <button key={tab} className="tab-btn" onClick={() => setActiveTab(i)}
+                  style={{ flex: 1, padding: "12px 4px", background: "none", border: "none", cursor: "pointer", fontSize: "10px", fontFamily: "'Syne',sans-serif", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: activeTab === i ? "#c8a96e" : "#555", borderBottom: activeTab === i ? "2px solid #c8a96e" : "2px solid transparent", transition: "all 0.2s" }}>{tab}</button>
+              ))}
+            </div>
+            {/* Tab content */}
+            <div style={{ flex: 1, overflowY: "auto", padding: "20px" }}>
+              {activeTab === 0 && <>
+                <Field label="Prénom" value={profile.firstName} onChange={v => updateProfile("firstName", v)} placeholder="Sophie" />
+                <Field label="Nom" value={profile.lastName} onChange={v => updateProfile("lastName", v)} placeholder="Marchand" />
+                <Field label="Titre / Poste" value={profile.title} onChange={v => updateProfile("title", v)} placeholder="Directrice Marketing" />
+                <Field label="Email" value={profile.email} onChange={v => updateProfile("email", v)} placeholder="email@exemple.com" />
+                <Field label="Téléphone" value={profile.phone} onChange={v => updateProfile("phone", v)} placeholder="+33 6 12 34 56 78" />
+                <Field label="Localisation" value={profile.location} onChange={v => updateProfile("location", v)} placeholder="Paris, France" />
+                <Field label="LinkedIn" value={profile.linkedin} onChange={v => updateProfile("linkedin", v)} placeholder="linkedin.com/in/..." />
+                <Field label="Résumé" value={profile.summary} onChange={v => updateProfile("summary", v)} textarea placeholder="Décrivez votre profil..." />
+              </>}
+
+              {activeTab === 1 && <>
+                {profile.experiences.map(e => (
+                  <div key={e.id} style={{ border: "1px solid #2e2e2e", borderRadius: "10px", padding: "16px", marginBottom: "14px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
+                      <span style={{ fontSize: "11px", fontFamily: "'Syne',sans-serif", fontWeight: 700, color: "#888" }}>Expérience</span>
+                      <button onClick={() => removeExp(e.id)} style={{ background: "none", border: "none", color: "#555", cursor: "pointer", fontSize: "16px" }}>×</button>
+                    </div>
+                    <Field label="Poste" value={e.role} onChange={v => updateExp(e.id, "role", v)} placeholder="Directeur Marketing" />
+                    <Field label="Entreprise" value={e.company} onChange={v => updateExp(e.id, "company", v)} placeholder="Agence XYZ" />
+                    <Field label="Période" value={e.period} onChange={v => updateExp(e.id, "period", v)} placeholder="2021 – Présent" />
+                    <Field label="Description" value={e.desc} onChange={v => updateExp(e.id, "desc", v)} textarea placeholder="Décrivez vos missions..." />
+                  </div>
+                ))}
+                <button onClick={addExp} style={{ width: "100%", padding: "10px", background: "none", border: "1px dashed #2e2e2e", color: "#555", borderRadius: "8px", cursor: "pointer", fontSize: "12px", fontFamily: "'DM Sans',sans-serif" }}>+ Ajouter une expérience</button>
+              </>}
+
+              {activeTab === 2 && <>
+                {profile.education.map(e => (
+                  <div key={e.id} style={{ border: "1px solid #2e2e2e", borderRadius: "10px", padding: "16px", marginBottom: "14px" }}>
+                    <Field label="Diplôme" value={e.degree} onChange={v => updateEdu(e.id, "degree", v)} placeholder="Master Marketing" />
+                    <Field label="École / Université" value={e.school} onChange={v => updateEdu(e.id, "school", v)} placeholder="Sciences Po Paris" />
+                    <Field label="Année" value={e.year} onChange={v => updateEdu(e.id, "year", v)} placeholder="2022" />
+                  </div>
+                ))}
+                <button onClick={addEdu} style={{ width: "100%", padding: "10px", background: "none", border: "1px dashed #2e2e2e", color: "#555", borderRadius: "8px", cursor: "pointer", fontSize: "12px", fontFamily: "'DM Sans',sans-serif" }}>+ Ajouter une formation</button>
+              </>}
+
+              {activeTab === 3 && <>
+                <label style={{ display: "block", fontSize: "11px", color: "#888", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.06em" }}>Compétences</label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+                  {profile.skills.map((s, i) => (
+                    <span key={i} style={{ background: "#1e1e1e", border: "1px solid #3e3e3e", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", color: "#ccc", display: "flex", alignItems: "center", gap: "5px" }}>
+                      {s}
+                      <span onClick={() => updateProfile("skills", profile.skills.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "#555", fontSize: "13px", lineHeight: 1 }}>×</span>
+                    </span>
+                  ))}
+                </div>
+                <input className="field-input" placeholder="Ajouter une compétence + Entrée"
+                  onKeyDown={e => { if (e.key === "Enter" && e.target.value.trim()) { updateProfile("skills", [...profile.skills, e.target.value.trim()]); e.target.value = ""; } }} />
+                <div style={{ marginTop: "20px" }}>
+                  <label style={{ display: "block", fontSize: "11px", color: "#888", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.06em" }}>Langues</label>
+                  {profile.languages.map((l, i) => (
+                    <div key={i} style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+                      <input className="field-input" value={l.lang} onChange={e => updateProfile("languages", profile.languages.map((x, j) => j === i ? { ...x, lang: e.target.value } : x))} placeholder="Français" style={{ flex: 1 }} />
+                      <input className="field-input" value={l.level} onChange={e => updateProfile("languages", profile.languages.map((x, j) => j === i ? { ...x, level: e.target.value } : x))} placeholder="Natif" style={{ flex: 1 }} />
+                    </div>
+                  ))}
+                  <button onClick={() => updateProfile("languages", [...profile.languages, { lang: "", level: "" }])} style={{ background: "none", border: "1px dashed #2e2e2e", color: "#555", padding: "7px 14px", borderRadius: "7px", cursor: "pointer", fontSize: "11px", fontFamily: "'DM Sans',sans-serif" }}>+ Langue</button>
+                </div>
+              </>}
+            </div>
+          </div>
+
+          {/* Right — Live Preview */}
+          <div style={{ flex: 1, background: "#161616", overflow: "auto", display: "flex", flexDirection: "column", alignItems: "center", padding: "30px 20px" }}>
+            <div style={{ fontSize: "11px", color: "#444", fontFamily: "'DM Sans',sans-serif", marginBottom: "16px", textTransform: "uppercase", letterSpacing: "0.08em" }}>Prévisualisation — {tpl?.name}</div>
+            {/* A4 preview */}
+            <div ref={previewRef} style={{ width: "595px", minHeight: "842px", background: "#fff", boxShadow: "0 24px 80px rgba(0,0,0,0.6)", borderRadius: "4px", overflow: "hidden", flexShrink: 0 }}>
+              {CVComponent && <CVComponent p={profile} />}
+            </div>
+            <div style={{ marginTop: "16px", fontSize: "10px", color: "#333", fontFamily: "'DM Sans',sans-serif" }}>Format A4 — 210 × 297 mm</div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

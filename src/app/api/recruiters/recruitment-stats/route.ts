@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     }
     const recruiterWhere = { recruiterId: { in: recruiterIds } };
 
-    const [offers, applications, staleCount, bySource, byAgency, referredCountResult, npsAgg, hiredForTth, totalCostResult, deiApplications, deiGoals] = await Promise.all([
+    const [offers, applications, applicationsForConversion, staleCount, bySource, byAgency, referredCountResult, npsAgg, hiredForTth, totalCostResult, jobPostingsByBoard, deiApplications, deiGoals, blindFirstTotal, blindFirstInterestBeforeReveal] = await Promise.all([
       prisma.jobOffer.findMany({
         where: recruiterWhere,
         select: { id: true, status: true, publishedAt: true, title: true, createdAt: true },
@@ -61,6 +61,14 @@ export async function GET(request: NextRequest) {
           applicationSource: true,
           createdAt: true,
         },
+      }),
+      prisma.jobApplication.findMany({
+        where: {
+          jobOffer: recruiterWhere,
+          createdAt: { gte: since },
+          status: "applied",
+        },
+        select: { applicationSource: true, pipelineStage: true },
       }),
       prisma.jobApplication.count({
         where: {
@@ -106,11 +114,19 @@ export async function GET(request: NextRequest) {
           jobOffer: { recruiterId: profile.id },
           pipelineStage: "hired",
         },
-        select: { createdAt: true, updatedAt: true },
+        select: { createdAt: true, hiredAt: true },
       }),
       prisma.recruitmentCost.aggregate({
         where: { jobOffer: recruiterWhere },
         _sum: { amountCents: true },
+      }),
+      prisma.jobPosting.findMany({
+        where: {
+          jobOffer: recruiterWhere,
+          OR: [{ postedAt: { gte: since } }, { createdAt: { gte: since } }],
+          costCents: { not: null },
+        },
+        select: { costCents: true, jobBoard: { select: { slug: true } } },
       }),
       prisma.jobApplication.findMany({
         where: {
@@ -119,6 +135,28 @@ export async function GET(request: NextRequest) {
           createdAt: { gte: since },
         },
         select: { gender: true, pipelineStage: true },
+      }),
+      profile.companyId
+        ? prisma.dEIGoal.findMany({
+            where: { companyId: profile.companyId },
+            select: { id: true, dimension: true, dimensionValue: true, targetPercentage: true, deadline: true },
+          })
+        : Promise.resolve([]),
+      // Blind First équité : candidatures en mode anonyme, combien avec intérêt exprimé avant révélation
+      prisma.jobApplication.count({
+        where: {
+          jobOffer: recruiterWhere,
+          blindMode: true,
+          createdAt: { gte: since },
+        },
+      }),
+      prisma.jobApplication.count({
+        where: {
+          jobOffer: recruiterWhere,
+          blindMode: true,
+          interestExpressedAt: { not: null },
+          createdAt: { gte: since },
+        },
       }),
     ]);
 
@@ -140,6 +178,41 @@ export async function GET(request: NextRequest) {
       count: x._count.id,
     })).sort((a, b) => b.count - a.count);
 
+    // Conversion by source (hired rate per application source)
+    const conversionBySourceMap: Record<string, { total: number; hired: number }> = {};
+    applicationsForConversion.forEach((a) => {
+      const s = a.applicationSource ?? "direct";
+      if (!conversionBySourceMap[s]) conversionBySourceMap[s] = { total: 0, hired: 0 };
+      conversionBySourceMap[s].total += 1;
+      if (a.pipelineStage === "hired") conversionBySourceMap[s].hired += 1;
+    });
+    const conversionBySource = Object.entries(conversionBySourceMap).map(([source, v]) => ({
+      source,
+      total: v.total,
+      hired: v.hired,
+      hiredRatePercent: v.total > 0 ? Math.round((v.hired / v.total) * 1000) / 10 : null,
+    })).sort((a, b) => b.total - a.total);
+
+    // Cost by source: sum JobPosting costCents by jobBoard slug (slug ≈ applicationSource)
+    const costBySlug: Record<string, number> = {};
+    jobPostingsByBoard.forEach((p) => {
+      const slug = p.jobBoard?.slug ?? "other";
+      const cents = p.costCents ?? 0;
+      costBySlug[slug] = (costBySlug[slug] ?? 0) + cents;
+    });
+    const attributionBySource = volumeBySource.map((v) => {
+      const totalCostCentsForSource = costBySlug[v.source] ?? 0;
+      const count = v.count;
+      return {
+        source: v.source,
+        count,
+        totalCostCents: totalCostCentsForSource,
+        costPerApplicationCents: count > 0 && totalCostCentsForSource > 0
+          ? Math.round(totalCostCentsForSource / count)
+          : null,
+      };
+    });
+
     let volumeByAgency: { agencyId: string; agencyName: string; count: number }[] = [];
     if (byAgency.length > 0) {
       const agencyIds = byAgency.map((x) => x.agencyId!).filter(Boolean);
@@ -159,7 +232,6 @@ export async function GET(request: NextRequest) {
 
     const appliedCount = applications.filter((a) => a.status === "applied").length;
     const hiredCount = funnel["hired"] ?? 0;
-    const rejectedCount = funnel["rejected"] ?? 0;
     const totalCostCents = totalCostResult._sum.amountCents ?? 0;
     const costPerHireCents = hiredCount > 0 && totalCostCents > 0 ? Math.round(totalCostCents / hiredCount) : null;
 
@@ -220,7 +292,8 @@ export async function GET(request: NextRequest) {
     let timeToHireDaysAvg: number | null = null;
     if (hiredForTth.length > 0) {
       const totalDays = hiredForTth.reduce((sum, a) => {
-        const ms = a.updatedAt.getTime() - a.createdAt.getTime();
+        const hireDate = a.hiredAt ?? a.createdAt;
+        const ms = hireDate.getTime() - a.createdAt.getTime();
         return sum + ms / (24 * 60 * 60 * 1000);
       }, 0);
       timeToHireDaysAvg = Math.round((totalDays / hiredForTth.length) * 10) / 10;
@@ -279,6 +352,8 @@ export async function GET(request: NextRequest) {
       funnel,
       funnelLabels: FUNNEL_STAGE_LABELS,
       volumeBySource,
+      conversionBySource,
+      attributionBySource,
       volumeByAgency,
       referredCount: referredCountResult,
       candidatsEnAttente: staleCount,
@@ -291,9 +366,21 @@ export async function GET(request: NextRequest) {
       costPerHireCents,
       dei,
       forecast,
+      blindFirstEquity:
+        blindFirstTotal > 0
+          ? {
+              totalBlind: blindFirstTotal,
+              interestBeforeReveal: blindFirstInterestBeforeReveal,
+              percentInterestBeforeReveal:
+                Math.round((blindFirstInterestBeforeReveal / blindFirstTotal) * 1000) / 10,
+            }
+          : undefined,
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Erreur lors du chargement des statistiques recrutement." },
+      { status: 500 }
+    );
   }
 }

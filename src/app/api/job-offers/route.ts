@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getCandidateProfileForMatch, scoreOffer, normalizeMatchScore } from "@/lib/relevant-offers";
+import { isValidTimezone } from "@/lib/timezones";
 import type { WorkMode } from "@prisma/client";
 
 const WORK_MODES: WorkMode[] = ["remote", "hybrid", "onsite", "flexible"];
@@ -9,7 +10,7 @@ const WORK_MODES: WorkMode[] = ["remote", "hybrid", "onsite", "flexible"];
 /**
  * GET /api/job-offers
  * List published job offers (for candidates and public).
- * Optional filters: companyId, location, title, employmentType, seniority, workMode, salaryMin, salaryMax, skillsKeywords.
+ * Optional filters: companyId, location, title, employmentType, seniority, workMode, timezone, salaryMin, salaryMax, skillsKeywords.
  */
 export async function GET(request: Request) {
   try {
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
     const employmentType = url?.searchParams.get("employmentType") ?? null;
     const seniority = url?.searchParams.get("seniority") ?? null;
     const workMode = url?.searchParams.get("workMode") ?? null;
+    const timezoneParam = url?.searchParams.get("timezone")?.trim() ?? null;
     const salaryMinParam = url?.searchParams.get("salaryMin");
     const salaryMaxParam = url?.searchParams.get("salaryMax");
     const skillsKeywordsParam = url?.searchParams.get("skillsKeywords")?.trim() ?? null;
@@ -54,8 +56,13 @@ export async function GET(request: Request) {
     const workModeParam = workMode?.trim();
     if (workModeParam && WORK_MODES.includes(workModeParam as WorkMode)) where.workMode = workModeParam as WorkMode;
     if (scoutParam === "1" || scoutParam === "true") where.scout = true;
-
     const andConditions: object[] = [];
+    // Fuseau horaire : offres compatibles (sans préférence ou ciblant ce fuseau)
+    if (timezoneParam && isValidTimezone(timezoneParam)) {
+      andConditions.push({
+        OR: [{ timezone: null }, { timezone: timezoneParam }],
+      });
+    }
 
     if (salaryMin != null && !Number.isNaN(salaryMin)) {
       andConditions.push({
@@ -129,7 +136,10 @@ export async function GET(request: Request) {
 
     let total = totalUnfiltered;
     if (needScoreFilter && offers.length > 0) {
-      const filtered = offers.filter((o) => (o as { matchScore?: number }).matchScore != null && (o as { matchScore: number }).matchScore >= scoreMin!);
+      const filtered = offers.filter((o) => {
+        const score = (o as unknown as { matchScore?: number }).matchScore;
+        return score != null && score >= scoreMin!;
+      });
       total = filtered.length;
       const start = (page - 1) * limit;
       offers = filtered.slice(start, start + limit);
@@ -143,6 +153,6 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des offres. Réessayez." }, { status: 500 });
   }
 }

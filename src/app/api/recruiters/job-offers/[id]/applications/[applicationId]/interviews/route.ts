@@ -25,13 +25,13 @@ export async function GET(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const app = await prisma.jobApplication.findFirst({
       where: { id: applicationId, jobOfferId },
       select: { id: true, candidateId: true },
     });
-    if (!app) return NextResponse.json({ error: "Application not found" }, { status: 404 });
+    if (!app) return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
 
     const interviews = await prisma.interview.findMany({
       where: {
@@ -55,6 +55,8 @@ export async function GET(
         meetingUrl: true,
         status: true,
         createdAt: true,
+        recruiterFeedbackToCandidate: true,
+        candidateFeedbackSentAt: true,
       },
     });
 
@@ -64,11 +66,12 @@ export async function GET(
         scheduledAt: i.scheduledAt.toISOString(),
         endAt: i.endAt.toISOString(),
         createdAt: i.createdAt.toISOString(),
+        candidateFeedbackSentAt: i.candidateFeedbackSentAt?.toISOString() ?? null,
       }))
     );
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la planification de l'entretien. Réessayez." }, { status: 500 });
   }
 }
 
@@ -90,18 +93,18 @@ export async function POST(
       include: { jobOffer: { select: { recruiterId: true } } },
     });
     if (!app || app.jobOffer.recruiterId !== profile.id) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
     }
 
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides.", details: parsed.error.flatten() }, { status: 400 });
     }
 
     const scheduledAt = new Date(parsed.data.scheduledAt);
     if (isNaN(scheduledAt.getTime())) {
-      return NextResponse.json({ error: "scheduledAt invalide" }, { status: 400 });
+      return NextResponse.json({ error: "scheduledAt invalide." }, { status: 400 });
     }
     const durationMinutes = parsed.data.durationMinutes;
     const endAt = new Date(scheduledAt.getTime() + durationMinutes * 60 * 1000);
@@ -135,6 +138,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la planification de l'entretien. Réessayez." }, { status: 500 });
   }
 }

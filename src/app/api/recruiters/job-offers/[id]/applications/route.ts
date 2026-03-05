@@ -3,6 +3,27 @@ import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
 import type { JobApplicationStatus } from "@prisma/client";
 
+const DEFAULT_STAGE_ORDER: Record<string, number> = {
+  viewed: 0,
+  shortlisted: 1,
+  interview: 2,
+  offer: 3,
+  hired: 4,
+  rejected: 5,
+};
+
+function getStageOrder(
+  stage: string | null,
+  pipelineStages: Array<{ value: string; label: string; displayOrder: number }> | null
+): number {
+  if (!stage) return -1;
+  if (pipelineStages?.length) {
+    const found = pipelineStages.find((s) => s.value === stage);
+    return found != null ? found.displayOrder : 999;
+  }
+  return DEFAULT_STAGE_ORDER[stage] ?? 999;
+}
+
 /**
  * GET /api/recruiters/job-offers/[id]/applications
  * List applications (candidates who saved or applied) for this offer.
@@ -22,7 +43,7 @@ export async function GET(
       where: { id: jobOfferId, recruiterId: profile.id },
       select: { id: true, anonymousUntilStage: true, pipelineStages: true },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const where: { jobOfferId: string; status?: JobApplicationStatus } = { jobOfferId };
     if (statusParam === "applied" || statusParam === "saved") where.status = statusParam as JobApplicationStatus;
@@ -44,6 +65,8 @@ export async function GET(
           },
         },
         agency: { select: { id: true, name: true } },
+        agencyFee: true,
+        agencyRating: true,
         referredBy: {
           select: {
             id: true,
@@ -102,6 +125,6 @@ export async function GET(
     return NextResponse.json({ applications: masked });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des candidatures. Réessayez." }, { status: 500 });
   }
 }

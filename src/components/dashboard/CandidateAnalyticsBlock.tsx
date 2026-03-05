@@ -121,19 +121,19 @@ export function CandidateAnalyticsBlock() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-sm text-muted-foreground">Du</label>
+          <label className="text-sm text-[var(--muted-foreground)]">Du</label>
           <input
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            className="rounded-xl border border-[var(--input)] bg-[var(--background)] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
           />
-          <label className="text-sm text-muted-foreground">Au</label>
+          <label className="text-sm text-[var(--muted-foreground)]">Au</label>
           <input
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            className="rounded-xl border border-[var(--input)] bg-[var(--background)] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
           />
           <Button type="button" variant="secondary" size="sm" onClick={handleApplyRange}>
             Appliquer
@@ -145,23 +145,23 @@ export function CandidateAnalyticsBlock() {
       </div>
 
       {(data.benchmark || data.goalProgress) && (
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardHeader>
-            <h3 className="text-base font-semibold">Comparaison & objectifs</h3>
+            <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Comparaison & objectifs</h3>
           </CardHeader>
           <CardContent className="space-y-3">
             {data.benchmark && (
-              <p className="text-sm text-muted-foreground">
-                Moyenne plateforme : <span className="font-medium text-foreground">{data.benchmark.platformAvgViews}</span> vues par profil
+              <p className="text-sm text-[var(--muted-foreground)]">
+                Moyenne plateforme : <span className="font-medium text-[var(--foreground)]">{data.benchmark.platformAvgViews}</span> vues par profil
                 {data.benchmark.platformAvgScore != null && (
-                  <> · Score moyen : <span className="font-medium text-foreground">{data.benchmark.platformAvgScore}/100</span></>
+                  <> · Score moyen : <span className="font-medium text-[var(--foreground)]">{data.benchmark.platformAvgScore}/100</span></>
                 )}
                 {" "}({data.benchmark.platformCandidatesCount} candidats actifs).
               </p>
             )}
             {data.goalProgress && (
-              <p className="text-sm">
-                Objectif : <span className="font-medium text-foreground">{data.goalProgress.current}</span> / {data.goalProgress.target} vues sur la période
+              <p className="text-sm text-[var(--muted-foreground)]">
+                Objectif : <span className="font-medium text-[var(--foreground)]">{data.goalProgress.current}</span> / {data.goalProgress.target} vues sur la période
                 {data.goalProgress.current >= data.goalProgress.target && (
                   <span className="ml-2 text-emerald-600">✓ Atteint</span>
                 )}
@@ -177,7 +177,7 @@ export function CandidateAnalyticsBlock() {
             <h3 className="text-base font-semibold">Suggestions d’amélioration</h3>
           </CardHeader>
           <CardContent>
-            <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
+            <ul className="list-inside list-disc space-y-1 text-sm text-[var(--muted-foreground)]">
               {data.improvementSuggestions.map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
@@ -187,50 +187,50 @@ export function CandidateAnalyticsBlock() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardHeader className="pb-2">
-            <h3 className="text-sm font-medium text-muted-foreground">
+            <h3 className="text-sm font-medium text-[var(--muted-foreground)]">
               Vues du profil
             </h3>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold tabular-nums">
+            <p className="text-3xl font-bold tabular-nums text-[var(--foreground)]">
               {data.profileViewsCount}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
               Total des consultations
             </p>
           </CardContent>
         </Card>
         {data.profileScore != null && (
-          <Card>
+          <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
             <CardHeader className="pb-2">
-              <h3 className="text-sm font-medium text-muted-foreground">
+              <h3 className="text-sm font-medium text-[var(--muted-foreground)]">
                 Score de profil
               </h3>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold tabular-nums">
+              <p className="text-3xl font-bold tabular-nums text-[var(--foreground)]">
                 {data.profileScore}/100
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                 Évaluation automatique
               </p>
             </CardContent>
           </Card>
         )}
         {typeof data.profileCompleteness === "number" && (
-          <Card>
+          <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
             <CardHeader className="pb-2">
-              <h3 className="text-sm font-medium text-muted-foreground">
+              <h3 className="text-sm font-medium text-[var(--muted-foreground)]">
                 Complétude
               </h3>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold tabular-nums">
+              <p className="text-3xl font-bold tabular-nums text-[var(--foreground)]">
                 {data.profileCompleteness} %
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                 Profil rempli
               </p>
             </CardContent>
@@ -238,10 +238,10 @@ export function CandidateAnalyticsBlock() {
         )}
       </div>
 
-      <Card>
+      <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
         <CardHeader>
-          <h3 className="text-base font-semibold">Vues sur la période</h3>
-          <p className="text-sm text-muted-foreground">
+          <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Vues sur la période</h3>
+          <p className="text-sm text-[var(--muted-foreground)]">
             {periodLabel}
           </p>
         </CardHeader>
@@ -300,16 +300,16 @@ export function CandidateAnalyticsBlock() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
         <CardHeader>
-          <h3 className="text-base font-semibold">Entreprises intéressées</h3>
-          <p className="text-sm text-muted-foreground">
+          <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Entreprises intéressées</h3>
+          <p className="text-sm text-[var(--muted-foreground)]">
             Sociétés ayant consulté votre profil (recruteurs identifiés)
           </p>
         </CardHeader>
         <CardContent>
           {data.companiesInterested.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">
               Aucune entreprise identifiée pour l’instant. Les vues depuis un compte recruteur apparaîtront ici.
             </p>
           ) : (

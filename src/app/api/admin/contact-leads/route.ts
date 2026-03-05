@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import type { ContactSubject, ContactLeadStatus } from "@prisma/client";
 
-const SUBJECTS: ContactSubject[] = ["enterprise", "support", "other"];
+const SUBJECTS: ContactSubject[] = ["enterprise", "partenaire", "support", "other", "candidate_devis"];
 const STATUSES: ContactLeadStatus[] = ["new", "read", "replied"];
 
 export async function GET(request: Request) {

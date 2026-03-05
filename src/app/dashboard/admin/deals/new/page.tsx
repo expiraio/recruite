@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { CreateDealForm } from "./CreateDealForm";
 
 export default async function NewDealPage() {
@@ -10,17 +11,9 @@ export default async function NewDealPage() {
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/admin" className="hover:text-foreground">Admin</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/admin/deals" className="hover:text-foreground">Deals membres</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Nouveau deal</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">Saisir un deal</h1>
-      <p className="mt-1 text-muted-foreground">
+      <BackLink href="/dashboard/admin/deals" label="Retour à la liste des deals" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)]">Saisir un deal</h1>
+      <p className="mt-1 text-[var(--muted-foreground)]">
         Créez une nouvelle offre partenaire pour les membres (candidats et/ou recruteurs).
       </p>
       <div className="mt-6">

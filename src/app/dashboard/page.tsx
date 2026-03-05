@@ -1,20 +1,22 @@
 import { auth } from "@/auth";
 import Link from "next/link";
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { Users, Search, Heart, Phone, LayoutDashboard, FileText, Briefcase, Building2, UserCheck, MapPin, Sparkles, Target, MessageSquare, Zap, CheckSquare, Clock, Bookmark } from "lucide-react";
+import { Users, Search, Heart, Phone, LayoutDashboard, FileText, Briefcase, Building2, UserCheck, MapPin, Sparkles, Target, MessageSquare, Zap, CheckSquare, Clock, Bookmark, Euro } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getRelevantOffersForCandidate, type RelevantOfferItem } from "@/lib/relevant-offers";
-import { SkillsBarometerBlock } from "@/components/dashboard/SkillsBarometerBlock";
-import { CareerGpsBlock } from "@/components/dashboard/CareerGpsBlock";
+import { LazyCandidateBlocks } from "@/components/dashboard/LazyCandidateBlocks";
 import { OnboardingBanner } from "@/components/dashboard/OnboardingBanner";
 
-const QUICK_LINK_CLASS = "flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3.5 text-left transition-all duration-200 hover:border-[var(--primary)]/25 hover:shadow-[var(--shadow)] hover:bg-[var(--card)]";
+const QUICK_LINK_CLASS = "flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3.5 text-left shadow-[var(--shadow-sm)] transition-all duration-200 hover:border-[var(--primary)]/25 hover:shadow-[var(--shadow)]";
 
 export default async function DashboardPage() {
   const session = await auth();
   const role = (session?.user as { role?: string })?.role ?? "candidate";
+
+  if (role === "agency") redirect("/dashboard/agency");
 
   const userId = (session?.user as { id?: string } | undefined)?.id;
 
@@ -139,7 +141,7 @@ export default async function DashboardPage() {
           <p className="dashboard-card-desc mb-3">Accédez rapidement aux principales fonctionnalités de votre espace.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <Link href="/dashboard/profile" className={QUICK_LINK_CLASS} aria-label="Aller à Mon profil">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--primary)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)]">
                 <LayoutDashboard className="h-5 w-5" />
               </div>
               <div>
@@ -148,7 +150,7 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/jobs" className={QUICK_LINK_CLASS} aria-label="Voir les offres d'emploi">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--primary)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)]">
                 <Briefcase className="h-5 w-5" />
               </div>
               <div>
@@ -157,7 +159,7 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/companies" className={QUICK_LINK_CLASS} aria-label="Voir l'annuaire des entreprises">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)]">
                 <Building2 className="h-5 w-5" />
               </div>
               <div>
@@ -175,7 +177,7 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/saved-offers" className={QUICK_LINK_CLASS} aria-label="Voir les offres enregistrées">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]">
                 <Bookmark className="h-5 w-5" />
               </div>
               <div>
@@ -184,12 +186,21 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/chat" className={QUICK_LINK_CLASS} aria-label="Ouvrir l'assistant IA">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-violet-bg)] text-[var(--accent-violet)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-violet-bg)] text-[var(--accent-violet)]">
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
                 <span className="dashboard-card-desc font-medium text-[var(--foreground)]">Assistant</span>
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Conseils CV et entretien</p>
+              </div>
+            </Link>
+            <Link href="/dashboard/tools" className={QUICK_LINK_CLASS} aria-label="Outils freelance et portage">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)]/15 text-[var(--primary)]">
+                <Euro className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="dashboard-card-desc font-medium text-[var(--foreground)]">Freelance & portage</span>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">TJM, simulateur, offres</p>
               </div>
             </Link>
           </div>
@@ -236,7 +247,7 @@ export default async function DashboardPage() {
           <p className="dashboard-card-desc mb-3">Accédez rapidement aux outils de recrutement.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Link href="/dashboard/search" className={QUICK_LINK_CLASS}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--primary)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)]">
                 <Search className="h-5 w-5" />
               </div>
               <div>
@@ -245,7 +256,7 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/offers" className={QUICK_LINK_CLASS}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[var(--primary)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)]">
                 <Briefcase className="h-5 w-5" />
               </div>
               <div>
@@ -263,7 +274,7 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/connections" className={QUICK_LINK_CLASS}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)]">
                 <Users className="h-5 w-5" />
               </div>
               <div>
@@ -272,7 +283,7 @@ export default async function DashboardPage() {
               </div>
             </Link>
             <Link href="/dashboard/messages" className={QUICK_LINK_CLASS}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-violet-bg)] text-[var(--accent-violet)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-violet-bg)] text-[var(--accent-violet)]">
                 <MessageSquare className="h-5 w-5" />
               </div>
               <div>
@@ -307,7 +318,7 @@ export default async function DashboardPage() {
         <div className="space-y-8">
           {userCount != null && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Card className="card-linkedin card-lift transition-shadow duration-200">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] shadow-sm">
@@ -322,7 +333,7 @@ export default async function DashboardPage() {
               </Card>
             </div>
           )}
-          <Card className="card-linkedin transition-shadow duration-150">
+          <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-150">
             <CardContent className="pt-6">
               <h2 className="dashboard-section-heading">Administration</h2>
               <p className="dashboard-card-desc mt-2">
@@ -344,7 +355,7 @@ export default async function DashboardPage() {
           </div>
           {candidateProfile != null && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Card className="card-linkedin card-lift transition-shadow duration-200">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] shadow-sm">
@@ -369,7 +380,7 @@ export default async function DashboardPage() {
                   </div>
                 </CardContent>
               </Card>
-              <Card className="card-linkedin card-lift transition-shadow duration-200">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm">
@@ -388,7 +399,7 @@ export default async function DashboardPage() {
           )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Link href="/dashboard/jobs" aria-label="Voir les offres d'emploi">
-              <Card className="card-linkedin card-lift h-full transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] h-full transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] shadow-sm">
@@ -403,7 +414,7 @@ export default async function DashboardPage() {
               </Card>
             </Link>
             <Link href="/dashboard/jobs/applications" aria-label="Voir mes candidatures">
-              <Card className="card-linkedin card-lift h-full transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] h-full transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-amber-bg)] text-[var(--status-amber)] shadow-sm">
@@ -418,7 +429,7 @@ export default async function DashboardPage() {
               </Card>
             </Link>
             <Link href="/dashboard/companies" aria-label="Voir les entreprises">
-              <Card className="card-linkedin card-lift h-full transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] h-full transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm">
@@ -433,7 +444,7 @@ export default async function DashboardPage() {
               </Card>
             </Link>
             <Link href="/dashboard/talent-broker" aria-label="Talent Broker, devenir scout">
-              <Card className="card-linkedin card-lift h-full transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] h-full transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-violet-bg)] text-[var(--accent-violet)] shadow-sm">
@@ -460,7 +471,7 @@ export default async function DashboardPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {relevantOffers.map((offer: RelevantOfferItem) => (
                   <Link key={offer.id} href={`/dashboard/jobs/${offer.id}`}>
-                    <Card className="card-linkedin h-full transition-shadow duration-150 hover:shadow-md">
+                    <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] h-full transition-shadow duration-150 hover:shadow-md">
                       <CardContent className="pt-4 pb-4">
                         <div className="flex items-start gap-3">
                           {offer.company && (
@@ -521,17 +532,18 @@ export default async function DashboardPage() {
             </div>
           )}
 
-          <CareerGpsBlock className="mt-6" />
+          <LazyCandidateBlocks />
 
-          <SkillsBarometerBlock className="mt-6" />
-
-          <Card className="card-linkedin transition-shadow duration-200">
+          <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <h2 className="dashboard-section-heading">Espace candidat</h2>
               <p className="dashboard-card-desc mt-2">
                 Complétez votre profil et déposez votre CV pour être visible
                 auprès des recruteurs. Plus votre profil est complet, plus vous
                 apparaissez dans les recherches.
+              </p>
+              <p className="dashboard-card-desc mt-1 text-sm text-[var(--muted-foreground)]">
+                Freelance ou en portage ? Simulez votre TJM dans <Link href="/dashboard/tools" className="font-medium text-[var(--primary)] hover:underline">Outils</Link>.
               </p>
               <Button asChild className="mt-4 rounded-full bg-[var(--primary)] px-6 hover:bg-[var(--primary-hover)]">
                 <Link href="/dashboard/profile">Mon profil</Link>
@@ -580,7 +592,7 @@ export default async function DashboardPage() {
           })()}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {candidateCount != null && (
-              <Card className="card-linkedin card-lift transition-shadow duration-200">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] shadow-sm">
@@ -596,7 +608,7 @@ export default async function DashboardPage() {
             )}
             {recruiterOffersCount != null && (
               <Link href="/dashboard/offers">
-                <Card className="card-linkedin card-lift transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+                <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)] hover:shadow-[var(--shadow-card-hover)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] shadow-sm">
@@ -613,7 +625,7 @@ export default async function DashboardPage() {
             )}
             {applicationsCount != null && (
               <Link href="/dashboard/applications">
-                <Card className="card-linkedin card-lift transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+                <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)] hover:shadow-[var(--shadow-card-hover)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--status-amber-bg)] text-[var(--status-amber)] shadow-sm">
@@ -630,7 +642,7 @@ export default async function DashboardPage() {
             )}
             {recruiterConnectionsCount != null && (
               <Link href="/dashboard/connections">
-                <Card className="card-linkedin card-lift transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+                <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)] hover:shadow-[var(--shadow-card-hover)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm">
@@ -647,7 +659,7 @@ export default async function DashboardPage() {
             )}
             {savedSearchesCount != null && (
               <Link href="/dashboard/search">
-                <Card className="card-linkedin card-lift transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+                <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)] hover:shadow-[var(--shadow-card-hover)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] shadow-sm">
@@ -664,7 +676,7 @@ export default async function DashboardPage() {
             )}
             {favoritesCount != null && (
               <Link href="/dashboard/favorites">
-                <Card className="card-linkedin card-lift transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+                <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)] hover:shadow-[var(--shadow-card-hover)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--status-amber-bg)] text-[var(--status-amber)] shadow-sm">
@@ -680,7 +692,7 @@ export default async function DashboardPage() {
               </Link>
             )}
             {(contactsUsedThisMonth != null || monthlyContactLimit != null) && (
-              <Card className="card-linkedin card-lift transition-shadow duration-200">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--muted)] text-[var(--muted-foreground)] shadow-sm">
@@ -698,7 +710,7 @@ export default async function DashboardPage() {
               </Card>
             )}
           </div>
-          <Card className="card-linkedin transition-shadow duration-150">
+          <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow duration-150">
             <CardContent className="pt-6">
             <h2 className="dashboard-section-heading">
               Espace recruteur
@@ -722,6 +734,9 @@ export default async function DashboardPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild className="rounded-full px-6 btn-primary-li">
                 <Link href="/dashboard/search">Rechercher des candidats</Link>
+              </Button>
+              <Button variant="outline" asChild className="btn-secondary-li rounded-full px-6">
+                <Link href="/dashboard/analytics">Statistiques recrutement</Link>
               </Button>
               <Button variant="outline" asChild className="btn-secondary-li rounded-full px-6">
                 <Link href="/dashboard/plans">Voir les plans</Link>

@@ -26,7 +26,7 @@ export async function GET(
       where: { id, status: "active" },
       select: { id: true, embedding: true },
     });
-    if (!profile) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!profile) return NextResponse.json({ error: "Profil candidat introuvable." }, { status: 404 });
 
     const embedding = parseEmbedding(profile.embedding);
     if (!embedding || embedding.length === 0) {
@@ -70,6 +70,6 @@ export async function GET(
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Similar candidates error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des profils similaires. Réessayez." }, { status: 500 });
   }
 }

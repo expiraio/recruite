@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { toast } from "sonner";
 import { FileText, Sparkles, Copy, ExternalLink } from "lucide-react";
 
@@ -56,7 +57,7 @@ export default function CoverLetterPage() {
         toast.error("Génération indisponible (assistant IA non configuré).");
       }
     } catch {
-      toast.error("Erreur réseau");
+      toast.error("Une erreur réseau s'est produite. Réessayez.");
     } finally {
       setLoading(false);
     }
@@ -75,22 +76,16 @@ export default function CoverLetterPage() {
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/tools/salary" className="hover:text-foreground">Outils</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Lettre de motivation</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+      <BackLink href="/dashboard/tools" label="Retour aux outils" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)] flex items-center gap-2">
         <FileText className="h-7 w-7 text-[var(--primary)]" />
         Lettre de motivation / Message de candidature
       </h1>
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1 text-[var(--muted-foreground)]">
         Rédigez ou générez un message personnalisé à partir de votre profil et d&apos;une offre. Vous pouvez ensuite le copier et l&apos;utiliser lors de votre candidature.
       </p>
 
-      <Card className="card-linkedin mt-6">
+      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-6">
         <CardContent className="pt-6">
           <div className="space-y-4">
             <div>
@@ -134,9 +129,10 @@ export default function CoverLetterPage() {
                 onClick={handleGenerate}
                 disabled={loading || !selectedOfferId}
                 className="gap-2"
+                aria-busy={loading}
               >
                 <Sparkles className="h-4 w-4" />
-                {loading ? "Génération…" : "Générer avec l'IA"}
+                {loading ? <span role="status">Génération…</span> : "Générer avec l'IA"}
               </Button>
               <Button type="button" variant="outline" onClick={handleCopy} disabled={!message.trim()} className="gap-2">
                 <Copy className="h-4 w-4" />
@@ -152,7 +148,7 @@ export default function CoverLetterPage() {
               )}
             </div>
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="mt-4 text-xs text-[var(--muted-foreground)]">
             La génération IA utilise votre profil candidat et la fiche de l&apos;offre. Complétez votre profil pour de meilleurs résultats. Vous pouvez aussi postuler directement depuis la fiche d&apos;une offre avec le bouton « Postuler ».
           </p>
         </CardContent>

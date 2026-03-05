@@ -32,7 +32,7 @@ export async function GET(
       },
     });
 
-    if (!conv) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+    if (!conv) return NextResponse.json({ error: "Conversation introuvable." }, { status: 404 });
 
     const other = conv.user1Id === userId ? conv.user2 : conv.user1;
     const profile = other?.candidateProfile ?? other?.recruiterProfile;
@@ -102,6 +102,6 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de la conversation. Réessayez." }, { status: 500 });
   }
 }

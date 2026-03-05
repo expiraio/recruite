@@ -60,6 +60,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (e) {
     console.error("Time to contact analytics error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement. Réessayez." }, { status: 500 });
   }
 }

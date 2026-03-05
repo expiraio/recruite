@@ -26,7 +26,7 @@ export async function GET() {
     return NextResponse.json(list);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const { profile } = await requireCandidate();
     const body = await request.json();
     const parsed = postSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const data = parsed.data as Record<string, unknown>;
     if (data.startDate) data.startDate = new Date(data.startDate as string);
     if (data.endDate) data.endDate = new Date(data.endDate as string);
@@ -59,6 +59,6 @@ export async function POST(request: Request) {
     return NextResponse.json(proj);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Create failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création du projet. Réessayez." }, { status: 500 });
   }
 }

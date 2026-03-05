@@ -16,6 +16,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
 export const metadata: Metadata = {
   title: "Talent Broker | Devenir scout — CVthèque",
   description:
@@ -23,14 +25,24 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Talent Broker | Devenir scout — CVthèque",
     description: "Refer & Earn : recommandez des talents tech, soyez rémunéré à chaque étape du recrutement.",
+    url: `${SITE_URL}/talent-broker`,
+    type: "website",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/talent-broker` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Talent Broker | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function TalentBrokerPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--gray-50)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {/* Hero */}
         <section className="layout-container py-16 md:py-24">
           <div className="mx-auto max-w-3xl text-center">
@@ -79,8 +91,8 @@ export default function TalentBrokerPage() {
                 },
                 {
                   icon: Target,
-                  title: "Offres ou bounties",
-                  text: "Référez pour une offre d'emploi classique ou pour un bounty (récompense fixe déposée par l'entreprise pour un recrutement urgent).",
+                  title: "Offre ou bounty",
+                  text: "Référez pour une offre d'emploi ou pour un bounty (récompense fixe versée à l'embauche du candidat, déposée par l'entreprise).",
                 },
                 {
                   icon: TrendingUp,
@@ -229,7 +241,7 @@ export default function TalentBrokerPage() {
                 },
                 {
                   q: "Quelle est la différence entre une offre et un bounty ?",
-                  a: "Une offre est un poste publié classiquement par un recruteur. Un bounty est une récompense fixe déposée par l'entreprise pour un recrutement urgent : le montant est défini à l'avance (ex. 2 000 €) et peut être en escrow. Vous choisissez l'un ou l'autre lors de la création de la référence.",
+                  a: "Une offre est un poste publié par un recruteur. Un bounty est une récompense fixe (ex. 500 €) versée au scout à l'embauche du candidat recommandé, pour un recrutement prioritaire. Vous choisissez l'un ou l'autre quand vous recommandez un candidat.",
                 },
                 {
                   q: "Quand suis-je payé ?",

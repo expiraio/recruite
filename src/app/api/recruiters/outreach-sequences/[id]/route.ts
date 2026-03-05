@@ -27,7 +27,7 @@ export async function GET(
         jobOffer: { select: { id: true, title: true, company: { select: { companyName: true } } } },
       },
     });
-    if (!seq) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!seq) return NextResponse.json({ error: "Séquence d'outreach introuvable." }, { status: 404 });
     return NextResponse.json({
       id: seq.id,
       name: seq.name,
@@ -48,7 +48,7 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -66,11 +66,11 @@ export async function PATCH(
     const seq = await prisma.outreachSequence.findFirst({
       where: { id, recruiterId: profile.id },
     });
-    if (!seq) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!seq) return NextResponse.json({ error: "Séquence d'outreach introuvable." }, { status: 404 });
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
     }
     if (parsed.data.jobOfferId !== undefined && parsed.data.jobOfferId) {
       const offer = await prisma.jobOffer.findFirst({
@@ -100,7 +100,7 @@ export async function PATCH(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -118,11 +118,11 @@ export async function DELETE(
     const seq = await prisma.outreachSequence.findFirst({
       where: { id, recruiterId: profile.id },
     });
-    if (!seq) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!seq) return NextResponse.json({ error: "Séquence d'outreach introuvable." }, { status: 404 });
     await prisma.outreachSequence.delete({ where: { id } });
     return new NextResponse(null, { status: 204 });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

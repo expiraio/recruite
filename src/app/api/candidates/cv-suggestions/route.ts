@@ -14,7 +14,7 @@ export async function GET() {
       where: { id: profile.id },
       select: { aiSummary: true, aiSkillsExtracted: true, cvExtractedText: true },
     });
-    if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!p) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
 
     const skills = Array.isArray(p.aiSkillsExtracted)
       ? (p.aiSkillsExtracted as string[]).filter((s) => typeof s === "string" && s.trim().length > 0)
@@ -33,7 +33,7 @@ export async function GET() {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des suggestions. Réessayez." }, { status: 500 });
   }
 }
 
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = applySchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
     const { professionalSummary, currentTitle, skillNames } = parsed.data;
 

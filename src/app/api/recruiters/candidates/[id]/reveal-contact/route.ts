@@ -66,6 +66,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la révélation du contact. Réessayez." }, { status: 500 });
   }
 }

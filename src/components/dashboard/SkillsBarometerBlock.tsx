@@ -21,7 +21,7 @@ export function SkillsBarometerBlock({ className = "" }: { className?: string })
 
   if (loading) {
     return (
-      <Card className={`card-linkedin ${className}`}>
+      <Card className={`rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] ${className}`}>
         <CardContent className="pt-6">
           <div className="h-6 w-48 animate-pulse rounded bg-muted" />
           <div className="mt-4 space-y-2">
@@ -36,8 +36,8 @@ export function SkillsBarometerBlock({ className = "" }: { className?: string })
 
   if (skills.length === 0) {
     return (
-      <Card className={`card-linkedin ${className}`}>
-        <CardContent className="py-8 text-center text-muted-foreground">
+      <Card className={`rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] ${className}`}>
+        <CardContent className="py-8 text-center text-[var(--muted-foreground)]">
           <TrendingUp className="mx-auto h-10 w-10 opacity-50" />
           <p className="mt-2 font-medium">Aucune donnée pour le moment.</p>
           <p className="mt-1 text-sm">Les compétences apparaîtront lorsque des offres seront publiées.</p>
@@ -49,10 +49,10 @@ export function SkillsBarometerBlock({ className = "" }: { className?: string })
   const maxCount = Math.max(...skills.map((s) => s.count), 1);
 
   return (
-    <Card className={`card-linkedin ${className}`}>
+    <Card className={`rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] ${className}`}>
       <CardContent className="pt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-[var(--foreground)] flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-[var(--primary)]" />
             Compétences les plus recherchées
           </h2>
@@ -64,7 +64,7 @@ export function SkillsBarometerBlock({ className = "" }: { className?: string })
             <Briefcase className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
           Classement basé sur les offres d&apos;emploi actuellement publiées.
         </p>
         <ul className="mt-4 space-y-2">
@@ -75,8 +75,8 @@ export function SkillsBarometerBlock({ className = "" }: { className?: string })
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-foreground capitalize">{skill.name}</span>
-                  <span className="text-sm text-muted-foreground">{skill.count} offre{skill.count > 1 ? "s" : ""}</span>
+                  <span className="font-medium text-[var(--foreground)] capitalize">{skill.name}</span>
+                  <span className="text-sm text-[var(--muted-foreground)]">{skill.count} offre{skill.count > 1 ? "s" : ""}</span>
                 </div>
                 <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted">
                   <div

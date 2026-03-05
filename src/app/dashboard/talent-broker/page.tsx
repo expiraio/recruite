@@ -7,7 +7,6 @@ import {
   FileText,
   Trophy,
   Briefcase,
-  Loader2,
   Plus,
   Copy,
   Check,
@@ -15,11 +14,14 @@ import {
   ChevronDown,
   Search,
   ExternalLink,
+  HelpCircle,
+  Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BackLink } from "@/components/dashboard/BackLink";
 
 type ScoutData = {
   scout: {
@@ -96,23 +98,23 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  pending_consent: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  consented: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  submitted: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  interviewed: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  final_interview: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  offered: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300",
-  hired: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
-  paid_partial: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
-  paid_full: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
-  cancelled: "bg-[var(--gray-200)] text-[var(--gray-600)]",
+  pending_consent: "bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-500/20",
+  consented: "bg-sky-500/10 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-500/20",
+  submitted: "bg-sky-500/10 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-500/20",
+  interviewed: "bg-sky-500/10 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-500/20",
+  final_interview: "bg-sky-500/10 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-500/20",
+  offered: "bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-500/20",
+  hired: "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/20",
+  paid_partial: "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/20",
+  paid_full: "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/20",
+  cancelled: "bg-[var(--gray-200)] text-[var(--gray-600)] dark:bg-[var(--gray-700)] dark:text-[var(--gray-300)]",
 };
 
 function StatusBadge({ status }: { status: string }) {
   const label = STATUS_LABELS[status] ?? status;
-  const style = STATUS_STYLE[status] ?? "bg-[var(--gray-100)] text-[var(--gray-700)]";
+  const style = STATUS_STYLE[status] ?? "bg-[var(--gray-100)] text-[var(--gray-700)] dark:bg-[var(--gray-700)] dark:text-[var(--gray-300)] border border-[var(--border)]";
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${style}`}>
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium tracking-tight ${style}`}>
       {label}
     </span>
   );
@@ -222,7 +224,7 @@ export default function TalentBrokerDashboardPage() {
     setCreatedLink(null);
     const cid = candidateId.trim();
     if (!cid) {
-      setReferError("Indiquez l'ID du profil candidat (ex. depuis l'URL du profil).");
+      setReferError("Indiquez l'ID du profil candidat (depuis l'URL du profil).");
       return;
     }
     if (referType === "job" && !jobOfferId) {
@@ -272,17 +274,49 @@ export default function TalentBrokerDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--primary)]" />
+      <div className="space-y-8 p-6 md:p-8">
+        <BackLink href="/dashboard" label="Retour au tableau de bord" />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <div className="h-8 w-48 rounded-lg bg-[var(--muted)] animate-pulse" />
+            <div className="h-4 w-[28rem] max-w-full rounded-lg bg-[var(--muted)]/70 animate-pulse" />
+          </div>
+          <div className="h-10 w-52 rounded-xl bg-[var(--muted)] animate-pulse" />
+        </div>
+        <div className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--accent)]/50 to-[var(--card)] p-6">
+          <div className="h-5 w-28 rounded-lg bg-[var(--muted)] animate-pulse" />
+          <div className="mt-3 space-y-2">
+            <div className="h-4 w-full max-w-xl rounded-lg bg-[var(--muted)]/60 animate-pulse" />
+            <div className="h-4 w-full max-w-lg rounded-lg bg-[var(--muted)]/60 animate-pulse" />
+            <div className="h-4 w-3/4 max-w-md rounded-lg bg-[var(--muted)]/60 animate-pulse" />
+          </div>
+          <div className="mt-3 h-3 w-96 max-w-full rounded-lg bg-[var(--muted)]/40 animate-pulse" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)]">
+              <div className="h-5 w-32 rounded-lg bg-[var(--muted)] animate-pulse" />
+              <div className="mt-3 h-8 w-16 rounded-lg bg-[var(--muted)]/70 animate-pulse" />
+              <div className="mt-3 space-y-2">
+                {[1, 2].map((j) => (
+                  <div key={j} className="h-12 rounded-xl border border-[var(--border)]/50 bg-[var(--muted)]/20" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <span className="sr-only" role="status" aria-live="polite">Chargement du Talent Broker…</span>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="p-6">
-        <p className="text-red-600">{error ?? "Une erreur est survenue."}</p>
-        <Link href="/login?callbackUrl=/dashboard/talent-broker" className="mt-4 inline-block text-[var(--primary)] underline">
+      <div className="p-6 md:p-8">
+        <div className="rounded-xl border border-red-200 bg-red-50/80 px-4 py-3 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">
+          {error ?? "Une erreur est survenue."}
+        </div>
+        <Link href="/login?callbackUrl=/dashboard/talent-broker" className="mt-4 inline-flex items-center gap-2 text-[var(--primary)] font-medium hover:underline">
           Se connecter
         </Link>
       </div>
@@ -298,62 +332,82 @@ export default function TalentBrokerDashboardPage() {
       : 0;
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8 p-6 md:p-8" role="main" aria-label="Talent Broker — recommandations et bounties">
+      <BackLink href="/dashboard" label="Retour au tableau de bord" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Talent Broker — Dashboard scout</h1>
-          <p className="mt-1 text-[var(--gray-600)]">
-            Créez des références, envoyez le lien de consentement au candidat, puis suivez l&apos;avancement et vos gains. Un seul scout par candidat et par offre/bounty.
+          <h1 className="page-title-modern">Talent Broker</h1>
+          <p className="page-subtitle-modern mt-1.5 max-w-xl">
+            Recommandez des candidats sur une offre ou un bounty, envoyez le lien au candidat pour qu&apos;il accepte, puis suivez vos gains.
           </p>
         </div>
         <Button
           onClick={() => { setShowReferForm((v) => !v); setReferError(null); setCreatedLink(null); }}
           variant={showReferForm ? "outline" : "default"}
-          className="gap-2"
+          className="gap-2 rounded-xl font-medium shadow-sm"
         >
           {showReferForm ? <ChevronUp className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-          {showReferForm ? "Fermer" : "Nouvelle référence"}
+          {showReferForm ? "Fermer" : "Recommander un candidat"}
         </Button>
       </div>
 
       {!showReferForm && (
-        <Card className="border-[var(--primary)]/20 bg-[var(--secondary)]/10">
-          <CardContent className="pt-6">
-            <h3 className="font-semibold text-[var(--foreground)]">Comment démarrer</h3>
-            <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-[var(--gray-600)]">
-              <li>Cliquez sur <strong>Nouvelle référence</strong> et choisissez une offre d&apos;emploi ou un bounty.</li>
-              <li>Saisissez l&apos;ID du profil candidat (visible dans l&apos;URL du profil sur CVthèque).</li>
-              <li>Après création, <strong>copiez le lien de consentement</strong> et envoyez-le au candidat (email, message).</li>
-              <li>Une fois qu&apos;il a accepté, son profil peut être soumis au recruteur. Les micro-gains et la commission suivent selon l&apos;avancement.</li>
-            </ol>
-          </CardContent>
-        </Card>
+        <div className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--accent)]/40 via-[var(--card)] to-[var(--card)] p-6 shadow-[var(--shadow-sm)]">
+          <h3 className="font-semibold tracking-tight text-[var(--foreground)]">En 3 étapes</h3>
+          <ol className="mt-3 list-inside list-decimal space-y-2 text-sm text-[var(--muted-foreground)]">
+            <li><strong className="font-medium text-[var(--foreground)]">Choisir</strong> une offre d&apos;emploi ou un bounty, puis saisir l&apos;ID du profil candidat (visible dans l&apos;URL après avoir ouvert un profil depuis la Recherche candidats).</li>
+            <li><strong className="font-medium text-[var(--foreground)]">Envoyer</strong> le lien de consentement au candidat par email, LinkedIn ou message. Il dispose de 48 h pour accepter.</li>
+            <li><strong className="font-medium text-[var(--foreground)]">Suivre</strong> l&apos;avancement dans « Mes références » : micro-récompenses à chaque étape (soumis, entretien, offre), commission après embauche (J+90).</li>
+          </ol>
+          <p className="mt-4 text-xs text-[var(--muted-foreground)]">
+            Vous ne pouvez pas vous recommander vous-même. Un seul scout par candidat et par offre/bounty.
+          </p>
+        </div>
       )}
 
       {showReferForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Créer une référence</CardTitle>
-            <p className="text-sm text-[var(--gray-500)]">Le candidat devra accepter via le lien envoyé (valide 48 h). Un seul scout par candidat et par offre/bounty.</p>
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg font-semibold tracking-tight">Recommander un candidat</CardTitle>
+            <p className="text-sm text-[var(--muted-foreground)] leading-relaxed">
+              Choisissez une offre ou un bounty, indiquez le candidat à recommander, puis envoyez-lui le lien de consentement (valide 48 h). Un seul scout par candidat et par opportunité.
+            </p>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateReferral} className="space-y-4">
+          <CardContent className="space-y-6">
+            <div className="rounded-xl border border-[var(--primary)]/20 bg-[var(--accent)]/50 p-4">
+              <div className="flex gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)]/10">
+                  <HelpCircle className="h-5 w-5 text-[var(--primary)]" aria-hidden />
+                </div>
+                <div className="min-w-0 text-sm text-[var(--muted-foreground)]">
+                  <p className="font-medium text-[var(--foreground)]">En pratique</p>
+                  <ol className="mt-1.5 list-inside list-decimal space-y-0.5">
+                    <li>Sélectionnez l&apos;offre ou le bounty et saisissez l&apos;ID du profil candidat.</li>
+                    <li>Cliquez sur « Créer la référence » : un lien unique est généré.</li>
+                    <li>Envoyez ce lien au candidat (email, LinkedIn, message). Il doit l&apos;ouvrir et accepter sous 48 h.</li>
+                    <li>Une fois accepté, le recruteur voit la recommandation et peut contacter le candidat. Vous suivez les étapes et les gains dans « Mes références ».</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreateReferral} className="space-y-5">
               <div>
-                <Label>Type</Label>
-                <div className="mt-1 flex gap-4">
-                  <label className="flex items-center gap-2">
-                    <input type="radio" checked={referType === "job"} onChange={() => setReferType("job")} className="rounded" />
-                    <span>Offre d&apos;emploi</span>
+                <Label className="text-[var(--foreground)] font-medium">Pour quelle opportunité ?</Label>
+                <div className="mt-2 flex gap-6">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                    <input type="radio" checked={referType === "job"} onChange={() => setReferType("job")} className="h-4 w-4 rounded-full border-[var(--border)] text-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20" />
+                    <span>Une offre d&apos;emploi</span>
                   </label>
-                  <label className="flex items-center gap-2">
-                    <input type="radio" checked={referType === "bounty"} onChange={() => setReferType("bounty")} className="rounded" />
-                    <span>Bounty</span>
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                    <input type="radio" checked={referType === "bounty"} onChange={() => setReferType("bounty")} className="h-4 w-4 rounded-full border-[var(--border)] text-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20" />
+                    <span>Un bounty (récompense)</span>
                   </label>
                 </div>
               </div>
               {referType === "job" && (
-                <div className="space-y-1" ref={jobOfferComboRef}>
-                  <Label htmlFor="jobOfferSearch">Offre</Label>
+                <div className="space-y-2" ref={jobOfferComboRef}>
+                  <Label htmlFor="jobOfferSearch" className="text-[var(--foreground)] font-medium">Offre</Label>
                   <div className="relative max-w-xl">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
                     <Input
@@ -370,19 +424,19 @@ export default function TalentBrokerDashboardPage() {
                         if (jobOfferId) { setJobOfferId(""); setJobOfferSearch(""); }
                       }}
                       placeholder="Rechercher par intitulé ou entreprise…"
-                      className="pl-9 pr-9"
+                      className="rounded-xl border-[var(--border)] pl-9 pr-9 focus-visible:ring-2 focus-visible:ring-[var(--primary)]/20"
                       autoComplete="off"
                     />
                     <button
                       type="button"
                       onClick={() => setJobOfferOpen((v) => !v)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
                       aria-expanded={jobOfferOpen}
                     >
                       <ChevronDown className="h-4 w-4" />
                     </button>
                     {jobOfferOpen && (
-                      <ul className="absolute left-0 top-full z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg">
+                      <ul className="absolute left-0 top-full z-50 mt-1.5 max-h-64 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--popover)] py-1.5 shadow-[var(--shadow-md)]">
                       {jobOffersLoading ? (
                         <li className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-[var(--muted-foreground)]">
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -409,7 +463,7 @@ export default function TalentBrokerDashboardPage() {
                           <li key={o.id}>
                             <button
                               type="button"
-                              className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-[var(--muted)]"
+                              className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left rounded-lg transition-colors hover:bg-[var(--muted)]"
                               onClick={() => {
                                 setJobOfferId(o.id);
                                 setJobOfferSearch("");
@@ -447,8 +501,8 @@ export default function TalentBrokerDashboardPage() {
                 </div>
               )}
               {referType === "bounty" && (
-                <div className="space-y-1" ref={bountyComboRef}>
-                  <Label htmlFor="bountySearch">Bounty</Label>
+                <div className="space-y-2" ref={bountyComboRef}>
+                  <Label htmlFor="bountySearch" className="text-[var(--foreground)] font-medium">Bounty</Label>
                   <div className="relative max-w-xl">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
                     <Input
@@ -465,19 +519,19 @@ export default function TalentBrokerDashboardPage() {
                         if (bountyId) { setBountyId(""); setBountySearch(""); }
                       }}
                       placeholder="Rechercher par intitulé, offre ou montant…"
-                      className="pl-9 pr-9"
+                      className="rounded-xl border-[var(--border)] pl-9 pr-9 focus-visible:ring-2 focus-visible:ring-[var(--primary)]/20"
                       autoComplete="off"
                     />
                     <button
                       type="button"
                       onClick={() => setBountyOpen((v) => !v)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
                       aria-expanded={bountyOpen}
                     >
                       <ChevronDown className="h-4 w-4" />
                     </button>
                     {bountyOpen && (
-                      <ul className="absolute left-0 top-full z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg">
+                      <ul className="absolute left-0 top-full z-50 mt-1.5 max-h-64 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--popover)] py-1.5 shadow-[var(--shadow-md)]">
                         {(data?.openBounties?.length ?? 0) === 0 ? (
                           <li className="px-4 py-6 text-center text-sm text-[var(--muted-foreground)]">
                             Aucun bounty ouvert.
@@ -491,7 +545,7 @@ export default function TalentBrokerDashboardPage() {
                             <li key={b.id}>
                               <button
                                 type="button"
-                                className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-[var(--muted)]"
+                                className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left rounded-lg transition-colors hover:bg-[var(--muted)]"
                                 onClick={() => {
                                   setBountyId(b.id);
                                   setBountySearch("");
@@ -526,30 +580,44 @@ export default function TalentBrokerDashboardPage() {
                 </div>
               )}
               <div>
-                <Label htmlFor="candidateId">ID du profil candidat *</Label>
+                <Label htmlFor="candidateId" className="text-[var(--foreground)] font-medium">ID du profil candidat *</Label>
                 <Input
                   id="candidateId"
                   value={candidateId}
                   onChange={(e) => setCandidateId(e.target.value)}
-                  placeholder="ex. clxx..."
-                  className="mt-1 max-w-md font-mono text-sm"
+                  placeholder="Ex. clp1abc2def3..."
+                  className="mt-1.5 max-w-md rounded-xl border-[var(--border)] font-mono text-sm focus-visible:ring-2 focus-visible:ring-[var(--primary)]/20"
+                  aria-describedby="candidateId-help"
                 />
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Trouvable dans l&apos;URL du profil candidat (ex. /dashboard/candidates/clxx...).</p>
+                <p id="candidateId-help" className="mt-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+                  L&apos;ID figure dans l&apos;URL du profil : <code className="rounded-md bg-[var(--muted)] px-1.5 py-0.5 font-mono text-[var(--foreground)]">/dashboard/candidates/<strong>[ID]</strong></code>. Ouvrez la{" "}
+                  <Link href="/dashboard/search" target="_blank" rel="noopener noreferrer" className="text-[var(--primary)] font-medium hover:underline">
+                    Recherche candidats
+                  </Link>
+                  , cliquez sur un profil, puis copiez la partie après <code className="rounded-md bg-[var(--muted)] px-1.5 py-0.5 font-mono">/candidates/</code> dans la barre d&apos;adresse.
+                </p>
               </div>
-              {referError && <p className="text-sm text-red-600">{referError}</p>}
+              {referError && (
+                <div className="rounded-xl border border-red-200 bg-red-50/80 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300" role="alert">
+                  {referError}
+                </div>
+              )}
               {createdLink && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20">
-                  <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">Lien de consentement créé — envoyez-le au candidat :</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <code className="max-w-full truncate rounded bg-white/80 px-2 py-1 text-xs dark:bg-black/20">{createdLink}</code>
-                    <Button type="button" size="sm" variant="outline" onClick={copyLink} className="gap-1">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-800 dark:bg-emerald-950/30">
+                  <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Lien de consentement créé — envoyez-le au candidat</p>
+                  <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
+                    Par email, LinkedIn ou message. Le candidat a 48 h pour accepter. Après acceptation, le recruteur verra la recommandation.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <code className="max-w-full truncate rounded-lg bg-white/90 px-2.5 py-1.5 text-xs font-mono dark:bg-black/20">{createdLink}</code>
+                    <Button type="button" size="sm" variant="outline" onClick={copyLink} className="gap-1.5 shrink-0 rounded-xl">
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      {copied ? "Copié" : "Copier"}
+                      {copied ? "Copié" : "Copier le lien"}
                     </Button>
                   </div>
                 </div>
               )}
-              <Button type="submit" disabled={referSubmitting} className="gap-2">
+              <Button type="submit" disabled={referSubmitting} className="gap-2 rounded-xl font-medium shadow-sm">
                 {referSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 Créer la référence
               </Button>
@@ -559,69 +627,81 @@ export default function TalentBrokerDashboardPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Niveau</CardTitle>
-            <Trophy className="h-4 w-4 text-[var(--primary)]" />
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Niveau scout</CardTitle>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)]/10">
+              <Trophy className="h-4 w-4 text-[var(--primary)]" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{LEVEL_LABELS[scout.level] ?? scout.level}</p>
-            <p className="text-xs text-[var(--gray-500)]">
-              {scout.successfulPlacements} placement(s)
+            <p className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{LEVEL_LABELS[scout.level] ?? scout.level}</p>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+              {scout.successfulPlacements} placement{scout.successfulPlacements !== 1 ? "s" : ""}
               {placementsToNext > 0 && levelNext && (
-                <span className="block mt-0.5 text-[var(--primary)]">{placementsToNext} de plus pour {levelNext.next}</span>
+                <span className="mt-0.5 block font-medium text-[var(--primary)]">{placementsToNext} de plus pour {levelNext.next}</span>
               )}
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total gagné</CardTitle>
-            <DollarSign className="h-4 w-4 text-[var(--primary)]" />
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Gains totaux</CardTitle>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10">
+              <DollarSign className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{totalEarned.toFixed(2)} €</p>
-            <p className="text-xs text-[var(--gray-500)]">
+            <p className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{totalEarned.toFixed(2)} €</p>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
               dont réseau : {(scout.networkEarnedCents / 100).toFixed(2)} €
-              {typeof scout.earnedThisMonthCents === "number" && (
-                <span className="block mt-0.5 text-[var(--primary)]">Ce mois : {(scout.earnedThisMonthCents / 100).toFixed(2)} €</span>
+              {typeof scout.earnedThisMonthCents === "number" && scout.earnedThisMonthCents > 0 && (
+                <span className="mt-0.5 block font-medium text-[var(--primary)]">Ce mois : {(scout.earnedThisMonthCents / 100).toFixed(2)} €</span>
               )}
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Références</CardTitle>
-            <FileText className="h-4 w-4 text-[var(--primary)]" />
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Références</CardTitle>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)]/10">
+              <FileText className="h-4 w-4 text-[var(--primary)]" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{referrals.length}</p>
-            <p className="text-xs text-[var(--gray-500)]">en cours ou terminées</p>
+            <p className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{referrals.length}</p>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">en cours ou terminées</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Bounties ouverts</CardTitle>
-            <Briefcase className="h-4 w-4 text-[var(--primary)]" />
+            <CardTitle className="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Bounties à pourvoir</CardTitle>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10">
+              <Briefcase className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{openBounties.length}</p>
-            <p className="text-xs text-[var(--gray-500)]">à pourvoir</p>
+            <p className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{openBounties.length}</p>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">récompenses à gagner</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardHeader>
-            <CardTitle>Mes références</CardTitle>
-            <p className="text-sm text-[var(--gray-500)]">Dernières recommandations.</p>
+            <CardTitle className="text-base font-semibold tracking-tight">Mes références</CardTitle>
+            <p className="text-sm text-[var(--muted-foreground)]">Suivi des candidats recommandés et gains.</p>
           </CardHeader>
           <CardContent>
             {referrals.length === 0 ? (
-              <p className="text-sm text-[var(--gray-500)]">Aucune référence. Créez-en une avec le bouton ci-dessus.</p>
+              <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted)]/30 py-10 text-center">
+                <FileText className="mx-auto h-10 w-10 text-[var(--muted-foreground)]" />
+                <p className="mt-2 text-sm font-medium text-[var(--foreground)]">Aucune référence</p>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Créez-en une avec le bouton ci-dessus.</p>
+              </div>
             ) : (
-              <ul className="space-y-3">
+              <ul className="space-y-2">
                 {referrals.slice(0, 10).map((r) => {
                   const microSub = r.microSubmittedCents ?? 0;
                   const microInt = r.microInterviewCents ?? 0;
@@ -633,19 +713,19 @@ export default function TalentBrokerDashboardPage() {
                   if (microFin > 0) parts.push("75€");
                   const earnedLabel = parts.length ? parts.join(" + ") : null;
                   return (
-                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gray-200)] px-3 py-2">
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 transition-colors hover:bg-[var(--muted)]/50">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-[var(--foreground)]">
+                        <p className="font-medium text-[var(--foreground)] tracking-tight">
                           {r.candidate.firstName} {r.candidate.lastName}
                           {r.candidate.currentTitle && (
-                            <span className="ml-2 text-sm font-normal text-[var(--gray-500)]">— {r.candidate.currentTitle}</span>
+                            <span className="ml-2 text-sm font-normal text-[var(--muted-foreground)]">— {r.candidate.currentTitle}</span>
                           )}
                         </p>
-                        <p className="text-xs text-[var(--gray-500)]">
+                        <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                           {r.jobOffer?.title ?? r.bounty?.title ?? "—"}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                      <div className="flex shrink-0 flex-col items-end gap-1">
                         <StatusBadge status={r.status} />
                         {earnedLabel && (
                           <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400" title="Micro-récompenses (soumis / entretien / offre)">
@@ -654,9 +734,9 @@ export default function TalentBrokerDashboardPage() {
                           </span>
                         )}
                         {(r.commissionFullCents ?? 0) > 0 && (
-                          <span className="text-xs text-[var(--gray-500)]">
+                          <span className="text-xs text-[var(--muted-foreground)]">
                             Comm. J+90 : {(r.commissionFullCents! / 100).toFixed(0)} €
-                            {r.paidAt ? ` · Payé` : " · À venir"}
+                            {r.paidAt ? " · Payé" : " · À venir"}
                           </span>
                         )}
                       </div>
@@ -668,25 +748,31 @@ export default function TalentBrokerDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardHeader>
-            <CardTitle>Bounties ouverts</CardTitle>
-            <p className="text-sm text-[var(--gray-500)]">Soumettez des candidats pour ces postes.</p>
+            <CardTitle className="text-base font-semibold tracking-tight">Bounties à pourvoir</CardTitle>
+            <p className="text-sm text-[var(--muted-foreground)]">Récompense versée à l&apos;embauche du candidat recommandé.</p>
           </CardHeader>
           <CardContent>
             {openBounties.length === 0 ? (
-              <p className="text-sm text-[var(--gray-500)]">Aucun bounty ouvert pour le moment.</p>
+              <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted)]/30 py-10 text-center">
+                <Briefcase className="mx-auto h-10 w-10 text-[var(--muted-foreground)]" />
+                <p className="mt-2 text-sm font-medium text-[var(--foreground)]">Aucun bounty ouvert</p>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Aucun bounty ouvert pour le moment.</p>
+              </div>
             ) : (
-              <ul className="space-y-3">
+              <ul className="space-y-2">
                 {openBounties.slice(0, 8).map((b) => (
-                  <li key={b.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--gray-200)] px-3 py-2 transition-colors hover:bg-[var(--gray-50)]">
+                  <li key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 transition-colors hover:bg-[var(--muted)]/50">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-[var(--foreground)]">{b.title}</p>
-                      <p className="text-xs text-[var(--gray-500)]">
-                        {b.jobOffer?.title ?? ""} {b.jobOffer?.location ? ` · ${b.jobOffer.location}` : ""}
+                      <p className="font-medium text-[var(--foreground)] tracking-tight">{b.title}</p>
+                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+                        {b.jobOffer?.title ?? ""}
+                        {b.jobOffer?.location ? ` · ${b.jobOffer.location}` : ""}
+                        {b.deadline ? ` · Limite ${new Date(b.deadline).toLocaleDateString("fr-FR")}` : ""}
                       </p>
                     </div>
-                    <span className="shrink-0 font-semibold text-[var(--primary)]">{(b.rewardCents / 100).toFixed(0)} €</span>
+                    <span className="shrink-0 rounded-lg bg-[var(--primary)]/10 px-2.5 py-1 font-semibold text-[var(--primary)]" title="Récompense">{(b.rewardCents / 100).toFixed(0)} €</span>
                   </li>
                 ))}
               </ul>

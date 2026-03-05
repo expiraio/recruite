@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = bodySchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
     }
     const { type, text, kind, title, skillNames, targetRole, targetSkills } = parsed.data;
 
@@ -72,39 +72,39 @@ export async function POST(request: Request) {
       case "summary": {
         const input = text ?? profileContext ?? "";
         const result = await generateSummary(input);
-        return NextResponse.json(result != null ? { summary: result } : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? { summary: result } : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       case "enhanceDescription": {
-        if (!text) return NextResponse.json({ error: "text required" }, { status: 400 });
+        if (!text) return NextResponse.json({ error: "Le champ text est requis." }, { status: 400 });
         const result = await enhanceDescription(text, { kind: kind ?? "experience", title });
-        return NextResponse.json(result != null ? { enhanced: result } : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? { enhanced: result } : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       case "skillsAnalysis": {
         const skills = skillNames ?? full?.skills?.map((s) => s.skill.name) ?? [];
         const result = await analyzeSkills(skills, profileContext);
-        return NextResponse.json(result != null ? result : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? result : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       case "skillSuggestions": {
         const ctx = profileContext ?? text ?? "";
         const result = await suggestSkills(ctx, targetRole);
-        return NextResponse.json(result != null ? { suggestions: result } : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? { suggestions: result } : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       case "gapAnalysis": {
         const current = skillNames ?? full?.skills?.map((s) => s.skill.name) ?? [];
         const target = targetRole ?? targetSkills ?? "";
         if (!target) return NextResponse.json({ error: "targetRole or targetSkills required" }, { status: 400 });
         const result = await gapAnalysis(current, target);
-        return NextResponse.json(result != null ? result : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? result : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       case "certificationRecommendations": {
         const ctx = profileContext ?? text ?? "";
         const result = await certificationRecommendations(ctx, targetRole);
-        return NextResponse.json(result != null ? { recommendations: result } : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? { recommendations: result } : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       case "softSkillsRecommendations": {
         const ctx = profileContext ?? text ?? "";
         const result = await softSkillsRecommendations(ctx);
-        return NextResponse.json(result != null ? { recommendations: result } : { error: "Generation failed or disabled" });
+        return NextResponse.json(result != null ? { recommendations: result } : { error: "Génération impossible (service désactivé ou erreur)." });
       }
       default:
         return NextResponse.json({ error: "Unknown type" }, { status: 400 });
@@ -112,6 +112,6 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Content generate error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la génération. Réessayez." }, { status: 500 });
   }
 }

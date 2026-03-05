@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   BarChart,
@@ -33,8 +33,11 @@ import {
   CircleAlert,
   Calendar,
   MessageSquare,
+  RefreshCw,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip as UiTooltip } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 
 type RecruitmentStats = {
@@ -49,6 +52,8 @@ type RecruitmentStats = {
   funnel: Record<string, number>;
   funnelLabels: Record<string, string>;
   volumeBySource: { source: string; count: number }[];
+  conversionBySource?: Array<{ source: string; total: number; hired: number; hiredRatePercent: number | null }>;
+  attributionBySource?: Array<{ source: string; count: number; totalCostCents: number; costPerApplicationCents: number | null }>;
   volumeByAgency?: { agencyId: string; agencyName: string; count: number }[];
   referredCount?: number;
   candidatsEnAttente: number;
@@ -73,6 +78,11 @@ type RecruitmentStats = {
       totalHiredWithConsent: number;
       met: boolean;
     }>;
+  };
+  blindFirstEquity?: {
+    totalBlind: number;
+    interestBeforeReveal: number;
+    percentInterestBeforeReveal: number;
   };
   forecast?: {
     bottleneck?: { fromStage: string; toStage: string; fromLabel: string; toLabel: string; conversionRate: number };
@@ -130,15 +140,27 @@ export function RecruitmentDashboardBlock() {
   const [nlChartType, setNlChartType] = useState<string | null>(null);
   const [nlLoading, setNlLoading] = useState(false);
 
-  const fetchStats = useCallback(() => {
+  const cacheRef = useRef<{ key: string; at: number } | null>(null);
+  const CACHE_MS = 60_000;
+
+  const fetchStats = useCallback((force?: boolean) => {
+    const key = `${days}-${scope}`;
+    if (!force && cacheRef.current?.key === key && Date.now() - cacheRef.current.at < CACHE_MS) return;
     setLoading(true);
     fetch(`/api/recruiters/recruitment-stats?days=${days}&scope=${scope}`)
       .then((r) => {
-        if (!r.ok) throw new Error("Erreur chargement");
+        if (!r.ok) {
+          return r.json().catch(() => ({})).then((data: { error?: string }) => {
+            throw new Error(data.error ?? "Impossible de charger les statistiques recrutement.");
+          });
+        }
         return r.json();
       })
-      .then(setData)
-      .catch(() => setError("Impossible de charger les statistiques recrutement."))
+      .then((d) => {
+        setData(d);
+        cacheRef.current = { key, at: Date.now() };
+      })
+      .catch((e: Error) => setError(e?.message ?? "Impossible de charger les statistiques recrutement."))
       .finally(() => setLoading(false));
   }, [days, scope]);
 
@@ -173,7 +195,7 @@ export function RecruitmentDashboardBlock() {
       toast.success("Objectif DEI ajouté");
       setDeiGoalFormOpen(false);
       setDeiGoalForm({ dimensionValue: "female", targetPercentage: 40, deadline: "" });
-      fetchStats();
+      fetchStats(true);
     } finally {
       setDeiGoalSubmitting(false);
     }
@@ -184,12 +206,13 @@ export function RecruitmentDashboardBlock() {
     setDeiGoalDeletingId(goalId);
     try {
       const res = await fetch(`/api/recruiters/company/dei-goals/${goalId}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error("Erreur lors de la suppression");
+        toast.error((data as { error?: string }).error ?? "Erreur lors de la suppression. Réessayez.");
         return;
       }
       toast.success("Objectif supprimé");
-      fetchStats();
+      fetchStats(true);
     } finally {
       setDeiGoalDeletingId(null);
     }
@@ -217,17 +240,37 @@ export function RecruitmentDashboardBlock() {
   if (loading && !data) {
     return (
       <div className="space-y-6">
-        <div className="h-48 animate-pulse rounded-xl bg-muted" />
-        <div className="h-32 animate-pulse rounded-xl bg-muted" />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="h-9 w-24 animate-pulse rounded-xl bg-[var(--muted)]" />
+          <div className="h-9 w-32 animate-pulse rounded-xl bg-[var(--muted)]" />
+          <div className="h-9 w-40 animate-pulse rounded-xl bg-[var(--muted)]" />
+        </div>
+        <div className="h-48 animate-pulse rounded-2xl bg-[var(--muted)]/50" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="h-40 animate-pulse rounded-2xl bg-[var(--muted)]/50" />
+          <div className="h-40 animate-pulse rounded-2xl bg-[var(--muted)]/50" />
+        </div>
+        <p className="text-center text-sm text-[var(--muted-foreground)]">Chargement des indicateurs…</p>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
-        <CardContent className="py-8 text-center text-[var(--muted-foreground)]">
-          {error ?? "Aucune donnée"}
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
+        <CardContent className="flex flex-col items-center justify-center py-10 text-center">
+          <p className="text-[var(--muted-foreground)]">{error ?? "Aucune donnée"}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-4 gap-2"
+            onClick={() => { setError(null); fetchStats(true); }}
+            aria-label="Réessayer de charger les indicateurs"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Réessayer
+          </Button>
         </CardContent>
       </Card>
     );
@@ -241,6 +284,12 @@ export function RecruitmentDashboardBlock() {
 
   return (
     <div className="space-y-6">
+      {loading && (
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 px-3 py-2 text-sm text-[var(--muted-foreground)]">
+          <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
+          Mise à jour des indicateurs…
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-sm font-medium text-[var(--foreground)]">Période</label>
         <select
@@ -265,6 +314,18 @@ export function RecruitmentDashboardBlock() {
             </select>
           </>
         )}
+        <span className="text-xs text-[var(--muted-foreground)]">Cache 1 min</span>
+        <UiTooltip content="Actualiser les indicateurs" side="bottom">
+          <button
+            type="button"
+            onClick={() => fetchStats(true)}
+            disabled={loading}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] disabled:opacity-50"
+            aria-label="Actualiser les indicateurs"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+        </UiTooltip>
         <a
           href={`/api/recruiters/recruitment-stats/export?days=${days}&scope=${scope}`}
           download
@@ -275,7 +336,7 @@ export function RecruitmentDashboardBlock() {
         </a>
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-[var(--muted-foreground)]" />
@@ -321,7 +382,7 @@ export function RecruitmentDashboardBlock() {
                   <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                   <Tooltip
                     contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px" }}
-                    formatter={(value: number) => [value, "Candidatures"]}
+                    formatter={(value: number | undefined) => [value ?? 0, "Candidatures"]}
                     labelFormatter={(label) => label}
                   />
                   <Bar dataKey="count" fill="var(--chart-1)" radius={[4, 4, 0, 0]} name="Candidatures" />
@@ -342,7 +403,7 @@ export function RecruitmentDashboardBlock() {
                   <YAxis type="category" dataKey="label" width={100} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                   <Tooltip
                     contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "8px" }}
-                    formatter={(value: number) => [value, "Candidatures"]}
+                    formatter={(value: number | undefined) => [value ?? 0, "Candidatures"]}
                     labelFormatter={(label) => label}
                   />
                   <Bar dataKey="count" fill="var(--chart-2)" radius={[0, 4, 4, 0]} name="Candidatures" />
@@ -408,7 +469,7 @@ export function RecruitmentDashboardBlock() {
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -426,7 +487,7 @@ export function RecruitmentDashboardBlock() {
             </div>
           </CardContent>
         </Card>
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -444,7 +505,7 @@ export function RecruitmentDashboardBlock() {
             </div>
           </CardContent>
         </Card>
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -463,7 +524,7 @@ export function RecruitmentDashboardBlock() {
           </CardContent>
         </Card>
         <Link href="/dashboard/applications?stale=1" className="block transition-opacity hover:opacity-90" aria-label="Voir les candidatures">
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -484,7 +545,7 @@ export function RecruitmentDashboardBlock() {
         </Link>
         {(data.totalCostCents != null || data.costPerHireCents != null) && (
           <>
-            <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+            <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
               <CardContent className="pt-6">
                 <div className="flex items-start gap-4">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400">
@@ -503,7 +564,7 @@ export function RecruitmentDashboardBlock() {
               </CardContent>
             </Card>
             {data.costPerHireCents != null && data.costPerHireCents > 0 && (
-              <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+              <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400">
@@ -525,7 +586,7 @@ export function RecruitmentDashboardBlock() {
           </>
         )}
         {(data.npsResponseCount ?? 0) > 0 && (
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -545,7 +606,7 @@ export function RecruitmentDashboardBlock() {
           </Card>
         )}
         {(data.dei?.totalWithConsent ?? 0) > 0 && (
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400">
@@ -554,7 +615,7 @@ export function RecruitmentDashboardBlock() {
                 <div>
                   <p className="text-sm font-medium text-[var(--muted-foreground)]">Diversité (anonymisées)</p>
                   <p className="mt-1 text-3xl font-semibold tracking-tight text-[var(--foreground)]">
-                    {data.dei.totalWithConsent}
+                    {data.dei?.totalWithConsent ?? 0}
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                     candidatures avec consentement sur la période
@@ -566,9 +627,9 @@ export function RecruitmentDashboardBlock() {
         )}
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
         <CardHeader>
-          <h3 className="text-base font-semibold text-[var(--foreground)]">Pipeline candidatures</h3>
+          <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Pipeline candidatures</h3>
           <p className="text-sm text-[var(--muted-foreground)]">
             Répartition par étape (période : {data.periodDays} jours)
           </p>
@@ -616,9 +677,9 @@ export function RecruitmentDashboardBlock() {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
           <CardHeader>
-            <h3 className="text-base font-semibold text-[var(--foreground)]">Volume par source</h3>
+            <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Volume par source</h3>
             <p className="text-sm text-[var(--muted-foreground)]">
               Origine des candidatures (UTM / source)
             </p>
@@ -662,9 +723,9 @@ export function RecruitmentDashboardBlock() {
           </CardContent>
         </Card>
         {(data.volumeByAgency?.length ?? 0) > 0 && (
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
             <CardHeader>
-              <h3 className="text-base font-semibold text-[var(--foreground)]">Candidatures par agence</h3>
+              <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Candidatures par agence</h3>
               <p className="text-sm text-[var(--muted-foreground)]">
                 Candidatures attribuées à une agence (AgencyHub)
               </p>
@@ -684,9 +745,64 @@ export function RecruitmentDashboardBlock() {
             </CardContent>
           </Card>
         )}
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+        {((data.conversionBySource?.length ?? 0) > 0 || (data.attributionBySource?.length ?? 0) > 0) && (
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)] lg:col-span-2">
+            <CardHeader>
+              <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Attribution & ROI par source</h3>
+              <p className="text-sm text-[var(--muted-foreground)]">
+                Taux d&apos;embauche et coût par candidature par canal (coûts issus des annonces multiposting)
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)]">
+                      <th className="pb-2 pr-4 text-left font-medium text-[var(--foreground)]">Source</th>
+                      <th className="pb-2 pr-4 text-right font-medium text-[var(--foreground)]">Candidatures</th>
+                      <th className="pb-2 pr-4 text-right font-medium text-[var(--foreground)]">Embauchés</th>
+                      <th className="pb-2 pr-4 text-right font-medium text-[var(--foreground)]">Taux embauche</th>
+                      <th className="pb-2 pr-4 text-right font-medium text-[var(--foreground)]">Coût total</th>
+                      <th className="pb-2 text-right font-medium text-[var(--foreground)]">Coût / candidature</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data.attributionBySource ?? data.conversionBySource ?? []).length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-4 text-center text-[var(--muted-foreground)]">
+                          Aucune donnée sur la période.
+                        </td>
+                      </tr>
+                    ) : (
+                      (data.attributionBySource ?? []).map((row) => {
+                        const conv = data.conversionBySource?.find((c) => c.source === row.source);
+                        return (
+                          <tr key={row.source} className="border-b border-[var(--border)]/50">
+                            <td className="py-2 pr-4 font-medium text-[var(--foreground)]">{sourceLabel(row.source)}</td>
+                            <td className="py-2 pr-4 text-right tabular-nums text-[var(--foreground)]">{row.count}</td>
+                            <td className="py-2 pr-4 text-right tabular-nums text-[var(--foreground)]">{conv?.hired ?? "—"}</td>
+                            <td className="py-2 pr-4 text-right tabular-nums text-[var(--foreground)]">
+                              {conv?.hiredRatePercent != null ? `${conv.hiredRatePercent} %` : "—"}
+                            </td>
+                            <td className="py-2 pr-4 text-right tabular-nums text-[var(--foreground)]">
+                              {row.totalCostCents > 0 ? `${(row.totalCostCents / 100).toFixed(2)} €` : "—"}
+                            </td>
+                            <td className="py-2 text-right tabular-nums text-[var(--foreground)]">
+                              {row.costPerApplicationCents != null ? `${(row.costPerApplicationCents / 100).toFixed(2)} €` : "—"}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
           <CardHeader>
-            <h3 className="text-base font-semibold text-[var(--foreground)]">Résumé</h3>
+            <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Résumé</h3>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-[var(--muted-foreground)]">
             <p>
@@ -715,7 +831,7 @@ export function RecruitmentDashboardBlock() {
       </div>
 
       {data.forecast && (data.forecast.bottleneck || (data.forecast.openOffersEstimate?.length ?? 0) > 0) && (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
           <CardHeader>
             <h3 className="text-base font-semibold text-[var(--foreground)] flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-[var(--primary)]" />
@@ -762,11 +878,11 @@ export function RecruitmentDashboardBlock() {
         </Card>
       )}
 
-      {(data.dei?.totalWithConsent ?? 0) > 0 && data.dei.byGender && (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+      {(data.dei?.totalWithConsent ?? 0) > 0 && data.dei?.byGender && (
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-[var(--foreground)]">Diversité — répartition par genre</h3>
+              <h3 className="text-base font-semibold tracking-tight text-[var(--foreground)]">Diversité — répartition par genre</h3>
               <p className="text-sm text-[var(--muted-foreground)]">
                 Candidatures avec consentement (anonymisées, agrégat uniquement)
               </p>
@@ -791,7 +907,7 @@ export function RecruitmentDashboardBlock() {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(data.dei.byGender)
+                  {Object.entries(data.dei?.byGender ?? {})
                     .filter(([, v]) => v.total > 0)
                     .map(([key, v]) => (
                       <tr key={key} className="border-b border-[var(--border)]/50">
@@ -802,13 +918,13 @@ export function RecruitmentDashboardBlock() {
                     ))}
                 </tbody>
               </table>
-              {Object.values(data.dei.byGender).every((v) => v.total === 0) && (
+              {Object.values(data.dei?.byGender ?? {}).every((v) => v.total === 0) && (
                 <p className="py-4 text-center text-sm text-[var(--muted-foreground)]">
                   Aucune répartition par genre sur la période.
                 </p>
               )}
             </div>
-            {data.dei.byStage && Object.keys(data.dei.byStage).length > 0 && (
+            {data.dei?.byStage && Object.keys(data.dei.byStage).length > 0 && (
               <div className="mt-6 pt-6 border-t border-[var(--border)]">
                 <p className="text-sm font-medium text-[var(--foreground)] mb-2">Répartition par étape du pipeline</p>
                 <p className="text-xs text-[var(--muted-foreground)] mb-3">
@@ -860,8 +976,33 @@ export function RecruitmentDashboardBlock() {
         </Card>
       )}
 
+      {data.blindFirstEquity && data.blindFirstEquity.totalBlind > 0 && (
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
+          <CardHeader>
+            <h3 className="text-base font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <EyeOff className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+              Blind First — score d&apos;équité
+            </h3>
+            <p className="text-sm text-[var(--muted-foreground)]">
+              Candidatures en mode anonyme : part pour lesquelles vous avez exprimé un intérêt (présélection / entretien) avant de révéler l&apos;identité.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-baseline gap-4">
+              <div>
+                <span className="text-2xl font-bold text-[var(--foreground)] tabular-nums">{data.blindFirstEquity.percentInterestBeforeReveal} %</span>
+                <span className="ml-1 text-sm text-[var(--muted-foreground)]">révélations après intérêt</span>
+              </div>
+              <div className="text-sm text-[var(--muted-foreground)]">
+                {data.blindFirstEquity.interestBeforeReveal} / {data.blindFirstEquity.totalBlind} candidatures anonymes
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {data.hasCompany && (data.dei?.goalProgress?.length ?? 0) > 0 && (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
             <div>
               <h3 className="text-base font-semibold text-[var(--foreground)] flex items-center gap-2">
@@ -891,7 +1032,7 @@ export function RecruitmentDashboardBlock() {
               </p>
             )}
             <ul className="space-y-3">
-              {data.dei.goalProgress!.map((p) => (
+              {(data.dei?.goalProgress ?? []).map((p) => (
                 <li
                   key={p.goalId}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 px-4 py-3"
@@ -986,7 +1127,7 @@ export function RecruitmentDashboardBlock() {
       )}
 
       {data.hasCompany && scope === "company" && (data.dei?.goals?.length ?? 0) === 0 && (data.dei?.totalWithConsent ?? 0) > 0 && (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
           <CardContent className="py-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>

@@ -40,36 +40,38 @@ function VerifyEmailContent() {
   }, [token]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--feed-bg)] py-12">
-      <div className="layout-container flex justify-center"><Card className="card-linkedin w-full max-w-[400px] border-[var(--gray-200)] shadow-[var(--shadow)]">
-        <CardHeader className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight">Vérification de l’email</h1>
-        </CardHeader>
-        <CardContent className="space-y-4 px-8 pb-8 pt-0">
-          {status === "loading" && (
-            <div className="flex flex-col items-center gap-3">
-              <div className="spinner-li" />
-              <p className="text-center text-sm text-[var(--gray-500)]">Vérification en cours…</p>
-            </div>
-          )}
-          {status === "success" && (
-            <>
-              <p className="text-center text-sm text-[var(--foreground)]">{message}</p>
-              <Button asChild className="btn-primary-li w-full">
-                <Link href="/login">Se connecter</Link>
-              </Button>
-            </>
-          )}
-          {status === "error" && (
-            <>
-              <p className="text-center text-sm text-destructive">{message}</p>
-              <Button asChild className="btn-primary-li w-full">
-                <Link href="/login">Retour à la connexion</Link>
-              </Button>
-            </>
-          )}
-        </CardContent>
-      </Card></div>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--feed-bg)] py-12 px-4">
+      <div className="layout-container flex w-full max-w-[400px] justify-center">
+        <Card className="w-full rounded-2xl border-[var(--border)] shadow-[var(--shadow)]">
+          <CardHeader className="text-center">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">Vérification de l&apos;email</h1>
+          </CardHeader>
+          <CardContent className="space-y-4 px-8 pb-8 pt-0">
+            {status === "loading" && (
+              <div className="flex flex-col items-center gap-3" role="status" aria-label="Vérification en cours">
+                <div className="spinner-li" aria-hidden />
+                <p className="text-center text-sm text-[var(--gray-500)]">Vérification en cours…</p>
+              </div>
+            )}
+            {status === "success" && (
+              <>
+                <p className="text-center text-sm text-[var(--foreground)]" role="status" aria-live="polite">{message}</p>
+                <Button asChild className="w-full min-h-[44px]">
+                  <Link href="/login">Se connecter</Link>
+                </Button>
+              </>
+            )}
+            {status === "error" && (
+              <>
+                <p className="text-center text-sm text-[var(--destructive)]" role="alert" aria-live="polite">{message}</p>
+                <Button asChild className="w-full min-h-[44px]">
+                  <Link href="/login">Retour à la connexion</Link>
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

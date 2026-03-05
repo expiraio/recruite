@@ -33,11 +33,23 @@ export async function generateMetadata({
     select: { companyName: true, description: true },
   });
   if (!company) return { title: "Entreprise introuvable" };
+  const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+  const desc =
+    company.description?.slice(0, 160) ??
+    `Offres d'emploi chez ${company.companyName}. Consultez les postes ouverts et postulez.`;
   return {
     title: `Carrières | ${company.companyName}`,
-    description:
-      company.description?.slice(0, 160) ??
-      `Offres d'emploi chez ${company.companyName}. Consultez les postes ouverts et postulez.`,
+    description: desc,
+    openGraph: {
+      title: `Carrières | ${company.companyName}`,
+      description: desc,
+      url: `${SITE_URL}/careers/${companyId}`,
+      type: "website",
+      siteName: "CVthèque",
+    },
+    alternates: { canonical: `${SITE_URL}/careers/${companyId}` },
+    robots: { index: true, follow: true },
+    other: { "geo.region": "FR" },
   };
 }
 
@@ -66,6 +78,17 @@ export default async function CareerSitePage({
   });
   if (!company) notFound();
 
+  const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Accueil", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Offres", item: `${SITE_URL}/offres` },
+      { "@type": "ListItem", position: 3, name: company.companyName, item: `${SITE_URL}/careers/${companyId}` },
+    ],
+  };
+
   const offers = await prisma.jobOffer.findMany({
     where: { companyId, status: "published" },
     orderBy: { publishedAt: "desc" },
@@ -81,9 +104,22 @@ export default async function CareerSitePage({
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
       <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-        <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+        <main id="main-content" className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+          <nav aria-label="Fil d'Ariane" className="mb-6">
+            <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--muted-foreground)]">
+              <li><Link href="/" className="hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Accueil</Link></li>
+              <li aria-hidden className="text-[var(--gray-400)]">/</li>
+              <li><Link href="/offres" className="hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Offres</Link></li>
+              <li aria-hidden className="text-[var(--gray-400)]">/</li>
+              <li className="font-medium text-[var(--foreground)] truncate max-w-[12rem] sm:max-w-xs" title={company.companyName}>{company.companyName}</li>
+            </ol>
+          </nav>
           {company.coverImageUrl && (
             <div className="relative mb-8 h-44 w-full overflow-hidden rounded-2xl bg-[var(--muted)] shadow-[var(--shadow-sm)] sm:h-52">
               {/* eslint-disable-next-line @next/next/no-img-element */}

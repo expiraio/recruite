@@ -353,3 +353,64 @@ export async function generateJobDecode(context: {
     return null;
   }
 }
+
+export type DevisLineSuggestion = {
+  description: string;
+  quantity: number;
+  unitPriceEuros: number;
+  unit?: string;
+};
+
+/** Generate a short devis subject from client name and optional company. */
+export async function generateDevisSubject(
+  clientName: string,
+  clientCompany?: string
+): Promise<string | null> {
+  if (!isOllamaEnabled() || !clientName?.trim()) return null;
+  const name = clientName.trim().slice(0, 200);
+  const company = clientCompany?.trim().slice(0, 200) ?? "";
+  try {
+    const out = await ollamaGenerate({
+      system: SYS + " Réponds UNIQUEMENT avec l'objet du devis, une phrase courte (ex: Prestation de recrutement, Mission de conseil). Pas de guillemets ni préambule. Maximum 80 caractères.",
+      prompt: `Suggère un objet de devis professionnel pour le client suivant.${company ? ` Société: ${company}.` : ""} Contact: ${name}.`,
+      temperature: 0.3,
+    });
+    return out?.trim()?.slice(0, 150).replace(/^["']|["']$/g, "") ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Suggest devis line items (description, quantity, unit, price in euros) based on subject and optional client. */
+export async function suggestDevisLineItems(context: {
+  subject?: string;
+  clientName?: string;
+  clientCompany?: string;
+}): Promise<DevisLineSuggestion[] | null> {
+  if (!isOllamaEnabled()) return null;
+  const { subject, clientName, clientCompany } = context;
+  const ctx = [subject, clientName, clientCompany].filter(Boolean).join(" — ").trim().slice(0, 500) || "Prestation de service";
+  try {
+    const out = await ollamaGenerate({
+      system:
+        SYS +
+        ' Réponds UNIQUEMENT avec un objet JSON: { "lines": [ { "description": "libellé court", "quantity": 1, "unitPriceEuros": 1500, "unit": "forfait" }, ... ] }. 1 à 4 lignes. unit: forfait, jour, heure, mois. unitPriceEuros: nombre entier ou décimal. Descriptions en français, professionnelles.',
+      prompt: `Suggère 1 à 4 lignes de devis typiques pour: ${ctx}. Exemples: Prestation recrutement (forfait), Accompagnement (jour), Conseil (heure). Prix réalistes en euros.`,
+      format: "json",
+      temperature: 0.3,
+    });
+    const parsed = safeJson<{ lines?: Array<{ description?: string; quantity?: number; unitPriceEuros?: number; unit?: string }> }>(out);
+    if (!parsed?.lines || !Array.isArray(parsed.lines)) return null;
+    return parsed.lines
+      .slice(0, 4)
+      .filter((x) => x && typeof x.description === "string" && x.description.trim())
+      .map((x) => ({
+        description: String(x.description).trim().slice(0, 300),
+        quantity: typeof x.quantity === "number" && x.quantity > 0 ? Math.min(100, Math.round(x.quantity)) : 1,
+        unitPriceEuros: typeof x.unitPriceEuros === "number" && x.unitPriceEuros >= 0 ? Math.min(999999, x.unitPriceEuros) : 0,
+        unit: typeof x.unit === "string" && x.unit.trim() ? x.unit.trim().slice(0, 20) : "forfait",
+      }));
+  } catch {
+    return null;
+  }
+}

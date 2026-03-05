@@ -21,7 +21,7 @@ export async function GET(
     const seq = await prisma.outreachSequence.findFirst({
       where: { id: sequenceId, recruiterId: profile.id },
     });
-    if (!seq) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!seq) return NextResponse.json({ error: "Séquence d'outreach introuvable." }, { status: 404 });
     const recipients = await prisma.outreachRecipient.findMany({
       where: { sequenceId },
       orderBy: { createdAt: "desc" },
@@ -50,7 +50,7 @@ export async function GET(
     );
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -70,11 +70,11 @@ export async function POST(
       where: { id: sequenceId, recruiterId: profile.id },
       include: { steps: { orderBy: { stepOrder: "asc" }, take: 1 } },
     });
-    if (!seq) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!seq) return NextResponse.json({ error: "Séquence d'outreach introuvable." }, { status: 404 });
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
     }
     const candidateId = parsed.data.candidateId;
     const candidate = await prisma.candidateProfile.findUnique({
@@ -124,6 +124,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

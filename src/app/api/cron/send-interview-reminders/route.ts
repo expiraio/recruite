@@ -44,8 +44,6 @@ export async function GET(req: NextRequest) {
         candidate: {
           include: {
             user: { select: { id: true, email: true } },
-            firstName: true,
-            phone: true,
           },
         },
         recruiter: {

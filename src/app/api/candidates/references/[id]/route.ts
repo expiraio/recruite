@@ -23,10 +23,10 @@ export async function PATCH(
     const ref = await prisma.candidateReference.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!ref) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!ref) return NextResponse.json({ error: "Référence introuvable." }, { status: 404 });
     const body = await _request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const data: Record<string, unknown> = {};
     if (parsed.data.name !== undefined) data.name = parsed.data.name.trim();
     if (parsed.data.role !== undefined) data.role = parsed.data.role?.trim() || null;
@@ -42,7 +42,7 @@ export async function PATCH(
     return NextResponse.json(updated);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour de la référence. Réessayez." }, { status: 500 });
   }
 }
 
@@ -56,7 +56,7 @@ export async function DELETE(
     const ref = await prisma.candidateReference.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!ref) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!ref) return NextResponse.json({ error: "Référence introuvable." }, { status: 404 });
     await prisma.candidateReference.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (e) {

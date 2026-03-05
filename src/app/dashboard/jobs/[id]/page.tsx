@@ -1,8 +1,8 @@
 import { auth } from "@/auth";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { JobOfferDetail } from "@/components/dashboard/JobOfferDetail";
+import { BackLink } from "@/components/dashboard/BackLink";
 import {
   getCandidateProfileForMatch,
   getCandidateProfileForMatchReel,
@@ -147,13 +147,7 @@ export default async function JobDetailPage({
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
-        <Link href="/dashboard/jobs" className="hover:text-[var(--foreground)]">
-          Offres
-        </Link>
-        <span aria-hidden>/</span>
-        <span className="truncate text-[var(--foreground)]">{offer.title}</span>
-      </nav>
+      <BackLink href="/dashboard/jobs" label="Retour aux offres" />
       <JobOfferDetail
         offer={offer}
         matchScore={matchScore}

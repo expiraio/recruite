@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
     });
     const html = body.replace(/\n/g, "<br>\n");
 
-    const result = await sendEmail({ to: email, subject, html, text });
+    const result = await sendEmail({ to: email, subject, html, text: body });
     if (!result.ok) continue;
 
     const nextStep = rec.sequence.steps[rec.currentStepIndex + 1];

@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       limit: searchParams.get("limit") ?? undefined,
     });
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid query" }, { status: 400 });
+      return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
     }
 
     const where: { status?: InvoiceStatus; type?: InvoiceType; recruiterId?: string } = {};
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ invoices });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to list invoices" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des factures. Réessayez." }, { status: 500 });
   }
 }
 
@@ -66,15 +66,15 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
     }
 
     const data = parsed.data;
     if (!data.recruiterId && !data.recipientUserId) {
-      return NextResponse.json({ error: "Provide recruiterId or recipientUserId" }, { status: 400 });
+      return NextResponse.json({ error: "Indiquez recruiterId ou recipientUserId." }, { status: 400 });
     }
     if (data.recruiterId && data.recipientUserId) {
-      return NextResponse.json({ error: "Provide only one of recruiterId or recipientUserId" }, { status: 400 });
+      return NextResponse.json({ error: "Indiquez uniquement recruiterId ou recipientUserId, pas les deux." }, { status: 400 });
     }
 
     const number = await getNextInvoiceNumber();
@@ -101,6 +101,6 @@ export async function POST(request: Request) {
     return NextResponse.json(invoice);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to create invoice" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création de la facture. Réessayez." }, { status: 500 });
   }
 }

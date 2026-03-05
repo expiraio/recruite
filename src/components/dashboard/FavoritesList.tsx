@@ -248,7 +248,8 @@ export function FavoritesList({
       if (previewFavorite?.candidateId === candidateId) setPreviewFavorite(null);
       toast.success("Retiré des favoris");
     } else {
-      toast.error("Erreur lors du retrait");
+      const data = await res.json().catch(() => ({}));
+      toast.error((data as { error?: string }).error ?? "Erreur lors du retrait. Réessayez.");
     }
   }
 
@@ -291,7 +292,7 @@ export function FavoritesList({
 
   if (list.length === 0) {
     return (
-      <Card className={`overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] ${className}`}>
+      <Card className={`overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] ${className}`}>
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--muted)]">
             <Heart className="h-7 w-7 text-[var(--muted-foreground)]" />
@@ -347,7 +348,7 @@ export function FavoritesList({
         </div>
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+      <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
         <CardContent className="p-4">
           <div className="mb-3 flex items-center gap-2 text-sm font-medium text-[var(--muted-foreground)]">
             <SlidersHorizontal className="h-4 w-4" />
@@ -457,7 +458,7 @@ export function FavoritesList({
 
       {viewMode === "cards" ? (
         filteredList.length === 0 ? (
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
             <CardContent className="py-12 text-center">
               <p className="font-medium text-[var(--foreground)]">Aucun résultat</p>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
@@ -492,7 +493,7 @@ export function FavoritesList({
                         <h3 className="font-semibold truncate">
                           {c.firstName} {c.lastName}
                         </h3>
-                        {c.currentTitle && <p className="mt-1 text-sm text-muted-foreground line-clamp-1">{c.currentTitle}</p>}
+                        {c.currentTitle && <p className="mt-1 text-sm text-[var(--muted-foreground)] line-clamp-1">{c.currentTitle}</p>}
                         {c.location && <p className="text-sm text-[var(--muted)] flex items-center gap-1 mt-0.5"><MapPin className="h-3.5 w-3.5 shrink-0" />{c.location}</p>}
                       </div>
                       {offerForScore && (
@@ -515,15 +516,15 @@ export function FavoritesList({
                               </span>
                             </Tooltip>
                           ) : null}
-                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         </div>
                       )}
-                      {!offerForScore && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                      {!offerForScore && <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />}
                     </button>
                     {c.yearsOfExperience != null && (
-                      <p className="text-sm text-muted-foreground mt-1 px-1">{c.yearsOfExperience} an{c.yearsOfExperience > 1 ? "s" : ""} d’expérience</p>
+                      <p className="text-sm text-[var(--muted-foreground)] mt-1 px-1">{c.yearsOfExperience} an{c.yearsOfExperience > 1 ? "s" : ""} d’expérience</p>
                     )}
-                    {c.professionalSummary && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground px-1">{c.professionalSummary}</p>}
+                    {c.professionalSummary && <p className="mt-2 line-clamp-2 text-sm text-[var(--muted-foreground)] px-1">{c.professionalSummary}</p>}
                     {c.skills?.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5 px-1">
                         {c.skills.slice(0, 5).map((s) => (
@@ -555,7 +556,7 @@ export function FavoritesList({
         </ul>
         )
       ) : filteredList.length === 0 ? (
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
             <CardContent className="py-12 text-center">
               <p className="font-medium text-[var(--foreground)]">Aucun résultat</p>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
@@ -594,15 +595,15 @@ export function FavoritesList({
                       <p className="font-medium text-[var(--foreground)]">
                         {c.firstName} {c.lastName}
                       </p>
-                      {c.currentTitle && <p className="text-sm text-muted-foreground">{c.currentTitle}</p>}
+                      {c.currentTitle && <p className="text-sm text-[var(--muted-foreground)]">{c.currentTitle}</p>}
                       {c.location && (
-                        <p className="mt-0.5 text-xs text-muted-foreground flex items-center gap-1">
+                        <p className="mt-0.5 text-xs text-[var(--muted-foreground)] flex items-center gap-1">
                           <MapPin className="h-3 w-3 shrink-0" />
                           {c.location}
                         </p>
                       )}
                       {c.yearsOfExperience != null && (
-                        <p className="text-xs text-muted-foreground">{c.yearsOfExperience} an{c.yearsOfExperience > 1 ? "s" : ""} d’expérience</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">{c.yearsOfExperience} an{c.yearsOfExperience > 1 ? "s" : ""} d’expérience</p>
                       )}
                     </div>
                     {offerForScore && (
@@ -625,10 +626,10 @@ export function FavoritesList({
                             </span>
                           </Tooltip>
                         ) : null}
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                       </span>
                     )}
-                    {!offerForScore && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                    {!offerForScore && <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />}
                   </button>
                   <div className="flex shrink-0 flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                     <Tooltip content="Ouvrir l'aperçu détaillé (match, synthèse)" side="top">
@@ -646,7 +647,7 @@ export function FavoritesList({
                   </div>
                 </div>
                 {c.professionalSummary && (
-                  <p className="mt-2 line-clamp-2 text-sm text-muted-foreground pl-14">{c.professionalSummary}</p>
+                  <p className="mt-2 line-clamp-2 text-sm text-[var(--muted-foreground)] pl-14">{c.professionalSummary}</p>
                 )}
                 {c.skills?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5 pl-14">

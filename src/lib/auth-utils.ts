@@ -19,8 +19,10 @@ export async function requireCandidate() {
   const session = await requireUser();
   const role = (session.user as { role?: string }).role;
   if (role !== "candidate") redirect("/dashboard");
+  const userId = (session.user as { id?: string }).id;
+  if (!userId || typeof userId !== "string") redirect("/dashboard");
   const profile = await prisma.candidateProfile.findUnique({
-    where: { userId: (session.user as { id?: string }).id ?? "" },
+    where: { userId },
   });
   if (!profile) redirect("/dashboard");
   return { session, profile };
@@ -30,8 +32,10 @@ export async function requireRecruiter() {
   const session = await requireUser();
   const role = (session.user as { role?: string }).role;
   if (role !== "recruiter") redirect("/dashboard");
+  const userId = (session.user as { id?: string }).id;
+  if (!userId || typeof userId !== "string") redirect("/dashboard");
   const profile = await prisma.recruiterProfile.findUnique({
-    where: { userId: (session.user as { id?: string }).id ?? "" },
+    where: { userId },
     include: { company: true },
   });
   if (!profile) redirect("/dashboard");
@@ -49,6 +53,20 @@ export async function requireRole(allowedRoles: string[]) {
 /** Requires admin role; redirects to /dashboard if not. */
 export async function requireAdmin() {
   return requireRole(["admin"]);
+}
+
+/** Requires agency role and returns agency id (for portail agence). */
+export async function requireAgency() {
+  const session = await requireUser();
+  const role = (session.user as { role?: string }).role;
+  const agencyId = (session.user as { agencyId?: string }).agencyId;
+  if (role !== "agency" || !agencyId) redirect("/dashboard");
+  const agency = await prisma.agency.findUnique({
+    where: { id: agencyId },
+    include: { company: { select: { id: true, companyName: true } } },
+  });
+  if (!agency) redirect("/dashboard");
+  return { session, agencyId, agency };
 }
 
 export function validateCvFile(file: File): { ok: boolean; error?: string } {

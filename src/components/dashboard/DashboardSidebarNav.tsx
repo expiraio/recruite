@@ -24,13 +24,13 @@ import {
   TrendingUp,
   Shield,
   Calculator,
-  Clock,
   Tag,
-  Brain,
   Mail,
   DollarSign,
   Target,
-  HelpCircle,
+  LayoutTemplate,
+  HelpCircleIcon,
+  Receipt,
 } from "lucide-react";
 import { useContactModal } from "@/components/dashboard/ContactModal";
 
@@ -192,6 +192,7 @@ export function DashboardSidebarNav({
   variant?: "talenteo";
 }) {
   const v = variant;
+  const simpleNav = process.env.NEXT_PUBLIC_SIMPLE_NAV === "true";
 
   if (role === "admin") {
     return (
@@ -209,7 +210,37 @@ export function DashboardSidebarNav({
     );
   }
 
+  if (role === "agency") {
+    return (
+      <nav className="flex flex-1 flex-col space-y-0 p-2">
+        {v === "talenteo" && <div className="talenteo-li-divider" />}
+        <NavLink href="/dashboard/agency" icon={LayoutDashboard} label="Accueil" onNavigate={onNavigate} variant={v} />
+        {v === "talenteo" && <div className="talenteo-li-divider" />}
+        <NavLink href="/aide" icon={HelpCircleIcon} label="Aide" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/settings" icon={Settings} label="Paramètres" onNavigate={onNavigate} variant={v} />
+      </nav>
+    );
+  }
+
   if (role === "recruiter") {
+    if (simpleNav) {
+      return (
+        <nav className="flex flex-1 flex-col space-y-0 p-2">
+          {v === "talenteo" && <div className="talenteo-li-divider" />}
+          <NavLink href="/dashboard" icon={LayoutDashboard} label="Tableau de bord" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/search" icon={Search} label="Recherche" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/freelances" icon={Users} label="Annuaire freelances" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/offers" icon={Briefcase} label="Mes offres" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/applications" icon={FileText} label="Candidatures" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/devis" icon={Receipt} label="Devis" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/deals" icon={Tag} label="Deals membres" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/company" icon={Building2} label="Fiche entreprise" onNavigate={onNavigate} variant={v} />
+          {v === "talenteo" && <div className="talenteo-li-divider" />}
+          <NavLink href="/aide" icon={HelpCircleIcon} label="Aide" onNavigate={onNavigate} variant={v} />
+          <NavLink href="/dashboard/settings" icon={Settings} label="Paramètres" onNavigate={onNavigate} variant={v} />
+        </nav>
+      );
+    }
     return (
       <nav className="flex flex-1 flex-col space-y-0 p-2">
         {v === "talenteo" && <div className="talenteo-li-divider" />}
@@ -217,6 +248,7 @@ export function DashboardSidebarNav({
 
         <AccordionGroup title="Recherche & réseau" icon={Search} defaultOpen={true} variant={v}>
           <NavLink href="/dashboard/search" icon={Search} label="Recherche" onNavigate={onNavigate} variant={v} subItem />
+          <NavLink href="/freelances" icon={Users} label="Annuaire freelances" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/favorites" icon={Heart} label="Favoris" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/talent-pools" icon={Users} label="Viviers" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/outreach-sequences" icon={Mail} label="Séquences d'outreach" onNavigate={onNavigate} variant={v} subItem />
@@ -229,9 +261,11 @@ export function DashboardSidebarNav({
           <NavLink href="/dashboard/offers" icon={Briefcase} label="Mes offres" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/applications" icon={FileText} label="Candidatures reçues" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/bounties" icon={DollarSign} label="Bounties" onNavigate={onNavigate} variant={v} subItem />
+          <NavLink href="/dashboard/devis" icon={Receipt} label="Devis" onNavigate={onNavigate} variant={v} subItem />
+          <NavLink href="/dashboard/deals" icon={Tag} label="Deals membres" onNavigate={onNavigate} variant={v} subItem />
         </AccordionGroup>
 
-        <NavLink href="/dashboard/talent-broker" icon={Target} label="Talent Broker (scout)" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/talent-broker" icon={Target} label="Talent Broker" onNavigate={onNavigate} variant={v} />
 
         <AccordionGroup title="Activité" icon={BarChart3} defaultOpen={false} variant={v}>
           <InboxLink onNavigate={onNavigate} variant={v} subItem />
@@ -242,36 +276,54 @@ export function DashboardSidebarNav({
         <AccordionGroup title="Compte" icon={Building2} defaultOpen={false} variant={v}>
           <NavLink href="/dashboard/company" icon={Building2} label="Fiche entreprise" onNavigate={onNavigate} variant={v} subItem />
           <NavLink href="/dashboard/plans" icon={CreditCard} label="Plans" onNavigate={onNavigate} variant={v} subItem />
-          <NavLink href="/dashboard/invoices" icon={FileText} label="Reçus & factures" onNavigate={onNavigate} variant={v} subItem />
           <ContactNavButton onNavigate={onNavigate} variant={v} />
-          <NavLink href="/dashboard/deals" icon={Tag} label="Deals membres" onNavigate={onNavigate} variant={v} subItem />
         </AccordionGroup>
 
         {v === "talenteo" && <div className="talenteo-li-divider" />}
-        <NavLink href="/aide" icon={HelpCircle} label="Aide & Ressources" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/aide" icon={HelpCircleIcon} label="Aide & Ressources" onNavigate={onNavigate} variant={v} />
         <NavLink href="/dashboard/settings" icon={Settings} label="Paramètres" onNavigate={onNavigate} variant={v} />
       </nav>
     );
   }
 
   // Candidat
+  if (simpleNav) {
+    return (
+      <nav className="flex flex-1 flex-col space-y-0 p-2">
+        {v === "talenteo" && <div className="talenteo-li-divider" />}
+        <NavLink href="/dashboard" icon={LayoutDashboard} label="Tableau de bord" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/profile" icon={User} label="Mon profil" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/cv" icon={FileText} label="Mon CV" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/cvs" icon={LayoutTemplate} label="Mes CV" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/jobs" icon={Briefcase} label="Offres d'emploi" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/freelance" icon={DollarSign} label="Freelance & missions" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/jobs/applications" icon={FileText} label="Mes candidatures" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/tools" icon={Calculator} label="Outils" onNavigate={onNavigate} variant={v} />
+        {v === "talenteo" && <div className="talenteo-li-divider" />}
+        <NavLink href="/aide" icon={HelpCircleIcon} label="Aide" onNavigate={onNavigate} variant={v} />
+        <NavLink href="/dashboard/settings" icon={Settings} label="Paramètres" onNavigate={onNavigate} variant={v} />
+      </nav>
+    );
+  }
   return (
     <nav className="flex flex-1 flex-col space-y-0 p-2">
       {v === "talenteo" && <div className="talenteo-li-divider" />}
       <NavLink href="/dashboard" icon={LayoutDashboard} label="Tableau de bord" onNavigate={onNavigate} variant={v} />
       <NavLink href="/dashboard/profile" icon={User} label="Mon profil" onNavigate={onNavigate} variant={v} />
       <NavLink href="/dashboard/cv" icon={FileText} label="Mon CV" onNavigate={onNavigate} variant={v} />
+      <NavLink href="/dashboard/cvs" icon={LayoutTemplate} label="Mes CV" onNavigate={onNavigate} variant={v} />
       <NavLink href="/dashboard/chat" icon={BotMessageSquare} label="Assistant IA" onNavigate={onNavigate} variant={v} />
 
       <AccordionGroup title="Emploi" icon={Briefcase} defaultOpen={true} variant={v}>
         <NavLink href="/dashboard/jobs" icon={Briefcase} label="Offres d'emploi" onNavigate={onNavigate} variant={v} subItem />
+        <NavLink href="/dashboard/freelance" icon={DollarSign} label="Freelance & missions" onNavigate={onNavigate} variant={v} subItem />
         <NavLink href="/dashboard/saved-offers" icon={Bookmark} label="Offres enregistrées" onNavigate={onNavigate} variant={v} subItem />
         <NavLink href="/dashboard/jobs/applications" icon={FileText} label="Mes candidatures" onNavigate={onNavigate} variant={v} subItem />
         <NavLink href="/dashboard/skills-barometer" icon={TrendingUp} label="Baromètre compétences" onNavigate={onNavigate} variant={v} subItem />
         <NavLink href="/dashboard/companies" icon={Building2} label="Annuaire entreprises" onNavigate={onNavigate} variant={v} subItem />
       </AccordionGroup>
 
-      <NavLink href="/dashboard/talent-broker" icon={Target} label="Talent Broker (scout)" onNavigate={onNavigate} variant={v} />
+      <NavLink href="/dashboard/talent-broker" icon={Target} label="Talent Broker" onNavigate={onNavigate} variant={v} />
       <NavLink href="/dashboard/deals" icon={Tag} label="Deals membres" onNavigate={onNavigate} variant={v} />
 
       <AccordionGroup title="Activité" icon={Bell} defaultOpen={false} variant={v}>
@@ -279,17 +331,10 @@ export function DashboardSidebarNav({
         <NavLink href="/dashboard/analytics" icon={BarChart3} label="Statistiques" onNavigate={onNavigate} variant={v} subItem />
       </AccordionGroup>
 
-      <AccordionGroup title="Outils" icon={Calculator} defaultOpen={false} variant={v}>
-        <NavLink href="/dashboard/tools/salary" icon={Calculator} label="Calculateur salaire" onNavigate={onNavigate} variant={v} subItem />
-        <NavLink href="/dashboard/tools/work-time" icon={Clock} label="Temps de travail" onNavigate={onNavigate} variant={v} subItem />
-        <NavLink href="/dashboard/tools/tjm" icon={Calculator} label="Simulateur TJM" onNavigate={onNavigate} variant={v} subItem />
-        <NavLink href="/dashboard/tools/interview" icon={MessageSquare} label="Préparer un entretien" onNavigate={onNavigate} variant={v} subItem />
-        <NavLink href="/dashboard/tools/cover-letter" icon={FileText} label="Lettre de motivation" onNavigate={onNavigate} variant={v} subItem />
-        <NavLink href="/dashboard/tools/soft-skills" icon={Brain} label="Test soft skills" onNavigate={onNavigate} variant={v} subItem />
-      </AccordionGroup>
+      <NavLink href="/dashboard/tools" icon={Calculator} label="Outils" onNavigate={onNavigate} variant={v} />
 
       {v === "talenteo" && <div className="talenteo-li-divider" />}
-      <NavLink href="/aide" icon={HelpCircle} label="Aide & Ressources" onNavigate={onNavigate} variant={v} />
+      <NavLink href="/aide" icon={HelpCircleIcon} label="Aide & Ressources" onNavigate={onNavigate} variant={v} />
       <NavLink href="/dashboard/settings" icon={Settings} label="Paramètres" onNavigate={onNavigate} variant={v} />
     </nav>
   );

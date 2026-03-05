@@ -24,7 +24,7 @@ export async function POST(
       where: { id: applicationId, candidateId: profile.id },
       select: { id: true, pipelineStage: true },
     });
-    if (!application) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!application) return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
 
     const stage = application.pipelineStage ?? "";
     if (stage !== "rejected" && stage !== "hired") {
@@ -59,6 +59,6 @@ export async function POST(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'envoi de l'évaluation NPS. Réessayez." }, { status: 500 });
   }
 }

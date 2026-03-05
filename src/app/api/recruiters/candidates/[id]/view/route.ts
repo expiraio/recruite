@@ -25,7 +25,7 @@ export async function POST(
       where: { id: candidateProfileId, status: "active" },
       select: { id: true, userId: true },
     });
-    if (!profile) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!profile) return NextResponse.json({ error: "Profil candidat introuvable." }, { status: 404 });
 
     const recruiter = await prisma.recruiterProfile.findUnique({
       where: { userId },
@@ -55,6 +55,6 @@ export async function POST(
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("Record profile view error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'enregistrement de la consultation. Réessayez." }, { status: 500 });
   }
 }

@@ -14,10 +14,13 @@ import {
   HelpCircle,
   Check,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PLANS_PUBLIC } from "@/lib/plans-data";
+import { getRecentOffersForHome } from "@/lib/home-offers";
+import { EMPLOYMENT_LABELS } from "@/lib/offer-labels";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
 
@@ -54,13 +57,16 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function Home() {
+export default async function Home() {
+  const recentOffers = await getRecentOffersForHome();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "CVthèque",
     url: SITE_URL,
+    inLanguage: "fr-FR",
     description: "Plateforme de recrutement tous secteurs : candidats et recruteurs.",
+    areaServed: { "@type": "Country", name: "France", sameAs: "https://en.wikipedia.org/wiki/France" },
     potentialAction: [
       { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/offres?title={search_term_string}` }, "query-input": "required name=search_term_string" },
       { "@type": "ViewAction", target: `${SITE_URL}/offres`, name: "Voir les offres d'emploi" },
@@ -73,6 +79,8 @@ export default function Home() {
     name: "CVthèque",
     url: SITE_URL,
     description: "Plateforme de recrutement connectant candidats et recruteurs, tous secteurs.",
+    areaServed: { "@type": "Country", name: "France" },
+    address: { "@type": "PostalAddress", addressCountry: "FR" },
     sameAs: [],
   };
 
@@ -138,10 +146,13 @@ export default function Home() {
 
       <main id="main-content">
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-[var(--gray-200)] bg-[var(--white)]">
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--hero-gradient-start)_0%,var(--hero-gradient-mid)_40%,var(--hero-gradient-end)_100%)] opacity-80" />
+        <section className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--white)]">
+          <div className="absolute inset-0 bg-[var(--exsit-hero-overlay)] opacity-90" />
           <div className="layout-container relative py-16 sm:py-20 lg:py-28">
             <div className="mx-auto max-w-3xl text-center">
+              <p className="hero-badge-exsit mx-auto mb-6">
+                Inscription gratuite · Sans engagement
+              </p>
               <h1 className="text-4xl font-bold leading-[1.15] tracking-tight text-[var(--foreground)] sm:text-5xl lg:text-6xl">
                 La plateforme qui connecte{" "}
                 <span className="text-[var(--primary)]">candidats</span> et{" "}
@@ -152,41 +163,48 @@ export default function Home() {
               </p>
               <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link
+                  href="/offres"
+                  className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[var(--primary)] bg-transparent px-8 py-4 text-base font-semibold text-[var(--primary)] transition-all hover:bg-[var(--secondary)] sm:w-auto min-tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+                >
+                  <Briefcase className="h-5 w-5" />
+                  Voir les offres
+                </Link>
+                <Link
                   href="/register?role=candidate"
-                  className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-8 py-4 text-base font-semibold text-white shadow-md transition-all hover:bg-[var(--primary-hover)] hover:shadow-lg sm:w-auto min-tap-target"
+                  className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-8 py-4 text-base font-semibold text-white shadow-md transition-all hover:bg-[var(--primary-hover)] hover:shadow-lg sm:w-auto min-tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
                 >
                   <UserPlus className="h-5 w-5" />
                   Candidat — Créer un profil
                 </Link>
                 <Link
                   href="/register?role=recruiter"
-                  className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[var(--primary)] bg-transparent px-8 py-4 text-base font-semibold text-[var(--primary)] transition-all hover:bg-[var(--secondary)] sm:w-auto min-tap-target"
+                  className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[var(--primary)] bg-transparent px-8 py-4 text-base font-semibold text-[var(--primary)] transition-all hover:bg-[var(--secondary)] sm:w-auto min-tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
                 >
                   <Search className="h-5 w-5" />
                   Recruteur — Accéder à la base
                 </Link>
               </div>
               <p className="mt-6 text-xs text-[var(--gray-500)]">
-                Inscription gratuite · Sans engagement
+                Données sécurisées · Conformité RGPD
               </p>
             </div>
           </div>
         </section>
 
         {/* Stats / Social proof strip */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--white)] py-8" aria-label="Chiffres clés">
+        <section className="border-b border-[var(--border)] bg-[var(--white)] py-8" aria-label="Chiffres clés">
           <div className="layout-container max-w-6xl">
             <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 text-center">
               <div>
                 <p className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">Candidats</p>
                 <p className="mt-0.5 text-sm text-[var(--gray-500)]">Tous secteurs et domaines</p>
               </div>
-              <div className="hidden h-10 w-px bg-[var(--gray-200)] sm:block" aria-hidden />
+              <div className="hidden h-10 w-px bg-[var(--border)] sm:block" aria-hidden />
               <div>
                 <p className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">Offres actives</p>
                 <p className="mt-0.5 text-sm text-[var(--gray-500)]">CDI, CDD, freelance, remote</p>
               </div>
-              <div className="hidden h-10 w-px bg-[var(--gray-200)] sm:block" aria-hidden />
+              <div className="hidden h-10 w-px bg-[var(--border)] sm:block" aria-hidden />
               <div>
                 <p className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">Recruteurs</p>
                 <p className="mt-0.5 text-sm text-[var(--gray-500)]">Entreprises & cabinets</p>
@@ -195,17 +213,68 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Dernières offres */}
+        {recentOffers.length > 0 && (
+          <section className="border-b border-[var(--border)] bg-[var(--white)] py-16 sm:py-20" aria-labelledby="recent-offers-heading">
+            <div className="layout-container max-w-6xl">
+              <p className="section-label-exsit text-center">Offres à la une</p>
+              <h2 id="recent-offers-heading" className="section-title-exsit mt-2 text-center">
+                Dernières offres
+              </h2>
+              <p className="section-subtitle-exsit mx-auto mt-3 text-center">
+                Découvrez des opportunités récentes dans tous les secteurs.
+              </p>
+              <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {recentOffers.map((offer) => (
+                  <Link
+                    key={offer.id}
+                    href={`/offres/${offer.id}`}
+                    className="card-exsit group flex flex-col p-5 transition-all hover:border-[var(--primary)]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+                  >
+                    <h3 className="font-semibold text-[var(--foreground)] group-hover:text-[var(--primary)]">
+                      {offer.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--gray-500)]">
+                      {offer.company?.companyName ?? "Entreprise"}
+                      {(offer.city || offer.location) && (
+                        <> · {offer.city ?? offer.location}</>
+                      )}
+                    </p>
+                    {offer.employmentType && (
+                      <p className="mt-1 text-xs text-[var(--gray-500)]">{EMPLOYMENT_LABELS[offer.employmentType] ?? offer.employmentType}</p>
+                    )}
+                    <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)]">
+                      Voir l&apos;offre
+                      <ChevronRight className="h-4 w-4" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              <p className="mt-8 text-center">
+                <Link
+                  href="/offres"
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-[var(--primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+                >
+                  <Briefcase className="h-4 w-4" />
+                  Voir toutes les offres
+                </Link>
+              </p>
+            </div>
+          </section>
+        )}
+
         {/* Features */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--feed-bg)] py-16 sm:py-20">
+        <section className="border-b border-[var(--border)] bg-[var(--feed-bg)] py-16 sm:py-20">
           <div className="layout-container max-w-6xl">
-            <h2 className="text-center text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
+            <p className="section-label-exsit text-center">Notre plateforme</p>
+            <h2 className="section-title-exsit mt-2 text-center">
               Pourquoi choisir la CVthèque ?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-[var(--gray-500)]">
+            <p className="section-subtitle-exsit mx-auto mt-3 text-center">
               Une plateforme ouverte à tous les secteurs et spécialités pour candidats et recruteurs.
             </p>
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-[var(--gray-200)] bg-[var(--white)] p-6 shadow-sm transition-all hover:border-[var(--accent-teal)]/30 hover:shadow-md">
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="card-exsit p-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-teal-bg)] text-[var(--accent-teal)]">
                   <FileSearch className="h-6 w-6" />
                 </div>
@@ -214,7 +283,7 @@ export default function Home() {
                   CV parsés, compétences et séniorité pour cibler les bons profils.
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--gray-200)] bg-[var(--white)] p-6 shadow-sm transition-all hover:border-[var(--primary)]/30 hover:shadow-md">
+              <div className="card-exsit p-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)]">
                   <Briefcase className="h-6 w-6" />
                 </div>
@@ -223,7 +292,7 @@ export default function Home() {
                   Publiez des offres, recevez des candidatures et gérez votre pipeline.
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--gray-200)] bg-[var(--white)] p-6 shadow-sm transition-all hover:border-[var(--accent-violet)]/30 hover:shadow-md">
+              <div className="card-exsit p-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-violet-bg)] text-[var(--accent-violet)]">
                   <Network className="h-6 w-6" />
                 </div>
@@ -232,7 +301,7 @@ export default function Home() {
                   Demandes de connexion, acceptation et échanges comme sur LinkedIn.
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--gray-200)] bg-[var(--white)] p-6 shadow-sm transition-all hover:border-[var(--accent-amber)]/30 hover:shadow-md">
+              <div className="card-exsit p-6">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]">
                   <Zap className="h-6 w-6" />
                 </div>
@@ -241,18 +310,37 @@ export default function Home() {
                   Filtres par lieu, séniorité, compétences et disponibilité.
                 </p>
               </div>
+              <div className="card-exsit p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+                <h3 className="mt-4 font-semibold text-[var(--foreground)]">Score de match & IA</h3>
+                <p className="mt-2 text-sm text-[var(--gray-500)]">
+                  Matching candidat–offre et recherche en langage naturel pour les recruteurs.
+                </p>
+              </div>
             </div>
+            <p className="mt-8 text-center">
+              <Link
+                href="/fonctionnalites"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded"
+              >
+                Voir toutes les fonctionnalités
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            </p>
           </div>
         </section>
 
         {/* How it works */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--feed-bg)] py-16 sm:py-20" aria-labelledby="how-it-works-heading">
+        <section className="border-b border-[var(--border)] bg-[var(--feed-bg)] py-16 sm:py-20" aria-labelledby="how-it-works-heading">
           <div className="layout-container max-w-6xl">
-            <h2 id="how-it-works-heading" className="text-center text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
-              Comment ça marche ?
+            <p className="section-label-exsit text-center">Comment ça marche</p>
+            <h2 id="how-it-works-heading" className="section-title-exsit mt-2 text-center">
+              En quelques étapes
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-[var(--gray-500)]">
-              En quelques étapes, créez votre profil ou trouvez vos prochains talents.
+            <p className="section-subtitle-exsit mx-auto mt-3 text-center">
+              Créez votre profil ou trouvez vos prochains talents.
             </p>
             <div className="mt-12 grid gap-12 lg:grid-cols-2">
               <div>
@@ -283,7 +371,7 @@ export default function Home() {
                     </div>
                   </li>
                 </ol>
-                <Link href="/register?role=candidate" className="mt-6 inline-flex min-h-[44px] items-center gap-1 py-2 text-sm font-semibold text-[var(--primary)] hover:underline min-tap-target">
+                <Link href="/register?role=candidate" className="mt-6 inline-flex min-h-[44px] items-center gap-1 py-2 text-sm font-semibold text-[var(--primary)] hover:underline min-tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">
                   Créer mon profil candidat <ChevronRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -315,7 +403,7 @@ export default function Home() {
                     </div>
                   </li>
                 </ol>
-                <Link href="/register?role=recruiter" className="mt-6 inline-flex min-h-[44px] items-center gap-1 py-2 text-sm font-semibold text-[var(--accent-emerald)] hover:underline min-tap-target">
+                <Link href="/register?role=recruiter" className="mt-6 inline-flex min-h-[44px] items-center gap-1 py-2 text-sm font-semibold text-[var(--accent-emerald)] hover:underline min-tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">
                   Accéder en recruteur <ChevronRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -324,18 +412,19 @@ export default function Home() {
         </section>
 
         {/* Who is it for */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--white)] py-16 sm:py-20">
+        <section className="border-b border-[var(--border)] bg-[var(--white)] py-16 sm:py-20">
           <div className="layout-container max-w-6xl">
-            <h2 className="text-center text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
+            <p className="section-label-exsit text-center">Deux profils</p>
+            <h2 className="section-title-exsit mt-2 text-center">
               Deux espaces, une même plateforme
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-[var(--gray-500)]">
+            <p className="section-subtitle-exsit mx-auto mt-3 text-center">
               Inscrivez-vous en tant que candidat ou recruteur selon votre besoin.
             </p>
-            <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:gap-12">
+            <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-12">
               <Link
                 href="/register?role=candidate"
-                className="group flex flex-col rounded-2xl border-2 border-[var(--gray-200)] bg-[var(--feed-bg)] p-8 transition-all hover:border-[var(--primary)] hover:bg-[var(--secondary)]/30 hover:shadow-lg"
+                className="group card-exsit flex flex-col p-8 transition-all hover:border-[var(--primary)]/30"
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-md transition-transform group-hover:scale-105">
                   <UserPlus className="h-7 w-7" />
@@ -353,7 +442,7 @@ export default function Home() {
               </Link>
               <Link
                 href="/register?role=recruiter"
-                className="group flex flex-col rounded-2xl border-2 border-[var(--gray-200)] bg-[var(--feed-bg)] p-8 transition-all hover:border-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-bg)]/30 hover:shadow-lg"
+                className="group card-exsit flex flex-col p-8 transition-all hover:border-[var(--accent-emerald)]/30"
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-emerald)] text-white shadow-md transition-transform group-hover:scale-105">
                   <Building2 className="h-7 w-7" />
@@ -369,12 +458,35 @@ export default function Home() {
                   <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
                 </span>
               </Link>
+              <Link
+                href="/missions"
+                className="group card-exsit flex flex-col p-8 transition-all hover:border-[var(--accent-teal)]/30"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-teal)] text-white shadow-md transition-transform group-hover:scale-105">
+                  <Briefcase className="h-7 w-7" />
+                </div>
+                <h3 className="mt-6 text-xl font-bold text-[var(--foreground)]">
+                  Freelances &amp; missions
+                </h3>
+                <p className="mt-2 text-[var(--gray-500)]">
+                  Trouvez une mission ou consultez l&apos;annuaire des freelances (TJM, compétences). Missions, télétravail et outils TJM.
+                </p>
+                <span className="mt-6 inline-flex items-center font-semibold text-[var(--accent-teal)] group-hover:underline">
+                  Voir les missions
+                  <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
+                </span>
+              </Link>
             </div>
+            <p className="mt-6 text-center text-sm text-[var(--muted-foreground)]">
+              <Link href="/freelances" className="font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Annuaire freelances</Link>
+              <span className="mx-2">·</span>
+              <Link href="/aide/freelances-nomades" className="font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Guide freelances &amp; nomades</Link>
+            </p>
           </div>
         </section>
 
         {/* Testimonial / Social proof quote */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--feed-bg)] py-12 sm:py-16" aria-label="Témoignage">
+        <section className="border-b border-[var(--border)] bg-[var(--feed-bg)] py-12 sm:py-16" aria-label="Témoignage">
           <div className="layout-container max-w-3xl text-center">
             <blockquote className="text-lg font-medium text-[var(--foreground)] sm:text-xl">
               « Une plateforme simple pour trouver des profils tech qualifiés. Le score de match et l’assistant IA nous font gagner du temps sur le sourcing. »
@@ -386,24 +498,23 @@ export default function Home() {
         </section>
 
         {/* Pricing — Tarifs */}
-        <section id="tarifs" className="border-b border-[var(--gray-200)] bg-[var(--white)] py-16 sm:py-20">
+        <section id="tarifs" className="border-b border-[var(--border)] bg-[var(--white)] py-16 sm:py-20">
           <div className="layout-container max-w-6xl">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
-                Des offres adaptées à chaque besoin
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-[var(--gray-500)]">
-                Commencez gratuitement. Passez en Pro pour plus de contacts et d&apos;outils IA. Enterprise sur mesure pour les équipes.
-              </p>
-            </div>
+            <p className="section-label-exsit text-center">Tarifs</p>
+            <h2 className="section-title-exsit mt-2 text-center">
+              Des offres adaptées à chaque besoin
+            </h2>
+            <p className="section-subtitle-exsit mx-auto mt-3 text-center">
+              Commencez gratuitement. Passez en Pro pour plus de contacts et d&apos;outils IA. Enterprise sur mesure pour les équipes.
+            </p>
             <div className="mt-12 grid gap-6 sm:grid-cols-3">
               {PLANS_PUBLIC.map((plan) => (
                 <div
                   key={plan.id}
-                  className={`relative flex flex-col rounded-2xl border-2 bg-[var(--feed-bg)] p-6 transition-all hover:shadow-lg ${
+                  className={`relative flex flex-col rounded-2xl border-2 bg-[var(--card)] p-6 transition-all shadow-[var(--exsit-card-shadow)] hover:shadow-[var(--exsit-card-shadow-hover)] ${
                     plan.highlighted
-                      ? "border-[var(--primary)] shadow-md"
-                      : "border-[var(--gray-200)]"
+                      ? "border-[var(--primary)]"
+                      : "border-[var(--border)]"
                   }`}
                 >
                   {plan.badge && (
@@ -446,7 +557,7 @@ export default function Home() {
                     {plan.id === "starter" && (
                       <Link
                         href="/register?role=recruiter"
-                        className="block w-full rounded-full border-2 border-[var(--primary)] py-3 text-center text-sm font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--secondary)]"
+                        className="block w-full rounded-full border-2 border-[var(--primary)] py-3 text-center text-sm font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
                       >
                         Commencer gratuitement
                       </Link>
@@ -454,7 +565,7 @@ export default function Home() {
                     {plan.id === "pro" && (
                       <Link
                         href="/register?role=recruiter"
-                        className="block w-full rounded-full bg-[var(--primary)] py-3 text-center text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--primary-hover)]"
+                        className="block w-full rounded-full bg-[var(--primary)] py-3 text-center text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
                       >
                         Essayer Pro 14 jours
                       </Link>
@@ -462,7 +573,7 @@ export default function Home() {
                     {plan.id === "enterprise" && (
                       <Link
                         href="/register?role=recruiter"
-                        className="block w-full rounded-full border-2 border-[var(--gray-300)] py-3 text-center text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--gray-100)]"
+                        className="block w-full rounded-full border-2 border-[var(--border)] py-3 text-center text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--gray-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
                       >
                         Nous contacter
                       </Link>
@@ -483,18 +594,19 @@ export default function Home() {
         </section>
 
         {/* Ressources / Outils publics */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--white)] py-16 sm:py-20">
+        <section className="border-b border-[var(--border)] bg-[var(--white)] py-16 sm:py-20">
           <div className="layout-container max-w-6xl">
-            <h2 className="text-center text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
+            <p className="section-label-exsit text-center">Ressources</p>
+            <h2 className="section-title-exsit mt-2 text-center">
               Ressources gratuites
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-[var(--gray-500)]">
+            <p className="section-subtitle-exsit mx-auto mt-3 text-center">
               Quiz, conseils et questions d&apos;entretien pour vous préparer — sans créer de compte.
             </p>
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               <Link
                 href="/quiz/entretien"
-                className="group flex flex-col rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] p-6 transition-all hover:border-[var(--primary)] hover:shadow-md"
+                className="group card-exsit flex flex-col p-6 transition-transform hover:scale-[1.01]"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] transition-transform group-hover:scale-105">
                   <HelpCircle className="h-6 w-6" />
@@ -507,7 +619,7 @@ export default function Home() {
               </Link>
               <Link
                 href="/quiz/metier-tech"
-                className="group flex flex-col rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] p-6 transition-all hover:border-[var(--accent-violet)] hover:shadow-md"
+                className="group card-exsit flex flex-col p-6 transition-transform hover:scale-[1.01]"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-violet-bg)] text-[var(--accent-violet)] transition-transform group-hover:scale-105">
                   <Briefcase className="h-6 w-6" />
@@ -520,7 +632,7 @@ export default function Home() {
               </Link>
               <Link
                 href="/conseils/entretien"
-                className="group flex flex-col rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] p-6 transition-all hover:border-[var(--primary)] hover:shadow-md"
+                className="group card-exsit flex flex-col p-6 transition-transform group-hover:scale-[1.02]"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)] transition-transform group-hover:scale-105">
                   <MessageSquare className="h-6 w-6" />
@@ -533,7 +645,7 @@ export default function Home() {
               </Link>
               <Link
                 href="/conseils/cv"
-                className="group flex flex-col rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] p-6 transition-all hover:border-[var(--accent-teal)] hover:shadow-md"
+                className="group card-exsit flex flex-col p-6 transition-transform hover:scale-[1.01]"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-teal-bg)] text-[var(--accent-teal)] transition-transform group-hover:scale-105">
                   <FileText className="h-6 w-6" />
@@ -549,66 +661,78 @@ export default function Home() {
         </section>
 
         {/* FAQ */}
-        <section className="border-b border-[var(--gray-200)] bg-[var(--white)] py-16 sm:py-20" aria-labelledby="faq-heading">
+        <section className="border-b border-[var(--border)] bg-[var(--white)] py-16 sm:py-20" aria-labelledby="faq-heading">
           <div className="layout-container max-w-3xl">
-            <h2 id="faq-heading" className="text-center text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
+            <p className="section-label-exsit text-center">Aide</p>
+            <h2 id="faq-heading" className="section-title-exsit mt-2 text-center">
               Questions fréquentes
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-[var(--gray-500)]">
+            <p className="section-subtitle-exsit mx-auto mt-3 text-center">
               Tout ce que vous devez savoir sur la CVthèque.
             </p>
             <ul className="mt-10 space-y-3">
               <li>
-                <details className="group rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] transition-colors hover:border-[var(--gray-300)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden">
+                <details className="group card-exsit overflow-hidden transition-colors hover:border-[var(--primary)]/20">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-t-xl">
+                    Comment recevoir les nouvelles offres par email ?
+                    <ChevronRight className="h-5 w-5 shrink-0 text-[var(--gray-500)] transition-transform group-open:rotate-90" />
+                  </summary>
+                  <div className="border-t border-[var(--border)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
+                    Une fois inscrit en tant que candidat, allez dans Tableau de bord → Compte → Préférences. Activez la newsletter « Nouvelles offres » (quotidienne ou hebdomadaire) pour recevoir par email les offres récemment publiées sur la CVthèque.
+                  </div>
+                </details>
+              </li>
+              <li>
+                <details className="group card-exsit overflow-hidden transition-colors hover:border-[var(--primary)]/20">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-t-xl">
                     La CVthèque est-elle gratuite pour les candidats ?
                     <ChevronRight className="h-5 w-5 shrink-0 text-[var(--gray-500)] transition-transform group-open:rotate-90" />
                   </summary>
-                  <div className="border-t border-[var(--gray-200)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
+                  <div className="border-t border-[var(--border)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
                     Oui. L’inscription et l’utilisation de la plateforme sont gratuites pour les candidats : dépôt de CV, consultation des offres, candidatures, score de match et assistant IA.
                   </div>
                 </details>
               </li>
               <li>
-                <details className="group rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] transition-colors hover:border-[var(--gray-300)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden">
+                <details className="group card-exsit overflow-hidden transition-colors hover:border-[var(--primary)]/20">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-t-xl">
                     Qu’est-ce que le plan Starter pour les recruteurs ?
                     <ChevronRight className="h-5 w-5 shrink-0 text-[var(--gray-500)] transition-transform group-open:rotate-90" />
                   </summary>
-                  <div className="border-t border-[var(--gray-200)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
+                  <div className="border-t border-[var(--border)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
                     Le plan Starter est gratuit : recherche de candidats avec filtres avancés, assistant IA en langage naturel, score de match sur les résultats, 5 révélations de contacts par mois, 3 recherches sauvegardées et favoris illimités.
                   </div>
                 </details>
               </li>
               <li>
-                <details className="group rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] transition-colors hover:border-[var(--gray-300)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden">
+                <details className="group card-exsit overflow-hidden transition-colors hover:border-[var(--primary)]/20">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-t-xl">
                     Comment fonctionne le score de match ?
                     <ChevronRight className="h-5 w-5 shrink-0 text-[var(--gray-500)] transition-transform group-open:rotate-90" />
                   </summary>
-                  <div className="border-t border-[var(--gray-200)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
+                  <div className="border-t border-[var(--border)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
                     Le score de match compare le profil du candidat à l’offre (compétences, expérience, localisation, etc.). En plan Pro, les recruteurs voient une explication détaillée : points forts, axes d’amélioration et recommandations.
                   </div>
                 </details>
               </li>
               <li>
-                <details className="group rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] transition-colors hover:border-[var(--gray-300)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden">
+                <details className="group card-exsit overflow-hidden transition-colors hover:border-[var(--primary)]/20">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-t-xl">
                     Mes données sont-elles protégées ?
                     <ChevronRight className="h-5 w-5 shrink-0 text-[var(--gray-500)] transition-transform group-open:rotate-90" />
                   </summary>
-                  <div className="border-t border-[var(--gray-200)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
+                  <div className="border-t border-[var(--border)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
                     Oui. Nous sommes attentifs à la conformité RGPD. Les coordonnées des candidats ne sont révélées qu’après une action explicite du recruteur (révélation de contact), dans le cadre des offres et du consentement.
                   </div>
                 </details>
               </li>
               <li>
-                <details className="group rounded-xl border border-[var(--gray-200)] bg-[var(--feed-bg)] transition-colors hover:border-[var(--gray-300)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden">
+                <details className="group card-exsit overflow-hidden transition-colors hover:border-[var(--primary)]/20">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-[var(--foreground)] [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded-t-xl">
                     Puis-je essayer le plan Pro gratuitement ?
                     <ChevronRight className="h-5 w-5 shrink-0 text-[var(--gray-500)] transition-transform group-open:rotate-90" />
                   </summary>
-                  <div className="border-t border-[var(--gray-200)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
+                  <div className="border-t border-[var(--border)] px-5 pb-4 pt-2 text-sm text-[var(--gray-500)]">
                     Oui. Le plan Pro propose 14 jours d’essai gratuit. Vous bénéficiez de 50 révélations de contacts par mois, de l’explication détaillée du score de match et du support prioritaire.
                   </div>
                 </details>
@@ -618,7 +742,7 @@ export default function Home() {
         </section>
 
         {/* CTA + Trust */}
-        <section className="relative border-b border-[var(--gray-200)] bg-[var(--feed-bg)] py-16 sm:py-20">
+        <section className="relative border-b border-[var(--border)] bg-[var(--feed-bg)] py-16 sm:py-20">
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_0%,var(--accent-emerald-bg)/20_100%)] pointer-events-none" />
           <div className="layout-container relative max-w-3xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-emerald-bg)] px-4 py-2 text-sm font-medium text-[var(--accent-emerald)]">
@@ -631,16 +755,22 @@ export default function Home() {
             <p className="mt-3 text-[var(--gray-500)]">
               Inscription gratuite. Choisissez votre profil et créez votre compte en quelques minutes.
             </p>
+            <p className="mt-2 text-sm text-[var(--gray-500)]">
+              Vous êtes une école, un cabinet ou un partenaire ?{" "}
+              <Link href="/partenaires" className="font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Devenez partenaire</Link>
+              {" "}· Freelance ou en mission ?{" "}
+              <Link href="/aide/freelances-nomades" className="font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Guide freelances & nomades</Link>
+            </p>
             <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <Link
                 href="/register"
-                className="w-full rounded-full bg-[var(--primary)] px-8 py-4 text-center text-base font-semibold text-white shadow-md transition-all hover:bg-[var(--primary-hover)] sm:w-auto"
+                className="w-full rounded-full bg-[var(--primary)] px-8 py-4 text-center text-base font-semibold text-white shadow-md transition-all hover:bg-[var(--primary-hover)] sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
               >
                 S&apos;inscrire gratuitement
               </Link>
               <Link
                 href="/login"
-                className="w-full rounded-full border-2 border-[var(--gray-300)] bg-[var(--white)] px-8 py-4 text-center text-base font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--gray-100)] sm:w-auto"
+                className="w-full rounded-full border-2 border-[var(--border)] bg-[var(--white)] px-8 py-4 text-center text-base font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--gray-100)] sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
               >
                 J&apos;ai déjà un compte
               </Link>

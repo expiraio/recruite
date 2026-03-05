@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireCandidate } from "@/lib/auth-utils";
 
-const bodySchema = z.object({ action: z.enum(["accept", "decline"]) });
+export const bodySchema = z.object({ action: z.enum(["accept", "decline"]) });
 
 /**
  * POST /api/candidates/connection-requests/[id]/respond
@@ -55,6 +55,6 @@ export async function POST(
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Respond to connection error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la réponse. Réessayez." }, { status: 500 });
   }
 }

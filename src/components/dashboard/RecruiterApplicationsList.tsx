@@ -18,6 +18,7 @@ type ApplicationItem = {
   createdAt: string;
   jobOffer: { id: string; title: string; status: string; schedulingLinkUrl?: string | null };
   agency: { id: string; name: string } | null;
+  referredBy?: { id: string; firstName: string | null; lastName: string | null } | null;
   candidate: {
     id: string;
     firstName: string;
@@ -33,6 +34,12 @@ type ScoreFilterValue = "" | "80" | "70" | "50" | "any";
 
 function matchKey(app: ApplicationItem): string {
   return `${app.candidate.id}-${app.jobOffer.id}`;
+}
+
+function referredByLabel(r: { firstName: string | null; lastName: string | null } | null | undefined): string {
+  if (!r) return "";
+  const name = [r.firstName, r.lastName].filter(Boolean).join(" ").trim();
+  return name || "Cooptant";
 }
 
 function getAppMatchScore(
@@ -425,7 +432,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
   function exportCsv() {
     const toExport = filteredList;
     const hasScores = toExport.some((app) => getAppMatchScore(app, matchByKey) != null);
-    const headers = ["Prénom", "Nom", "Poste actuel", "Lieu", "Expérience (ans)", "Offre", "Agence", hasScores ? "Score match %" : "", "Statut", "Étape pipeline", "Date", "Message"].filter(Boolean);
+    const headers = ["Prénom", "Nom", "Poste actuel", "Lieu", "Expérience (ans)", "Offre", "Agence", "Coopté par", hasScores ? "Score match %" : "", "Statut", "Étape pipeline", "Date", "Message"].filter(Boolean);
     const rows = toExport.map((app) => {
       const score = getAppMatchScore(app, matchByKey);
       const stageLabel = app.pipelineStage ? PIPELINE_STAGE_OPTIONS.find((o) => o.value === app.pipelineStage)?.label ?? app.pipelineStage : "";
@@ -437,6 +444,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
         app.candidate.yearsOfExperience != null ? String(app.candidate.yearsOfExperience) : "",
         app.jobOffer.title ?? "",
         app.agency?.name ?? "",
+        app.referredBy ? referredByLabel(app.referredBy) : "",
       ];
       if (hasScores) base.push(score != null ? String(score) : "");
       base.push(
@@ -513,9 +521,9 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
   if (loading && list.length === 0) {
     return (
       <div className={`space-y-2 ${className}`}>
-        <div className="h-10 w-64 animate-pulse rounded bg-muted" />
+        <div className="h-10 w-64 animate-pulse rounded-xl bg-[var(--muted)]" />
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
+          <div key={i} className="h-24 animate-pulse rounded-2xl bg-[var(--muted)]" />
         ))}
       </div>
     );
@@ -524,7 +532,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
   return (
     <div className={`space-y-4 ${className}`}>
       {/* Filter bar — grouped and labeled */}
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3 sm:p-4">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)]/20 p-3 sm:p-4 shadow-[var(--shadow-xs)]">
         <div className="mb-3 flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-[var(--muted-foreground)]" />
           <span className="text-sm font-medium text-[var(--foreground)]">Filtres et recherche</span>
@@ -553,7 +561,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                   type="button"
                   onClick={() => setStatusFilter("")}
                   className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    statusFilter === "" ? "bg-[var(--secondary)] text-[var(--primary)] shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-[var(--muted)]/50"
+                    statusFilter === "" ? "bg-[var(--secondary)] text-[var(--primary)] shadow-sm" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50"
                   }`}
                 >
                   Toutes
@@ -562,7 +570,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                   type="button"
                   onClick={() => setStatusFilter("applied")}
                   className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    statusFilter === "applied" ? "bg-[var(--status-success-bg)] text-[var(--status-success)]" : "text-muted-foreground hover:text-foreground hover:bg-[var(--muted)]/50"
+                    statusFilter === "applied" ? "bg-[var(--status-success-bg)] text-[var(--status-success)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50"
                   }`}
                 >
                   Postulées
@@ -571,7 +579,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                   type="button"
                   onClick={() => setStatusFilter("saved")}
                   className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    statusFilter === "saved" ? "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]" : "text-muted-foreground hover:text-foreground hover:bg-[var(--muted)]/50"
+                    statusFilter === "saved" ? "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50"
                   }`}
                 >
                   Enregistrées
@@ -627,7 +635,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                           setOfferComboHighlightedIndex(-1);
                         }
                       }}
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-0"
+                      className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm outline-none placeholder:text-[var(--muted-foreground)] focus:ring-0"
                       aria-label="Filtrer par offre"
                       aria-autocomplete="list"
                       aria-expanded={offerComboOpen}
@@ -638,7 +646,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                     <button
                       type="button"
                       onClick={() => setOfferComboOpen((o) => !o)}
-                      className="flex h-full shrink-0 items-center justify-center border-l border-[var(--border)] px-2 text-muted-foreground hover:text-foreground"
+                      className="flex h-full shrink-0 items-center justify-center border-l border-[var(--border)] px-2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                       aria-expanded={offerComboOpen}
                       tabIndex={-1}
                     >
@@ -684,7 +692,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                             </li>
                           ))}
                           {!offersLoading && filteredOffers.length === 0 && offerComboSearch.trim() && (
-                            <li className="px-3 py-2 text-sm text-muted-foreground">Aucune offre trouvée</li>
+                            <li className="px-3 py-2 text-sm text-[var(--muted-foreground)]">Aucune offre trouvée</li>
                           )}
                         </>
                       )}
@@ -774,7 +782,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                   <button
                     type="button"
                     onClick={() => setViewMode("cards")}
-                    className={`rounded-md p-2 transition-colors ${viewMode === "cards" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-muted-foreground hover:text-foreground hover:bg-[var(--muted)]/50"}`}
+                    className={`rounded-md p-2 transition-colors ${viewMode === "cards" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50"}`}
                     aria-label="Vue cartes"
                   >
                     <LayoutGrid className="h-4 w-4" />
@@ -784,7 +792,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                   <button
                     type="button"
                     onClick={() => setViewMode("list")}
-                    className={`rounded-md p-2 transition-colors ${viewMode === "list" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-muted-foreground hover:text-foreground hover:bg-[var(--muted)]/50"}`}
+                    className={`rounded-md p-2 transition-colors ${viewMode === "list" ? "bg-[var(--secondary)] text-[var(--primary)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50"}`}
                     aria-label="Vue liste"
                   >
                     <List className="h-4 w-4" />
@@ -802,22 +810,32 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                 placeholder="Rechercher par nom, poste actuel ou titre de l'offre…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 text-sm placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
                 aria-label="Rechercher dans les candidatures"
               />
             </div>
             {filteredList.length > 0 && (
               <>
-                <Tooltip content="Télécharger en CSV (avec scores si disponibles)" side="bottom">
+                <Tooltip
+                  content={
+                    total > limit
+                      ? `Exporter les ${filteredList.length} candidature(s) affichées (page actuelle) en CSV. Les scores sont inclus si disponibles.`
+                      : `Télécharger les ${filteredList.length} candidature(s) en CSV (avec scores si disponibles).`
+                  }
+                  side="bottom"
+                >
                   <Button variant="outline" size="sm" onClick={exportCsv} className="h-9 gap-2 rounded-lg" aria-label="Exporter en CSV">
                     <Download className="h-4 w-4 shrink-0" />
                     Export CSV
+                    {filteredList.length > 0 && (
+                      <span className="text-[var(--muted-foreground)]">({filteredList.length})</span>
+                    )}
                   </Button>
                 </Tooltip>
                 <Tooltip content="Actualiser la liste et les scores" side="bottom">
-                  <Button variant="outline" size="sm" onClick={refreshApplications} disabled={refreshing} className="h-9 gap-2 rounded-lg" aria-label="Actualiser">
+                  <Button variant="outline" size="sm" onClick={refreshApplications} disabled={refreshing} className="h-9 gap-2 rounded-lg" aria-label="Actualiser" aria-busy={refreshing}>
                     <RefreshCw className={`h-4 w-4 shrink-0 ${refreshing ? "animate-spin" : ""}`} />
-                    {refreshing ? "Actualisation…" : "Actualiser"}
+                    {refreshing ? <span role="status">Actualisation…</span> : "Actualiser"}
                   </Button>
                 </Tooltip>
               </>
@@ -939,11 +957,22 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
       </div>
 
       {/* Stats summary */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3" aria-live="polite" aria-atomic="true">
         <span className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-sm text-[var(--foreground)]">
           <Briefcase className="h-4 w-4 text-[var(--muted-foreground)]" />
           <strong>{total}</strong> candidature{total !== 1 ? "s" : ""} au total
         </span>
+        {refreshing && list.length > 0 && (
+          <span className="inline-flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+            <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+            Mise à jour…
+          </span>
+        )}
+        {total > limit && (
+          <span className="text-sm text-[var(--muted-foreground)]">
+            Affichage de la page courante ({limit} par page). L&apos;export CSV contient les candidatures de cette page (filtres appliqués).
+          </span>
+        )}
         {list.length > 0 && scoresLoadedCount > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)]/5 px-3 py-1.5 text-sm text-[var(--muted-foreground)]">
             <Sparkles className="h-4 w-4 text-[var(--primary)]" />
@@ -966,7 +995,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
 
       {list.length === 0 ? (
         loading ? (
-          <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+          <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
             <CardContent className="p-0">
               <ul className="divide-y divide-[var(--border)]">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -983,7 +1012,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
             </CardContent>
           </Card>
         ) : (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardContent className="flex flex-col items-center justify-center py-14 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--muted)]">
               <Briefcase className="h-8 w-8 text-[var(--muted-foreground)]" />
@@ -1007,7 +1036,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
         </Card>
         )
       ) : filteredList.length === 0 ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardContent className="flex flex-col items-center justify-center py-10 text-center">
             <p className="font-medium text-[var(--foreground)]">Aucune candidature à afficher</p>
             <p className="mt-1 max-w-sm text-sm text-[var(--muted-foreground)]">
@@ -1143,7 +1172,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
             const isTopMatch = matchPct != null && matchPct >= 80;
             return (
               <li key={app.id}>
-                <Card className={`card-linkedin transition-all duration-200 hover:shadow-md ${isTopMatch ? "ring-2 ring-[var(--primary)]/40 bg-[var(--primary)]/5" : ""}`}>
+                <Card className={`rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] ${isTopMatch ? "ring-2 ring-[var(--primary)]/40 bg-[var(--primary)]/5" : ""}`}>
                   <CardContent className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <button
@@ -1152,26 +1181,26 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none transition-colors hover:bg-[var(--muted)]/30 focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 -m-1 p-1"
                         aria-label={`Aperçu de ${app.candidate.firstName} ${app.candidate.lastName}`}
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
                           <User className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium text-foreground group-hover:text-[var(--primary)]">
+                          <p className="font-medium text-[var(--foreground)] group-hover:text-[var(--primary)]">
                             {app.candidate.firstName} {app.candidate.lastName}
                           </p>
                           {app.candidate.currentTitle && (
-                            <p className="text-sm text-muted-foreground">{app.candidate.currentTitle}</p>
+                            <p className="text-sm text-[var(--muted-foreground)]">{app.candidate.currentTitle}</p>
                           )}
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Offre : {app.jobOffer.title}{app.agency ? ` · Agence : ${app.agency.name}` : ""}
+                          <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+                            Offre : {app.jobOffer.title}{app.agency ? ` · Agence : ${app.agency.name}` : ""}{app.referredBy ? ` · Coopté par ${referredByLabel(app.referredBy)}` : ""}
                           </p>
                           {app.message && (
-                            <p className="mt-1 line-clamp-1 text-sm italic text-muted-foreground">
+                            <p className="mt-1 line-clamp-1 text-sm italic text-[var(--muted-foreground)]">
                               « {app.message} »
                             </p>
                           )}
                         </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                       </button>
                       <div className="flex shrink-0 flex-wrap items-center gap-2" onClick={(e) => e.preventDefault()}>
                         {(matchLoading || matchPct != null) && (
@@ -1203,7 +1232,7 @@ export function RecruiterApplicationsList({ className = "" }: { className?: stri
                             {PIPELINE_STAGE_OPTIONS.find((o) => o.value === app.pipelineStage)?.label ?? app.pipelineStage}
                           </span>
                         )}
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-[var(--muted-foreground)]">
                           {new Date(app.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
                         </span>
                         <Button variant="ghost" size="sm" className="rounded-full gap-1" asChild>

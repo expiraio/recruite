@@ -16,7 +16,7 @@ export async function GET() {
     return NextResponse.json({ deals });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to list deals" }, { status: 500 });
+    return NextResponse.json({ error: "Impossible de charger les deals. Réessayez." }, { status: 500 });
   }
 }
 
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
+        { error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -66,6 +66,6 @@ export async function POST(request: Request) {
     return NextResponse.json(deal);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to create deal" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création du deal. Réessayez." }, { status: 500 });
   }
 }

@@ -80,7 +80,7 @@ export function AdminSubscriptionsClient() {
       {stats.length > 0 && (
         <div className="flex flex-wrap gap-4">
           {stats.map((s) => (
-            <Card key={s.plan ?? "null"} className="rounded-2xl border-[var(--card-border)]">
+            <Card key={s.plan ?? "null"} className="rounded-2xl border-[var(--border)]">
               <CardContent className="p-4">
                 <p className="text-2xl font-bold text-[var(--foreground)]">{s.count}</p>
                 <p className="text-sm text-[var(--gray-500)]">{PLAN_LABELS[s.plan ?? "starter"] ?? s.plan}</p>
@@ -93,7 +93,7 @@ export function AdminSubscriptionsClient() {
       {loading && recruiters.length === 0 ? (
         <div className="py-12 text-center text-sm text-[var(--gray-500)]">Chargement…</div>
       ) : recruiters.length === 0 ? (
-        <Card className="rounded-2xl border-[var(--card-border)]">
+        <Card className="rounded-2xl border-[var(--border)]">
           <CardContent className="py-12 text-center">
             <CreditCard className="mx-auto h-10 w-10 text-[var(--muted-foreground)]" />
             <p className="mt-2 font-medium text-[var(--foreground)]">Aucun recruteur</p>

@@ -40,7 +40,7 @@ export function AdminActivityClient() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Action :</span>
+          <span className="text-[var(--muted-foreground)]">Action :</span>
           <select
             value={actionFilter}
             onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
@@ -60,35 +60,35 @@ export function AdminActivityClient() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Chargement…</p>
+        <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
       ) : (
         <>
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium text-foreground">Date</th>
-                  <th className="px-4 py-3 text-left font-medium text-foreground">Action</th>
-                  <th className="px-4 py-3 text-left font-medium text-foreground">Utilisateur</th>
-                  <th className="px-4 py-3 text-left font-medium text-foreground">IP</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--foreground)]">Date</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--foreground)]">Action</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--foreground)]">Utilisateur</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--foreground)]">IP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {logs.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={4} className="px-4 py-8 text-center text-[var(--muted-foreground)]">
                       Aucun événement
                     </td>
                   </tr>
                 ) : (
                   logs.map((l) => (
                     <tr key={l.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-2.5 text-muted-foreground">
+                      <td className="px-4 py-2.5 text-[var(--muted-foreground)]">
                         {new Date(l.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })}
                       </td>
                       <td className="px-4 py-2.5 font-medium">{l.actionLabel}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{l.userEmail ?? "—"}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{l.ip ?? "—"}</td>
+                      <td className="px-4 py-2.5 text-[var(--muted-foreground)]">{l.userEmail ?? "—"}</td>
+                      <td className="px-4 py-2.5 text-[var(--muted-foreground)]">{l.ip ?? "—"}</td>
                     </tr>
                   ))
                 )}
@@ -97,7 +97,7 @@ export function AdminActivityClient() {
           </div>
           {totalPages > 1 && (
             <div className="flex items-center justify-between text-sm">
-              <p className="text-muted-foreground">
+              <p className="text-[var(--muted-foreground)]">
                 {total} événement(s) · page {page} / {totalPages}
               </p>
               <div className="flex gap-2">

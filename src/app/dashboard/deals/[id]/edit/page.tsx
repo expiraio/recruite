@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextDescription } from "@/components/ui/rich-text-description";
-import { Loader2, ArrowLeft, Save, Trash2 } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { Save, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const CATEGORY_OPTIONS = [
@@ -149,35 +150,47 @@ export default function EditDealPage() {
         toast.success("Proposition supprimée.");
         router.push("/dashboard/deals/propose");
       })
-      .catch(() => toast.error("Erreur"))
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."))
       .finally(() => setDeleting(false));
   };
 
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--muted-foreground)]" />
+      <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+        <nav className="flex items-center gap-2 text-sm text-[var(--gray-500)]">
+          <Link href="/dashboard" className="transition-colors hover:text-[var(--foreground)]">Dashboard</Link>
+          <ChevronDown className="h-4 w-4 -rotate-90 shrink-0" aria-hidden />
+          <Link href="/dashboard/deals" className="transition-colors hover:text-[var(--foreground)]">Deals membres</Link>
+          <ChevronDown className="h-4 w-4 -rotate-90 shrink-0" aria-hidden />
+          <span className="font-medium text-[var(--foreground)]">Modifier</span>
+        </nav>
+        <div className="h-10 w-48 rounded-lg border border-[var(--border)] bg-[var(--card)] animate-pulse" />
+        <Card className="max-w-2xl overflow-hidden rounded-xl border-[var(--border)] bg-[var(--card)] shadow-sm">
+          <CardHeader className="border-b border-[var(--border)]">
+            <div className="h-6 w-32 rounded bg-[var(--muted)] animate-pulse" />
+          </CardHeader>
+          <CardContent className="p-6 space-y-5">
+            {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <div key={i} className="space-y-1.5">
+                <div className="h-4 w-20 rounded bg-[var(--muted)]/70 animate-pulse" />
+                <div className="h-10 w-full rounded-lg bg-[var(--muted)] animate-pulse" />
+              </div>
+            ))}
+            <div className="flex gap-2 pt-2">
+              <div className="h-10 w-28 rounded-lg bg-[var(--muted)] animate-pulse" />
+              <div className="h-10 w-24 rounded-lg bg-[var(--muted)]/70 animate-pulse" />
+            </div>
+          </CardContent>
+        </Card>
+        <span className="sr-only" role="status" aria-live="polite">Chargement du deal…</span>
       </div>
     );
   }
 
   return (
-    <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/deals" className="hover:text-foreground">Deals membres</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Modifier</span>
-      </nav>
-      <Link
-        href="/dashboard/deals"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Retour aux deals
-      </Link>
-      <Card className="max-w-2xl">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <BackLink href="/dashboard/deals" label="Retour aux deals" />
+      <Card className="max-w-2xl overflow-hidden rounded-xl border-[var(--border)] bg-[var(--card)] shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg">Modifier la proposition</CardTitle>
           <p className="text-sm text-[var(--muted-foreground)]">
@@ -302,7 +315,6 @@ export default function EditDealPage() {
               </Button>
               <Button type="button" variant="outline" asChild>
                 <Link href="/dashboard/deals" className="gap-2">
-                  <ArrowLeft className="h-4 w-4" />
                   Annuler
                 </Link>
               </Button>

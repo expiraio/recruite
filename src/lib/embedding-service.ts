@@ -5,6 +5,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { getEmbedding, getEmbeddingModelName, isEmbeddingEnabled } from "@/lib/embeddings";
 import { profileToEmbeddingText, type ProfileForEmbedding } from "@/lib/profile-to-embedding-text";
 
@@ -101,7 +102,7 @@ export async function generateEmbeddingsBatch(options: {
   }
 
   const currentModel = getEmbeddingModelName();
-  const where: { status: string; embeddingModel?: string | null } = { status: "active" };
+  const where: Prisma.CandidateProfileWhereInput = { status: "active" };
   if (onlyMissing) {
     where.embeddingModel = null;
   } else if (forceModel) {
@@ -109,7 +110,7 @@ export async function generateEmbeddingsBatch(options: {
   }
 
   const profiles = await prisma.candidateProfile.findMany({
-    where: where as object,
+    where,
     select: { id: true },
     take: limit,
   });

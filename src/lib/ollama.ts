@@ -78,8 +78,9 @@ export async function ollamaGenerate(options: OllamaGenerateOptions): Promise<st
       }
 
       if (stream) {
-        const reader = res.body;
-        if (!reader) throw new Error("No body");
+        const body = res.body;
+        if (!body) throw new Error("No body");
+        const reader = body.getReader();
         const chunks: string[] = [];
         const decoder = new TextDecoder();
         for (;;) {

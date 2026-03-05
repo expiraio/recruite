@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireRecruiter } from "@/lib/auth-utils";
+import { getNlQueryIntent } from "@/lib/nl-query-intent";
 
 const FUNNEL_ORDER = ["viewed", "shortlisted", "interview", "offer", "hired"];
 
@@ -44,8 +45,9 @@ export async function GET(request: NextRequest) {
     const stats = await res.json();
 
     const periodLabel = `sur les ${days} derniers jours`;
+    const intent = getNlQueryIntent(q);
 
-    if (/délai|delai|time-to-hire|time to hire|embauche|durée|duree|combien de jours/.test(q)) {
+    if (intent === "timeToHire") {
       const avg = stats.timeToHireDaysAvg;
       const count = stats.timeToHireCount ?? 0;
       if (count === 0 || avg == null) {
@@ -62,14 +64,14 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/entonnoir|funnel|pipeline|conversion|étapes|etapes/.test(q)) {
+    if (intent === "funnel") {
       const funnel = stats.funnel ?? {};
       const labels = stats.funnelLabels ?? {};
       const rows = FUNNEL_ORDER.map((stage: string) => ({
         stage: labels[stage] ?? stage,
         count: funnel[stage] ?? 0,
       }));
-      const total = Object.values(funnel).reduce((s: number, n: number) => s + n, 0);
+      const total = (Object.values(funnel) as number[]).reduce((s, n) => s + n, 0);
       if (total === 0) {
         return NextResponse.json({
           answer: `Aucune candidature ${periodLabel} pour afficher l'entonnoir.`,
@@ -84,7 +86,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/attente|en attente|stale|bloqués|bloques|sans action/.test(q)) {
+    if (intent === "stale") {
       const n = stats.candidatsEnAttente ?? 0;
       const staleDays = stats.staleDays ?? 5;
       return NextResponse.json({
@@ -94,7 +96,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/coût|cout|coûts|dépense|depense|budget|cost|recrutement/.test(q)) {
+    if (intent === "costs") {
       const totalCents = stats.totalCostCents ?? 0;
       const costPerHireCents = stats.costPerHireCents;
       const totalEuros = (totalCents / 100).toLocaleString("fr-FR");
@@ -116,7 +118,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/nps|satisfaction|expérience candidat|experience/.test(q)) {
+    if (intent === "nps") {
       const avg = stats.npsAverage;
       const count = stats.npsResponseCount ?? 0;
       if (count === 0) {
@@ -133,7 +135,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/source|provenance|canal|origine/.test(q)) {
+    if (intent === "sources") {
       const sources = stats.volumeBySource ?? [];
       if (sources.length === 0) {
         return NextResponse.json({
@@ -165,7 +167,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/diversité|diversite|dei|genre|parité|parite/.test(q)) {
+    if (intent === "dei") {
       const dei = stats.dei;
       if (!dei || (dei.totalWithConsent ?? 0) === 0) {
         return NextResponse.json({
@@ -191,7 +193,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (/goulot|bottleneck|prévision|prevision|clôture|cloture|estim/.test(q)) {
+    if (intent === "forecast") {
       const forecast = stats.forecast;
       if (!forecast?.bottleneck && !forecast?.openOffersEstimate?.length) {
         return NextResponse.json({
@@ -238,6 +240,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la recherche en langage naturel. Réessayez." }, { status: 500 });
   }
 }

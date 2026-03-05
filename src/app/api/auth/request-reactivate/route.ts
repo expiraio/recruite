@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 
 const bodySchema = z.object({ email: z.string().email() });
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     if (!user.deletedAt) {
       return NextResponse.json({ message: "This account is already active. You can log in." });
     }
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await prisma.accountReactivationToken.deleteMany({ where: { userId: user.id } });
     await prisma.accountReactivationToken.create({
@@ -34,6 +34,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "If this account is deactivated, you will receive a reactivation link." });
   } catch (e) {
     console.error("Request reactivate error:", e);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la demande de réactivation. Réessayez." }, { status: 500 });
   }
 }

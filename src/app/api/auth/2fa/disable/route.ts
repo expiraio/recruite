@@ -50,6 +50,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "2FA has been disabled." });
   } catch (e) {
     console.error("2FA disable error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la désactivation de l'authentification à deux facteurs. Réessayez." }, { status: 500 });
   }
 }

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Briefcase, MapPin, Euro, Sparkles, Binoculars, FileText } from "lucide-react";
+import { TIMEZONE_OPTIONS } from "@/lib/timezones";
 
 type JobOfferTemplate = {
   id: string;
@@ -84,6 +85,7 @@ export function NewJobOfferForm({ className = "" }: { className?: string }) {
           employmentType: employmentType.trim() || undefined,
           seniority: seniority.trim() || undefined,
           workMode: workMode || undefined,
+          timezone: timezone.trim() || undefined,
           skillsKeywords: skillsKeywords.trim() || undefined,
           salaryMin: salaryMin ? parseInt(salaryMin, 10) : undefined,
           salaryMax: salaryMax ? parseInt(salaryMax, 10) : undefined,
@@ -121,7 +123,7 @@ export function NewJobOfferForm({ className = "" }: { className?: string }) {
   const labelClass = "text-sm font-medium text-[var(--foreground)]";
 
   return (
-    <Card className={`card-lift overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] ${className}`}>
+    <Card className={`overflow-hidden rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] ${className}`}>
       <CardContent className="p-6 sm:p-8">
         <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-8">
           {/* Modèle optionnel */}
@@ -246,6 +248,16 @@ export function NewJobOfferForm({ className = "" }: { className?: string }) {
                   <option value="flexible">Flexible</option>
                 </select>
                 <p className="mt-1 text-xs text-[var(--muted-foreground)]">Améliore le ciblage des candidats.</p>
+              </div>
+              <div>
+                <Label className={labelClass}>Fuseau horaire ciblé</Label>
+                <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className={inputClass}>
+                  <option value="">Aucun (tous fuseaux)</option>
+                  {TIMEZONE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-[var(--muted-foreground)]">Optionnel. Les candidats filtrant par ce fuseau verront l&apos;offre.</p>
               </div>
             </div>
           </section>

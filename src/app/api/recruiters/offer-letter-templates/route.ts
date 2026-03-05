@@ -12,6 +12,6 @@ export async function GET() {
     return NextResponse.json({ templates: OFFER_LETTER_TEMPLATES });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des modèles. Réessayez." }, { status: 500 });
   }
 }

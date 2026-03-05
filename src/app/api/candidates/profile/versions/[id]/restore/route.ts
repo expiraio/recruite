@@ -14,7 +14,7 @@ export async function POST(
     const version = await prisma.candidateProfileVersion.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!version) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!version) return NextResponse.json({ error: "Version introuvable." }, { status: 404 });
     const snapshot = version.snapshot as Record<string, unknown>;
     const data = applySnapshotToData(snapshot);
     await prisma.candidateProfile.update({

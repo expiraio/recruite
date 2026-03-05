@@ -2,6 +2,7 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { TIMEZONE_OPTIONS, getTimezoneOffsetLabel } from "@/lib/timezones";
 
 type Profile = {
   id: string;
@@ -9,7 +10,13 @@ type Profile = {
   lastName: string;
   currentTitle: string | null;
   location: string | null;
+  timezone?: string | null;
   yearsOfExperience: number | null;
+  dailyRateMin?: number | null;
+  dailyRateMax?: number | null;
+  openToMissions?: boolean;
+  openToMissionsNote?: string | null;
+  preferredCurrency?: string | null;
   professionalSummary: string | null;
   profilePhotoUrl: string | null;
   linkedinUrl: string | null;
@@ -27,7 +34,7 @@ type Profile = {
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card className="card-linkedin overflow-hidden">
+    <Card className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
       <CardContent className="p-6">
         <h2 className="section-title text-[var(--foreground)]">{title}</h2>
         {children}
@@ -45,7 +52,7 @@ export function PublicProfileView({ profile }: { profile: Profile }) {
   return (
     <div className="space-y-4">
       {/* Cover + profile card (LinkedIn-style) */}
-      <Card className="card-linkedin overflow-hidden p-0">
+      <Card className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] p-0">
         {/* Cover banner */}
         <div
           className="h-32 w-full bg-[var(--primary)]"
@@ -73,6 +80,26 @@ export function PublicProfileView({ profile }: { profile: Profile }) {
               )}
               {profile.location && (
                 <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{profile.location}</p>
+              )}
+              {profile.timezone && (
+                <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+                  Fuseau : {TIMEZONE_OPTIONS.find((o) => o.value === profile.timezone)?.label ?? getTimezoneOffsetLabel(profile.timezone)}
+                </p>
+              )}
+              {(profile.dailyRateMin != null || profile.dailyRateMax != null) && (
+                <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+                  TJM : {[profile.dailyRateMin != null ? `${profile.dailyRateMin} €/j` : "", profile.dailyRateMax != null ? `${profile.dailyRateMax} €/j` : ""].filter(Boolean).join(" – ")}
+                </p>
+              )}
+              {profile.openToMissions && (
+                <p className="mt-1 text-sm">
+                  <span className="inline-flex items-center rounded-full bg-[var(--primary)]/10 px-2.5 py-0.5 font-medium text-[var(--primary)]">
+                    Ouvert aux missions{profile.openToMissionsNote ? ` — ${profile.openToMissionsNote}` : ""}
+                  </span>
+                </p>
+              )}
+              {profile.preferredCurrency && (
+                <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">Devise : {profile.preferredCurrency}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 {profile.linkedinUrl && (

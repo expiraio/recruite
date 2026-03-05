@@ -47,6 +47,11 @@ export const metadata: Metadata = {
     title: "CVthèque | Plateforme recrutement candidats et recruteurs, tous secteurs",
     description: "Plateforme de recrutement tous secteurs : candidats, recruteurs, offres d'emploi, conseils carrière.",
   },
+  other: {
+    "geo.region": "FR",
+    "geo.country": "FR",
+    "geo.placename": "France",
+  },
   twitter: {
     card: "summary_large_image",
     title: "CVthèque | Plateforme recrutement candidats et recruteurs",
@@ -62,6 +67,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  themeColor: "#2563eb",
 };
 
 export default function RootLayout({

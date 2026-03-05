@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const { profile } = await requireCandidate();
     const body = await request.json().catch(() => ({}));
     const parsed = bodySchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const ids = parsed.data.order;
     const existing = await prisma.experience.findMany({
       where: { id: { in: ids }, candidateId: profile.id },

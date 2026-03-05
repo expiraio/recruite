@@ -28,6 +28,6 @@ export async function GET() {
     return NextResponse.json({ recruiters });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des recruteurs. Réessayez." }, { status: 500 });
   }
 }

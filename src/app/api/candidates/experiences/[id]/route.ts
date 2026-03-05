@@ -24,11 +24,11 @@ export async function PATCH(
     const exp = await prisma.experience.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!exp) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!exp) return NextResponse.json({ error: "Expérience introuvable." }, { status: 404 });
     const body = await request.json();
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
     const data = parsed.data as Record<string, unknown>;
     if (data.startDate) data.startDate = new Date(data.startDate as string);
@@ -62,7 +62,7 @@ export async function DELETE(
     const exp = await prisma.experience.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!exp) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!exp) return NextResponse.json({ error: "Expérience introuvable." }, { status: 404 });
     await prisma.experience.delete({ where: { id } });
     const full = await prisma.candidateProfile.findUnique({
       where: { id: profile.id },

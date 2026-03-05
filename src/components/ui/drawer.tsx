@@ -39,13 +39,36 @@ export function Drawer({
   React.useEffect(() => {
     if (!open) return;
     previousActiveElement.current = document.activeElement as HTMLElement | null;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleOpenChange(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleOpenChange(false);
+        return;
+      }
+      if (e.key !== "Tab" || !contentRef.current) return;
+      const el = contentRef.current;
+      const focusable = Array.from(
+        el.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+      ).filter((node) => !node.hasAttribute("disabled") && node.tabIndex !== -1);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const target = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (target === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if (target === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "";
     };
   }, [open, handleOpenChange]);

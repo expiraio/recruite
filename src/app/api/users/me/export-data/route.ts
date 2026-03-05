@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
         recruiterProfile: { include: { company: true } },
       },
     });
-    if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!user) return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     const exportData = {
       exportedAt: new Date().toISOString(),
       user: {

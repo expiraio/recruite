@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public/PublicLayout";
 import { ArrowRight } from "lucide-react";
 
-export const metadata = {
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
+export const metadata: Metadata = {
   title: "Tendances recrutement 2025 | CVthèque",
   description:
     "IA, compétences recherchées, télétravail et diversité : ce qui compte pour les recruteurs en 2025. Conseils candidats et recruteurs, tous secteurs.",
@@ -17,8 +20,14 @@ export const metadata = {
   openGraph: {
     title: "Tendances recrutement 2025 | CVthèque",
     description: "IA, compétences recherchées, télétravail et diversité : ce qui compte pour les recruteurs.",
+    url: `${SITE_URL}/conseils/tendances`,
     type: "article",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/conseils/tendances` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "Tendances recrutement 2025 | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function ConseilsTendancesPage() {

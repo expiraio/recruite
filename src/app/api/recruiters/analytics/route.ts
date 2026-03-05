@@ -80,6 +80,6 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Recruiter analytics error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des statistiques. Réessayez." }, { status: 500 });
   }
 }

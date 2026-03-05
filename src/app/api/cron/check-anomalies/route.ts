@@ -52,6 +52,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, alertsCreated: created });
   } catch (e) {
     console.error("Check anomalies error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la vérification. Réessayez." }, { status: 500 });
   }
 }

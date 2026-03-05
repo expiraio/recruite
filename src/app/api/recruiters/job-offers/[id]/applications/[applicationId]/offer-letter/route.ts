@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
@@ -27,7 +28,7 @@ export async function GET(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const letter = await prisma.offerLetter.findFirst({
       where: { applicationId },
@@ -84,7 +85,7 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de la lettre d'offre. Réessayez." }, { status: 500 });
   }
 }
 
@@ -108,16 +109,16 @@ export async function PATCH(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const letter = await prisma.offerLetter.findFirst({
       where: { applicationId },
     });
-    if (!letter) return NextResponse.json({ error: "No offer letter" }, { status: 404 });
+    if (!letter) return NextResponse.json({ error: "Lettre d'offre introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides.", details: parsed.error.flatten() }, { status: 400 });
 
     const handoffUrl = parsed.data.handoffUrl === "" || parsed.data.handoffUrl === null ? null : parsed.data.handoffUrl ?? undefined;
     const startDate = parsed.data.startDate === "" || parsed.data.startDate === null ? null : parsed.data.startDate != null ? new Date(parsed.data.startDate) : undefined;
@@ -139,7 +140,7 @@ export async function PATCH(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de la lettre d'offre. Réessayez." }, { status: 500 });
   }
 }
 
@@ -159,7 +160,7 @@ export async function POST(
       where: { id: jobOfferId, recruiterId: profile.id },
       include: { company: true },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const app = await prisma.jobApplication.findFirst({
       where: { id: applicationId, jobOfferId },
@@ -168,11 +169,11 @@ export async function POST(
         jobOffer: { select: { title: true } },
       },
     });
-    if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!app) return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides.", details: parsed.error.flatten() }, { status: 400 });
 
     const sendEmailToCandidate = parsed.data.sendEmail === true;
     const companyName = offer.company?.companyName ?? "L'entreprise";
@@ -186,7 +187,7 @@ export async function POST(
         return NextResponse.json({ error: "Letter already sent" }, { status: 400 });
       }
       if (letter.status === "pending_approval") {
-        return NextResponse.json({ error: "Letter is pending approval" }, { status: 400 });
+        return NextResponse.json({ error: "La lettre est en attente d'approbation." }, { status: 400 });
       }
       letter = await prisma.offerLetter.update({
         where: { id: letter.id },
@@ -194,7 +195,7 @@ export async function POST(
           ? {
               bodyHtml: parsed.data.bodyHtml,
               status: "sent",
-              viewToken: crypto.randomBytes(32).toString("hex"),
+              viewToken: randomBytes(32).toString("hex"),
               sentAt: new Date(),
               expiresAt: new Date(Date.now() + DEFAULT_EXPIRY_DAYS * 24 * 60 * 60 * 1000),
             }
@@ -208,7 +209,7 @@ export async function POST(
           ...(sendEmailToCandidate
             ? {
                 status: "sent" as const,
-                viewToken: crypto.randomBytes(32).toString("hex"),
+                viewToken: randomBytes(32).toString("hex"),
                 sentAt: new Date(),
                 expiresAt: new Date(Date.now() + DEFAULT_EXPIRY_DAYS * 24 * 60 * 60 * 1000),
               }
@@ -252,6 +253,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de la lettre d'offre. Réessayez." }, { status: 500 });
   }
 }

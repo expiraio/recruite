@@ -106,9 +106,20 @@ export function AdminDealsClient() {
   useEffect(() => {
     let cancelled = false;
     fetch("/api/admin/deals")
-      .then((r) => (r.ok ? r.json() : { deals: [] }))
+      .then((r) => {
+        if (!r.ok) {
+          if (!cancelled) toast.error("Impossible de charger les deals. Réessayez.");
+          return { deals: [] };
+        }
+        return r.json();
+      })
       .then((data) => { if (!cancelled) setDeals(data.deals ?? []); })
-      .catch(() => { if (!cancelled) setDeals([]); })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error("Impossible de charger les deals. Réessayez.");
+          setDeals([]);
+        }
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
@@ -184,7 +195,7 @@ export function AdminDealsClient() {
         setForm(emptyForm);
         loadDeals();
       })
-      .catch(() => toast.error("Erreur"))
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."))
       .finally(() => setSubmitting(false));
   };
 
@@ -204,7 +215,7 @@ export function AdminDealsClient() {
           setShowForm(false);
         }
       })
-      .catch(() => toast.error("Erreur"));
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."));
   };
 
   const setDealStatus = (id: string, status: "approved" | "rejected") => {
@@ -223,7 +234,7 @@ export function AdminDealsClient() {
         setSelectedIds((prev) => { const s = new Set(prev); s.delete(id); return s; });
         loadDeals();
       })
-      .catch(() => toast.error("Erreur"));
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."));
   };
 
   const handleBulkStatus = (status: "approved" | "rejected") => {
@@ -246,7 +257,7 @@ export function AdminDealsClient() {
         setSelectedIds(new Set());
         loadDeals();
       })
-      .catch(() => toast.error("Erreur"))
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."))
       .finally(() => setBulkLoading(false));
   };
 
@@ -407,9 +418,9 @@ export function AdminDealsClient() {
                 <Label htmlFor="active">Actif (visible sur la page Deals membres)</Label>
               </div>
               <div className="flex gap-2 pt-2">
-                <Button type="submit" disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Enregistrer
+                <Button type="submit" disabled={submitting} aria-busy={submitting} role="status">
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                  {submitting ? "Enregistrement…" : "Enregistrer"}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => { setShowForm(false); setEditingId(null); }}>
                   Annuler
@@ -421,8 +432,8 @@ export function AdminDealsClient() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-8 w-8 animate-spin text-[var(--muted-foreground)]" />
+        <div className="flex justify-center py-8" role="status" aria-label="Chargement des deals…">
+          <Loader2 className="h-8 w-8 animate-spin text-[var(--muted-foreground)]" aria-hidden />
         </div>
       ) : deals.length === 0 ? (
         <Card>
@@ -481,12 +492,12 @@ export function AdminDealsClient() {
                   ? "Tout désélectionner"
                   : "Tout sélectionner (en attente)"}
               </Button>
-              <Button size="sm" className="gap-1.5" disabled={bulkLoading} onClick={() => handleBulkStatus("approved")}>
-                {bulkLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5" />}
+              <Button size="sm" className="gap-1.5" disabled={bulkLoading} aria-busy={bulkLoading} role="status" onClick={() => handleBulkStatus("approved")}>
+                {bulkLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <CheckCircle className="h-3.5 w-3.5" />}
                 Approuver la sélection
               </Button>
-              <Button size="sm" variant="outline" className="gap-1.5 text-red-600 hover:bg-red-50" disabled={bulkLoading} onClick={() => handleBulkStatus("rejected")}>
-                <XCircle className="h-3.5 w-3.5" />
+              <Button size="sm" variant="outline" className="gap-1.5 text-red-600 hover:bg-red-50" disabled={bulkLoading} aria-busy={bulkLoading} role="status" onClick={() => handleBulkStatus("rejected")}>
+                {bulkLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <XCircle className="h-3.5 w-3.5" />}
                 Refuser la sélection
               </Button>
             </div>

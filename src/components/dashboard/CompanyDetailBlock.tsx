@@ -222,7 +222,7 @@ export function CompanyDetailBlock({
                   height={96}
                 />
               ) : (
-                <Building2 className="h-10 w-10 text-muted-foreground sm:h-12 sm:w-12" />
+                <Building2 className="h-10 w-10 text-[var(--muted-foreground)] sm:h-12 sm:w-12" />
               )}
             </div>
             
@@ -232,7 +232,7 @@ export function CompanyDetailBlock({
               <div className="p-6 bg-background flex flex-wrap items-end gap-4 border-b border-[var(--border)]">
               <div className="min-w-0 flex-1 pb-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl capitalize font-bold text-foreground sm:text-3xl">{company.companyName}</h1>
+                <h1 className="text-2xl capitalize font-bold text-[var(--foreground)] sm:text-3xl">{company.companyName}</h1>
                 {company.offers.length >= 3 && (
                   <span className="rounded-full bg-[var(--primary)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--primary)]">
                     Entreprise active
@@ -240,7 +240,7 @@ export function CompanyDetailBlock({
                 )}
               </div>
               {quickInfos.length > 0 && (
-                <p className="mt-2 flex flex-wrap gap-x-1  text-muted-foreground capitalize">
+                <p className="mt-2 flex flex-wrap gap-x-1  text-[var(--muted-foreground)] capitalize">
                   {quickInfos.map((info, i) => (
                     <span key={info.key}>
                       {i > 0 && " · "}
@@ -321,7 +321,7 @@ export function CompanyDetailBlock({
                       className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
                       onClick={handleShare}
                     >
-                      <Share2 className="h-4 w-4 text-muted-foreground" />
+                      <Share2 className="h-4 w-4 text-[var(--muted-foreground)]" />
                       Partager
                     </button>
                     <button
@@ -329,7 +329,7 @@ export function CompanyDetailBlock({
                       className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
                       onClick={handleReport}
                     >
-                      <Flag className="h-4 w-4 text-muted-foreground" />
+                      <Flag className="h-4 w-4 text-[var(--muted-foreground)]" />
                       Signaler
                     </button>
                   </div>
@@ -348,12 +348,12 @@ export function CompanyDetailBlock({
               className={`relative shrink-0 px-4 py-4 font-medium transition-colors ${
                 activeTab === tab.id
                   ? "text-[var(--primary)]"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               }`}
             >
               {tab.label}
               {tab.id === "jobs" && company.offers.length > 0 && (
-                <span className="ml-1.5 text-muted-foreground">({company.offers.length})</span>
+                <span className="ml-1.5 text-[var(--muted-foreground)]">({company.offers.length})</span>
               )}
               {activeTab === tab.id && (
                 <span
@@ -370,10 +370,10 @@ export function CompanyDetailBlock({
         {activeTab === "home" && (
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
             <div className="min-w-0">
-              <Card className="card-linkedin">
+              <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
                   <h2 className="text-lg font-semibold">À propos</h2>
-                  <div className="mt-3  text-muted-foreground">
+                  <div className="mt-3  text-[var(--muted-foreground)]">
                     {descriptionExpanded ? (
                       <p className="whitespace-pre-wrap">{company.description}</p>
                     ) : (
@@ -395,13 +395,13 @@ export function CompanyDetailBlock({
               </Card>
             </div>
             <div className="lg:sticky lg:top-6 lg:self-start">
-              <Card className="card-linkedin">
+              <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="pt-6">
-                  <h3 className="font-semibold text-foreground">Informations générales</h3>
+                  <h3 className="font-semibold text-[var(--foreground)]">Informations générales</h3>
                   <ul className="mt-3 space-y-2 ">
                     {company.companyWebsite && (
                       <li className="flex items-center gap-2">
-                        <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Globe className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <a
                           href={company.companyWebsite}
                           target="_blank"
@@ -414,37 +414,37 @@ export function CompanyDetailBlock({
                     )}
                     {company.industry && (
                       <li className="flex items-center gap-2">
-                        <Briefcase className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Briefcase className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>{company.industry}</span>
                       </li>
                     )}
                     {company.companySize && (
                       <li className="flex items-center gap-2">
-                        <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Users className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>{COMPANY_SIZE_LABELS[company.companySize] ?? company.companySize}</span>
                       </li>
                     )}
                     {(company.headquarters || company.address) && (
                       <li className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <MapPin className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>{company.headquarters || company.address}</span>
                       </li>
                     )}
                     {company.createdAt && (
                       <li className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Calendar className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span>Créée le {formatDate(company.createdAt)}</span>
                       </li>
                     )}
                   </ul>
                   {specializationsList.length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs font-medium text-muted-foreground">Spécialités</p>
+                      <p className="text-xs font-medium text-[var(--muted-foreground)]">Spécialités</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {specializationsList.map((s) => (
                           <span
                             key={s}
-                            className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground"
+                            className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-[var(--foreground)]"
                           >
                             {s}
                           </span>
@@ -455,18 +455,18 @@ export function CompanyDetailBlock({
                 </CardContent>
               </Card>
               {recentOffers.length > 0 && (
-                <Card className="card-linkedin mt-4">
+                <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-4">
                   <CardContent className="pt-6">
-                    <h3 className="font-semibold text-foreground">Offres d&apos;emploi récentes</h3>
+                    <h3 className="font-semibold text-[var(--foreground)]">Offres d&apos;emploi récentes</h3>
                     <ul className="mt-3 space-y-2">
                       {recentOffers.map((offer) => (
                         <li key={offer.id}>
                           <Link
                             href={`/dashboard/jobs/${offer.id}`}
-                            className="block rounded-md py-1.5  text-foreground hover:bg-muted/50 hover:text-[var(--primary)]"
+                            className="block rounded-md py-1.5  text-[var(--foreground)] hover:bg-muted/50 hover:text-[var(--primary)]"
                           >
                             <span className="font-medium">{offer.title}</span>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-[var(--muted-foreground)]">
                               {[offer.location, offer.publishedAt && formatDate(offer.publishedAt)]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -490,7 +490,7 @@ export function CompanyDetailBlock({
             </div>
             {similarCompanies.length > 0 && (
               <div className="mt-8 lg:col-span-2">
-                <h3 className="mb-3 font-semibold text-foreground">Entreprises similaires</h3>
+                <h3 className="mb-3 font-semibold text-[var(--foreground)]">Entreprises similaires</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {similarCompanies.map((similar) => (
                     <Link
@@ -506,12 +506,12 @@ export function CompanyDetailBlock({
                         />
                       ) : (
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                          <Building2 className="h-5 w-5 text-muted-foreground" />
+                          <Building2 className="h-5 w-5 text-[var(--muted-foreground)]" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-foreground truncate">{similar.companyName}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="font-medium text-[var(--foreground)] truncate">{similar.companyName}</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">
                           {similar.industry}
                           {similar.publishedOffersCount != null && similar.publishedOffersCount > 0 && (
                             <> · {similar.publishedOffersCount} offre{similar.publishedOffersCount > 1 ? "s" : ""}</>
@@ -527,10 +527,10 @@ export function CompanyDetailBlock({
         )}
 
         {activeTab === "about" && (
-          <Card className="card-linkedin">
+          <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
             <CardContent className="pt-6">
               <h2 className="text-lg font-semibold">À propos</h2>
-              <div className="mt-4  text-muted-foreground">
+              <div className="mt-4  text-[var(--muted-foreground)]">
                 {company.description ? (
                   <p className="whitespace-pre-wrap">{company.description}</p>
                 ) : (
@@ -546,10 +546,10 @@ export function CompanyDetailBlock({
             {company.offers.length > 0 ? (
               <>
                 {company.offers.length >= 1 && (
-                  <Card className="card-linkedin border-[var(--primary)]/20">
+                  <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] border-[var(--primary)]/20">
                     <CardContent className="py-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-[var(--muted-foreground)]">
                           Recevez des notifications pour les nouvelles offres de cette entreprise.
                         </p>
                         <Button
@@ -577,7 +577,7 @@ export function CompanyDetailBlock({
                     </CardContent>
                   </Card>
                 )}
-                <Card className="card-linkedin">
+                <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                   <CardContent className="pt-6">
                     <h3 className="font-semibold">Filtres</h3>
                     <div className="mt-3 flex flex-wrap gap-3">
@@ -618,15 +618,15 @@ export function CompanyDetailBlock({
                 <ul className="space-y-2">
                   {filteredOffers.map((offer) => (
                     <li key={offer.id}>
-                      <Card className="card-linkedin transition-shadow hover:shadow-md">
+                      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] transition-shadow hover:shadow-md">
                         <CardContent className="p-4">
                           <Link href={`/dashboard/jobs/${offer.id}`} className="block group">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <h3 className="font-semibold text-foreground group-hover:text-[var(--primary)]">
+                                <h3 className="font-semibold text-[var(--foreground)] group-hover:text-[var(--primary)]">
                                   {offer.title}
                                 </h3>
-                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                                   {[offer.location, offer.employmentType && EMPLOYMENT_LABELS[offer.employmentType], offer.seniority && SENIORITY_LABELS[offer.seniority], offer.publishedAt && formatDate(offer.publishedAt)]
                                     .filter(Boolean)
                                     .join(" · ")}
@@ -654,14 +654,14 @@ export function CompanyDetailBlock({
                   </Button>
                 </div>
                 {filteredOffers.length === 0 && (
-                  <p className="text-center  text-muted-foreground">
+                  <p className="text-center  text-[var(--muted-foreground)]">
                     Aucune offre ne correspond aux filtres.
                   </p>
                 )}
               </>
             ) : (
-              <Card className="card-linkedin">
-                <CardContent className="py-12 text-center text-muted-foreground">
+              <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+                <CardContent className="py-12 text-center text-[var(--muted-foreground)]">
                   <Briefcase className="mx-auto h-12 w-12 opacity-50" />
                   <p className="mt-3 font-medium">Aucune offre ouverte pour le moment.</p>
                 </CardContent>

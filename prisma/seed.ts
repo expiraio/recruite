@@ -13,10 +13,14 @@ import bcrypt from "bcryptjs";
  * - Admin : admin@example.com
  * - Enterprise : enterprise@example.com
  *
- * Données créées : skills, langues, pays/villes, candidats (26), recruteurs/entreprises,
+ * Données créées : skills, langues, affiliés (3), pays/villes, candidats (26), recruteurs/entreprises,
  * offres publiées (40+), dont 8 offres + candidatures pour enterprise@example.com (Mes offres, notifications),
+ * devis (5 pour enterprise@example.com : brouillon, envoyé, accepté, refusé, expiré),
  * contributions salariales (benchmark), équipe/pre-hire sur quelques offres,
  * candidatures, connexions, notifications, deals membres, bounties.
+ * Seed dédié marie.dupont@example.com + enterprise@example.com : connexion acceptée, bounty sur offre ent-1,
+ * note sur candidature Marie, pipeline entretien, entretien planifié, lettre d'offre envoyée (token seed-ol-token-marie-enterprise),
+ * scorecard + évaluations, assessment + résultat, vivier Enterprise avec Marie, notifications (entretien, offre, stage).
  */
 
 const connectionString =
@@ -67,6 +71,33 @@ async function main() {
       })
     )
   );
+
+  // --- Affiliates (partners with signup links for candidate & recruiter) ---
+  const affiliateSeeds = [
+    { code: "partenaire-demo", name: "Partenaire Démo", email: "partenaire@example.com", status: "active" as const, notes: "Compte démo pour tester les liens d'inscription.", commissionRateCents: 500 },
+    { code: "tech-campus", name: "Tech Campus", email: "contact@tech-campus.example.com", status: "active" as const, notes: "École / bootcamp partenaire.", commissionRateCents: null },
+    { code: "ancien-partenaire", name: "Ancien Partenaire", email: null, status: "inactive" as const, notes: "Partenaire inactif pour test affichage.", commissionRateCents: null },
+  ];
+  for (const a of affiliateSeeds) {
+    await prisma.affiliate.upsert({
+      where: { code: a.code },
+      create: {
+        code: a.code,
+        name: a.name,
+        email: a.email ?? null,
+        status: a.status,
+        notes: a.notes ?? null,
+        commissionRateCents: a.commissionRateCents ?? null,
+      },
+      update: {
+        name: a.name,
+        email: a.email ?? null,
+        status: a.status,
+        notes: a.notes ?? null,
+        commissionRateCents: a.commissionRateCents ?? null,
+      },
+    });
+  }
 
   // --- Countries & Cities (reference data for locations) ---
   const countriesData: { name: string; code: string; cities: { name: string; adminRegion?: string }[] }[] = [
@@ -177,7 +208,21 @@ async function main() {
   }
 
   // --- Candidates (users + profiles). Rich text for semantic search demo. ---
-  const candidateData = [
+  type CandidateSeed = {
+    email: string;
+    firstName: string;
+    lastName: string;
+    currentTitle: string;
+    location: string;
+    yearsOfExperience: number;
+    professionalSummary: string;
+    bio?: string | null;
+    phone?: string | null;
+    linkedinUrl?: string | null;
+    githubUrl?: string | null;
+    portfolioUrl?: string | null;
+  };
+  const candidateData: CandidateSeed[] = [
     {
       email: "marie.dupont@example.com",
       firstName: "Marie",
@@ -185,9 +230,13 @@ async function main() {
       currentTitle: "Développeuse Full Stack",
       location: "Paris, France",
       yearsOfExperience: 5,
+      phone: "+33 6 12 34 56 78",
+      linkedinUrl: "https://linkedin.com/in/mariedupont",
+      githubUrl: "https://github.com/mariedupont",
+      portfolioUrl: "https://marie-dupont.dev",
       professionalSummary:
-        "Développeuse full stack avec 5 ans d'expérience en React et Node.js. Passionnée par les interfaces utilisateur et l'architecture scalable.",
-      bio: "React, TypeScript, Node.js, APIs REST, tests unitaires. J'aime construire des produits web performants.",
+        "Développeuse full stack avec 5 ans d'expérience en React et Node.js. Passionnée par les interfaces utilisateur et l'architecture scalable. J'ai mené des refontes front-end et participé à la conception d'APIs robustes. Soucieuse de la qualité du code et des bonnes pratiques (tests, revues, CI/CD).",
+      bio: "React, TypeScript, Node.js, APIs REST, tests unitaires. J'aime construire des produits web performants et accessibles.",
     },
     {
       email: "thomas.martin@example.com",
@@ -285,10 +334,14 @@ async function main() {
         location: c.location,
         yearsOfExperience: c.yearsOfExperience,
         professionalSummary: c.professionalSummary,
-        bio: "bio" in c ? (c as { bio?: string }).bio : null,
+        bio: c.bio ?? null,
+        phone: c.phone ?? null,
+        linkedinUrl: c.linkedinUrl ?? null,
+        githubUrl: c.githubUrl ?? null,
+        portfolioUrl: c.portfolioUrl ?? null,
         availability: "one_month",
         workMode: "hybrid",
-        profileCompleteness: 70 + Math.floor(Math.random() * 25),
+        profileCompleteness: c.email === "marie.dupont@example.com" ? 95 : 70 + Math.floor(Math.random() * 25),
         status: "active",
         ...(candidateData.indexOf(c) < 4 ? {
           workStyle: "team" as const,
@@ -304,9 +357,31 @@ async function main() {
         location: c.location,
         yearsOfExperience: c.yearsOfExperience,
         professionalSummary: c.professionalSummary,
-        ...("bio" in c && { bio: (c as { bio?: string }).bio }),
+        bio: c.bio ?? null,
+        phone: c.phone ?? null,
+        linkedinUrl: c.linkedinUrl ?? null,
+        githubUrl: c.githubUrl ?? null,
+        portfolioUrl: c.portfolioUrl ?? null,
       },
     });
+  }
+  let affiliateSignupsLinked = 0;
+  const affiliateDemo = await prisma.affiliate.findUnique({ where: { code: "partenaire-demo" } });
+  if (affiliateDemo) {
+    const usersToLink = await prisma.user.findMany({
+      where: {
+        email: { in: [candidateData[1].email.toLowerCase(), candidateData[2].email.toLowerCase()] },
+        role: "candidate",
+      },
+      take: 2,
+    });
+    for (const u of usersToLink) {
+      await prisma.user.update({
+        where: { id: u.id },
+        data: { affiliateId: affiliateDemo.id },
+      });
+      affiliateSignupsLinked++;
+    }
   }
 
   // Attach some skills to candidates
@@ -331,6 +406,215 @@ async function main() {
       });
     }
   }
+
+  // --- Seed full CV for marie.dupont@example.com (experiences, education, certifications, projects) ---
+  const marieUser = await prisma.user.findUnique({ where: { email: "marie.dupont@example.com" } });
+  if (marieUser) {
+    const marieProfile = await prisma.candidateProfile.findUnique({ where: { userId: marieUser.id } });
+    if (marieProfile) {
+      const marieId = marieProfile.id;
+
+      // Experiences
+      const experienceSeeds = [
+        {
+          id: "seed-exp-marie-1",
+          candidateId: marieId,
+          companyName: "TechScale SAS",
+          position: "Développeuse Full Stack",
+          location: "Paris, France",
+          startDate: new Date("2021-03-01"),
+          endDate: null as Date | null,
+          isCurrent: true,
+          description: "Développement et maintenance d'applications web B2B (React, Node.js, PostgreSQL). Participation à la roadmap produit et aux revues de code.",
+          achievements: ["Refonte complète du portail client (React 18, design system)", "Mise en place de tests E2E (Playwright) et réduction des régressions", "Mentorat de 2 développeurs juniors"],
+          technologiesUsed: ["React", "TypeScript", "Node.js", "PostgreSQL", "Docker", "AWS"],
+          displayOrder: 0,
+        },
+        {
+          id: "seed-exp-marie-2",
+          candidateId: marieId,
+          companyName: "StartupLab",
+          position: "Développeuse Frontend",
+          location: "Paris (hybride)",
+          startDate: new Date("2019-06-01"),
+          endDate: new Date("2021-02-28"),
+          isCurrent: false,
+          description: "Création d'interfaces utilisateur pour une plateforme SaaS de gestion de projets. Travail en équipe agile (scrums, sprints).",
+          achievements: ["Design system partagé (Storybook) adopté par toute l'équipe", "Optimisation des performances (Core Web Vitals)", "Intégration continue (GitHub Actions)"],
+          technologiesUsed: ["React", "JavaScript", "REST API", "Git", "Figma"],
+          displayOrder: 1,
+        },
+        {
+          id: "seed-exp-marie-3",
+          candidateId: marieId,
+          companyName: "Agence Web Pro",
+          position: "Développeuse web",
+          location: "Lyon, France",
+          startDate: new Date("2017-09-01"),
+          endDate: new Date("2019-05-31"),
+          isCurrent: false,
+          description: "Développement de sites vitrines et e-commerce (WordPress, PHP, JavaScript). Relation client et livraisons en temps et en budget.",
+          achievements: ["Livraison de 15+ projets clients", "Formation des clients à l'utilisation des back-offices"],
+          technologiesUsed: ["PHP", "JavaScript", "WordPress", "MySQL", "HTML/CSS"],
+          displayOrder: 2,
+        },
+      ];
+      for (const exp of experienceSeeds) {
+        await prisma.experience.upsert({
+          where: { id: exp.id },
+          create: exp,
+          update: {
+            companyName: exp.companyName,
+            position: exp.position,
+            location: exp.location,
+            startDate: exp.startDate,
+            endDate: exp.endDate,
+            isCurrent: exp.isCurrent,
+            description: exp.description,
+            achievements: exp.achievements,
+            technologiesUsed: exp.technologiesUsed,
+            displayOrder: exp.displayOrder,
+          },
+        });
+      }
+
+      // Education
+      const educationSeeds = [
+        {
+          id: "seed-edu-marie-1",
+          candidateId: marieId,
+          institutionName: "Université Paris-Saclay",
+          degree: "Master",
+          fieldOfStudy: "Informatique – Génie logiciel",
+          startDate: new Date("2015-09-01"),
+          endDate: new Date("2017-06-30"),
+          isCurrent: false,
+          description: "Parcours génie logiciel et systèmes d'information. Projet de fin d'études : application web de gestion de flux (React, Node.js).",
+        },
+        {
+          id: "seed-edu-marie-2",
+          candidateId: marieId,
+          institutionName: "IUT de Lyon",
+          degree: "DUT",
+          fieldOfStudy: "Informatique",
+          startDate: new Date("2013-09-01"),
+          endDate: new Date("2015-06-30"),
+          isCurrent: false,
+          description: "Formation générale en développement, bases de données et réseaux.",
+        },
+      ];
+      for (const edu of educationSeeds) {
+        await prisma.education.upsert({
+          where: { id: edu.id },
+          create: edu,
+          update: {
+            institutionName: edu.institutionName,
+            degree: edu.degree,
+            fieldOfStudy: edu.fieldOfStudy,
+            startDate: edu.startDate,
+            endDate: edu.endDate,
+            isCurrent: edu.isCurrent,
+            description: edu.description,
+          },
+        });
+      }
+
+      // Certifications
+      const certSeeds = [
+        {
+          id: "seed-cert-marie-1",
+          candidateId: marieId,
+          name: "AWS Certified Developer – Associate",
+          issuingOrganization: "Amazon Web Services",
+          issueDate: new Date("2022-08-01"),
+          expiryDate: null as Date | null,
+        },
+        {
+          id: "seed-cert-marie-2",
+          candidateId: marieId,
+          name: "Professional Scrum Master I (PSM I)",
+          issuingOrganization: "Scrum.org",
+          issueDate: new Date("2020-11-01"),
+          expiryDate: null as Date | null,
+        },
+      ];
+      for (const cert of certSeeds) {
+        await prisma.certification.upsert({
+          where: { id: cert.id },
+          create: cert,
+          update: {
+            name: cert.name,
+            issuingOrganization: cert.issuingOrganization,
+            issueDate: cert.issueDate,
+            expiryDate: cert.expiryDate,
+          },
+        });
+      }
+
+      // Projects
+      const projectSeeds = [
+        {
+          id: "seed-proj-marie-1",
+          candidateId: marieId,
+          name: "Outil de suivi de temps (side project)",
+          description: "Application web personnelle pour le suivi du temps par projet. Authentification, tableaux de bord, export CSV.",
+          projectUrl: "https://github.com/mariedupont/time-tracker",
+          githubUrl: null as string | null,
+          technologiesUsed: ["React", "TypeScript", "Node.js", "SQLite"],
+          role: "Développeuse solo",
+          startDate: new Date("2023-01-01"),
+          endDate: null as Date | null,
+        },
+        {
+          id: "seed-proj-marie-2",
+          candidateId: marieId,
+          name: "Extension navigateur – résumés d'articles",
+          description: "Extension Chrome pour résumer des articles longs via une API de résumé. Utilisée par une petite communauté open source.",
+          projectUrl: null as string | null,
+          githubUrl: "https://github.com/mariedupont/article-summarizer-extension",
+          technologiesUsed: ["JavaScript", "Chrome APIs", "REST"],
+          role: "Maintainer",
+          startDate: new Date("2022-06-01"),
+          endDate: new Date("2023-12-01"),
+        },
+      ];
+      for (const proj of projectSeeds) {
+        await prisma.project.upsert({
+          where: { id: proj.id },
+          create: proj,
+          update: {
+            name: proj.name,
+            description: proj.description,
+            projectUrl: proj.projectUrl,
+            githubUrl: proj.githubUrl,
+            technologiesUsed: proj.technologiesUsed,
+            role: proj.role,
+            startDate: proj.startDate,
+            endDate: proj.endDate,
+          },
+        });
+      }
+
+      console.log("  Marie Dupont: full CV seeded (experiences, education, certifications, projects).");
+    }
+  }
+
+  // --- CV Templates (CDC — bibliothèque de templates V1) ---
+  const cvTemplateSeeds = [
+    { id: "seed-cv-tpl-1", name: "Classique Élégant", slug: "classique-elegant", category: "professional" as const, tier: "free" as const, layout: "single_column", displayOrder: 0 },
+    { id: "seed-cv-tpl-2", name: "Moderne Bicolonne", slug: "moderne-bicolonne", category: "contemporary" as const, tier: "free" as const, layout: "two_columns", displayOrder: 1 },
+    { id: "seed-cv-tpl-3", name: "Minimaliste Light", slug: "minimaliste-light", category: "minimalist" as const, tier: "free" as const, layout: "single_column", displayOrder: 2 },
+    { id: "seed-cv-tpl-4", name: "Tech Stack", slug: "tech-stack", category: "technical" as const, tier: "free" as const, layout: "two_columns", displayOrder: 3 },
+    { id: "seed-cv-tpl-5", name: "Creative Sidebar", slug: "creative-sidebar", category: "creative" as const, tier: "free" as const, layout: "two_columns", displayOrder: 4 },
+  ];
+  for (const t of cvTemplateSeeds) {
+    await prisma.cvTemplate.upsert({
+      where: { id: t.id },
+      create: t,
+      update: { name: t.name, category: t.category, tier: t.tier, layout: t.layout, displayOrder: t.displayOrder },
+    });
+  }
+  console.log("  CV templates: 5 (gratuits) seeded.");
 
   // Generate embeddings for seeded candidates (if Ollama embed is enabled)
   try {
@@ -808,6 +1092,137 @@ async function main() {
         update: { title: o.title, location: o.location, skillsKeywords: o.skills, status: o.status },
       });
     }
+  }
+
+  // --- Devis for enterprise@example.com (recruiter) ---
+  if (recruiterEnterprise) {
+    const year = new Date().getFullYear();
+    const devisSeeds: Array<{
+      id: string;
+      reference: string;
+      clientName: string;
+      clientEmail?: string | null;
+      clientCompany?: string | null;
+      subject: string;
+      status: "draft" | "sent" | "accepted" | "rejected" | "expired";
+      totalCents: number;
+      lineItems: { description: string; quantity: number; unitPriceCents: number }[];
+      validUntil: Date;
+      note?: string | null;
+      sentAt?: Date | null;
+      acceptedAt?: Date | null;
+      rejectedAt?: Date | null;
+    }> = [
+      {
+        id: "seed-devis-1",
+        reference: `DEVIS-${year}-001`,
+        clientName: "Jean Martin",
+        clientEmail: "jean.martin@client.fr",
+        clientCompany: "Client SARL",
+        subject: "Prestation de recrutement - Lead Dev",
+        status: "draft",
+        totalCents: 15000_00, // 15 000 €
+        lineItems: [
+          { description: "Prestation recrutement Lead Developer", quantity: 1, unitPriceCents: 10000_00 },
+          { description: "Support intégration (2 jours)", quantity: 2, unitPriceCents: 2500_00 },
+        ],
+        validUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        note: "Valable 30 jours. Conditions générales applicables.",
+      },
+      {
+        id: "seed-devis-2",
+        reference: `DEVIS-${year}-002`,
+        clientName: "Sophie Bernard",
+        clientEmail: "sophie.bernard@startup.io",
+        clientCompany: "StartupTech",
+        subject: "Recrutement DevOps",
+        status: "sent",
+        totalCents: 8500_00, // 8 500 €
+        lineItems: [
+          { description: "Mission recrutement Ingénieur DevOps", quantity: 1, unitPriceCents: 8500_00 },
+        ],
+        validUntil: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+        sentAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      },
+      {
+        id: "seed-devis-3",
+        reference: `DEVIS-${year}-003`,
+        clientName: "Pierre Lefevre",
+        clientCompany: "Grande Entreprise SA",
+        subject: "Prestation recrutement - Lot 5 postes",
+        status: "accepted",
+        totalCents: 45000_00, // 45 000 €
+        lineItems: [
+          { description: "Recrutement poste 1 (Full Stack)", quantity: 1, unitPriceCents: 9000_00 },
+          { description: "Recrutement poste 2 (Backend)", quantity: 1, unitPriceCents: 9000_00 },
+          { description: "Recrutement poste 3 (Frontend)", quantity: 1, unitPriceCents: 9000_00 },
+          { description: "Recrutement poste 4 (Data)", quantity: 1, unitPriceCents: 9000_00 },
+          { description: "Recrutement poste 5 (DevOps)", quantity: 1, unitPriceCents: 9000_00 },
+        ],
+        validUntil: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
+        sentAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+        acceptedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+      },
+      {
+        id: "seed-devis-4",
+        reference: `DEVIS-${year}-004`,
+        clientName: "Marie Dubois",
+        clientEmail: "marie.dubois@refused.fr",
+        subject: "Devis formation équipe",
+        status: "rejected",
+        totalCents: 5000_00,
+        lineItems: [
+          { description: "Formation équipe recrutement", quantity: 1, unitPriceCents: 5000_00 },
+        ],
+        validUntil: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        sentAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+        rejectedAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
+      },
+      {
+        id: "seed-devis-5",
+        reference: `DEVIS-${year}-005`,
+        clientName: "Ancien Client",
+        clientCompany: "Expiré SARL",
+        subject: "Devis expiré",
+        status: "expired",
+        totalCents: 3000_00,
+        lineItems: [
+          { description: "Conseil recrutement", quantity: 1, unitPriceCents: 3000_00 },
+        ],
+        validUntil: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+      },
+    ];
+    for (const d of devisSeeds) {
+      await prisma.devis.upsert({
+        where: { id: d.id },
+        create: {
+          id: d.id,
+          recruiterId: recruiterEnterprise.id,
+          reference: d.reference,
+          clientName: d.clientName,
+          clientEmail: d.clientEmail ?? null,
+          clientCompany: d.clientCompany ?? null,
+          subject: d.subject,
+          status: d.status,
+          totalCents: d.totalCents,
+          lineItems: d.lineItems as object,
+          validUntil: d.validUntil,
+          note: d.note ?? null,
+          sentAt: d.sentAt ?? null,
+          acceptedAt: d.acceptedAt ?? null,
+          rejectedAt: d.rejectedAt ?? null,
+        },
+        update: {
+          reference: d.reference,
+          clientName: d.clientName,
+          status: d.status,
+          totalCents: d.totalCents,
+          lineItems: d.lineItems as object,
+          validUntil: d.validUntil,
+        },
+      });
+    }
+    console.log("  Devis: 5 devis (draft, sent, accepted, rejected, expired) pour enterprise@example.com.");
   }
 
   // --- More published job offers for pagination (15 extra = 24 published total) ---
@@ -1402,6 +1817,226 @@ async function main() {
     });
   }
 
+  // --- Seeds for marie.dupont@example.com and enterprise@example.com (interaction with all features) ---
+  const marieProfile = candidateProfiles[0];
+  if (recruiterEnterprise && marieProfile && offerEnt1) {
+    await prisma.recruiterConnection.upsert({
+      where: {
+        recruiterId_candidateId: { recruiterId: recruiterEnterprise.id, candidateId: marieProfile.id },
+      },
+      create: {
+        recruiterId: recruiterEnterprise.id,
+        candidateId: marieProfile.id,
+        status: "accepted",
+        message: "Votre profil Full Stack correspond parfaitement à notre offre Enterprise. Nous vous invitons à postuler.",
+        respondedAt: new Date(),
+      },
+      update: {},
+    });
+
+    const entBountyDeadline = new Date();
+    entBountyDeadline.setDate(entBountyDeadline.getDate() + 30);
+    await prisma.bounty.upsert({
+      where: { id: "seed-bounty-ent-1" },
+      create: {
+        id: "seed-bounty-ent-1",
+        recruiterId: recruiterEnterprise.id,
+        jobOfferId: offerEnt1.id,
+        title: "Bounty Full Stack — recrutement Enterprise",
+        description: "Prime pour recrutement sous 30 jours sur le poste Développeur Full Stack React / Node.",
+        rewardCents: 40000,
+        escrowStatus: "locked",
+        deadline: entBountyDeadline,
+      },
+      update: {},
+    });
+
+    const appMarieEnt1 = await prisma.jobApplication.findFirst({
+      where: { candidateId: marieProfile.id, jobOfferId: offerEnt1.id },
+    });
+    if (appMarieEnt1) {
+      await prisma.applicationNote.upsert({
+        where: { id: "seed-note-marie-ent-1" },
+        create: {
+          id: "seed-note-marie-ent-1",
+          applicationId: appMarieEnt1.id,
+          authorUserId: recruiterEnterprise.userId,
+          content: "Profil très pertinent. Entretien technique planifié. Bonne expérience React/Node.",
+          visibility: "team",
+        },
+        update: {},
+      });
+
+      await prisma.jobApplication.update({
+        where: { id: appMarieEnt1.id },
+        data: { pipelineStage: "interview", pipelineStageEnteredAt: new Date() },
+      });
+
+      const scheduledAt = new Date();
+      scheduledAt.setDate(scheduledAt.getDate() + 3);
+      scheduledAt.setHours(14, 0, 0, 0);
+      const endAt = new Date(scheduledAt);
+      endAt.setMinutes(endAt.getMinutes() + 60);
+      await prisma.interview.upsert({
+        where: { id: "seed-interview-marie-ent-1" },
+        create: {
+          id: "seed-interview-marie-ent-1",
+          applicationId: appMarieEnt1.id,
+          candidateProfileId: marieProfile.id,
+          recruiterProfileId: recruiterEnterprise.id,
+          scheduledAt,
+          endAt,
+          durationMinutes: 60,
+          title: "Entretien technique Full Stack",
+          meetingUrl: "https://meet.example.com/enterprise-marie",
+          status: "scheduled",
+        },
+        update: {},
+      });
+
+      const olExpires = new Date();
+      olExpires.setDate(olExpires.getDate() + 14);
+      await prisma.offerLetter.upsert({
+        where: { id: "seed-offer-letter-marie-ent-1" },
+        create: {
+          id: "seed-offer-letter-marie-ent-1",
+          applicationId: appMarieEnt1.id,
+          status: "sent",
+          bodyHtml: "<p>Bonjour Marie,</p><p>Nous avons le plaisir de vous adresser notre proposition pour le poste de <strong>Développeuse Full Stack React / Node</strong> au sein d'Enterprise Demo Corp.</p><p>Contrat : CDI — Rémunération selon profil. Date de démarrage à convenir.</p><p>Bien cordialement,</p><p>L'équipe Recrutement</p>",
+          viewToken: "seed-ol-token-marie-enterprise",
+          sentAt: new Date(),
+          expiresAt: olExpires,
+        },
+        update: {},
+      });
+
+      const crit1 = await prisma.scorecardCriterion.upsert({
+        where: { id: "seed-scorecard-ent-1-c1" },
+        create: {
+          id: "seed-scorecard-ent-1-c1",
+          jobOfferId: offerEnt1.id,
+          name: "Compétences techniques",
+          description: "React, Node.js, TypeScript",
+          displayOrder: 0,
+        },
+        update: {},
+      });
+      const crit2 = await prisma.scorecardCriterion.upsert({
+        where: { id: "seed-scorecard-ent-1-c2" },
+        create: {
+          id: "seed-scorecard-ent-1-c2",
+          jobOfferId: offerEnt1.id,
+          name: "Fit équipe",
+          displayOrder: 1,
+        },
+        update: {},
+      });
+      await prisma.scorecardEvaluation.upsert({
+        where: { applicationId_criterionId: { applicationId: appMarieEnt1.id, criterionId: crit1.id } },
+        create: {
+          applicationId: appMarieEnt1.id,
+          criterionId: crit1.id,
+          evaluatorUserId: recruiterEnterprise.userId,
+          rating: "strong_yes",
+          comment: "Très bon niveau sur la stack.",
+        },
+        update: {},
+      });
+      await prisma.scorecardEvaluation.upsert({
+        where: { applicationId_criterionId: { applicationId: appMarieEnt1.id, criterionId: crit2.id } },
+        create: {
+          applicationId: appMarieEnt1.id,
+          criterionId: crit2.id,
+          evaluatorUserId: recruiterEnterprise.userId,
+          rating: "yes",
+        },
+        update: {},
+      });
+
+      const ass = await prisma.assessment.upsert({
+        where: { id: "seed-assessment-ent-1" },
+        create: {
+          id: "seed-assessment-ent-1",
+          jobOfferId: offerEnt1.id,
+          name: "Test technique court",
+          type: "technical",
+          displayOrder: 0,
+        },
+        update: {},
+      });
+      await prisma.assessmentResult.upsert({
+        where: { applicationId_assessmentId: { applicationId: appMarieEnt1.id, assessmentId: ass.id } },
+        create: {
+          applicationId: appMarieEnt1.id,
+          assessmentId: ass.id,
+          score: 82,
+          recruiterNote: "Bonne maîtrise des concepts. À revoir en entretien : scaling.",
+          completedAt: new Date(),
+        },
+        update: {},
+      });
+    }
+
+    const poolEnt = await prisma.talentPool.upsert({
+      where: { id: "seed-pool-enterprise-fullstack" },
+      create: {
+        id: "seed-pool-enterprise-fullstack",
+        recruiterId: recruiterEnterprise.id,
+        name: "Pôle Full Stack — Enterprise",
+      },
+      update: {},
+    });
+    await prisma.talentPoolMember.upsert({
+      where: { poolId_candidateId: { poolId: poolEnt.id, candidateId: marieProfile.id } },
+      create: { poolId: poolEnt.id, candidateId: marieProfile.id },
+      update: {},
+    });
+
+    if (marieProfile.userId) {
+      await prisma.notification.upsert({
+        where: { id: "seed-notif-marie-interview" },
+        create: {
+          id: "seed-notif-marie-interview",
+          userId: marieProfile.userId,
+          type: "interview_reminder",
+          title: "Entretien planifié — Enterprise Demo Corp",
+          body: "Votre entretien technique Full Stack est prévu dans 3 jours. Lien : https://meet.example.com/enterprise-marie",
+          link: "/dashboard/applications",
+          relatedId: null,
+        },
+        update: {},
+      });
+      await prisma.notification.upsert({
+        where: { id: "seed-notif-marie-offer" },
+        create: {
+          id: "seed-notif-marie-offer",
+          userId: marieProfile.userId,
+          type: "job_application",
+          title: "Lettre d'offre reçue — Développeuse Full Stack",
+          body: "Enterprise Demo Corp vous a envoyé une proposition. Consultez-la et acceptez si vous le souhaitez.",
+          link: "/offer/seed-ol-token-marie-enterprise",
+          relatedId: null,
+        },
+        update: {},
+      });
+    }
+    await prisma.notification.upsert({
+      where: { id: "seed-notif-ent-stage" },
+      create: {
+        id: "seed-notif-ent-stage",
+        userId: recruiterEnterprise.userId,
+        type: "job_application",
+        title: "Candidature déplacée en entretien — Marie Dupont",
+        body: "Marie Dupont (Développeur Full Stack React / Node) est passée en étape Entretien.",
+        link: "/dashboard/offers/seed-offer-ent-1",
+        relatedId: null,
+      },
+      update: {},
+    });
+  }
+
+
+
   // Notification candidat : nouvelle offre (optionnel, pour tester l'inbox candidat) : nouvelle offre (optionnel, pour tester l’inbox candidat)
   const candidateUser1 = candidateProfiles[1]?.userId;
   if (candidateUser1) {
@@ -1657,6 +2292,63 @@ async function main() {
     }
   }
 
+  // --- More example invoices for "Mes reçus & factures" (scout/candidate users) ---
+  const seedInvoicesRecipients: { number: string; userId: string; amountCents: number; type: "scout_payout" | "candidate_bonus" | "credit"; description: string; daysAgo: number }[] = [];
+  if (candidateProfiles[0]?.userId) {
+    seedInvoicesRecipients.push(
+      { number: `INV-${year}-00003`, userId: candidateProfiles[0].userId, amountCents: 1000, type: "scout_payout", description: "Commission Talent Broker — candidature soumise (référence)", daysAgo: 14 },
+      { number: `INV-${year}-00004`, userId: candidateProfiles[0].userId, amountCents: 2500, type: "candidate_bonus", description: "Prime candidat — embauche confirmée", daysAgo: 45 },
+      { number: `INV-${year}-00005`, userId: candidateProfiles[0].userId, amountCents: 500, type: "scout_payout", description: "Micro-récompense Talent Broker (profil soumis)", daysAgo: 2 },
+    );
+  }
+  if (candidateProfiles[1]?.userId) {
+    seedInvoicesRecipients.push(
+      { number: `INV-${year}-00006`, userId: candidateProfiles[1].userId, amountCents: 500, type: "scout_payout", description: "Micro-récompense Talent Broker — recommandation", daysAgo: 7 },
+      { number: `INV-${year}-00007`, userId: candidateProfiles[1].userId, amountCents: 750, type: "scout_payout", description: "Commission partielle — candidat en entretien", daysAgo: 21 },
+    );
+  }
+  for (const s of seedInvoicesRecipients) {
+    const existing = await prisma.invoice.findUnique({ where: { number: s.number } });
+    if (!existing) {
+      const paidAt = new Date();
+      paidAt.setDate(paidAt.getDate() - s.daysAgo);
+      await prisma.invoice.create({
+        data: {
+          number: s.number,
+          recipientUserId: s.userId,
+          amountCents: s.amountCents,
+          currency: "EUR",
+          type: s.type,
+          status: "paid",
+          description: s.description,
+          paidAt,
+        },
+      });
+    }
+  }
+
+  // One "sent" invoice for first candidate (example interaction: reçu en attente de paiement)
+  if (candidateProfiles[0]?.userId) {
+    const invSent = `INV-${year}-00008`;
+    const existingSent = await prisma.invoice.findUnique({ where: { number: invSent } });
+    if (!existingSent) {
+      const dueAt = new Date();
+      dueAt.setDate(dueAt.getDate() + 14);
+      await prisma.invoice.create({
+        data: {
+          number: invSent,
+          recipientUserId: candidateProfiles[0].userId,
+          amountCents: 1500,
+          currency: "EUR",
+          type: "scout_payout",
+          status: "sent",
+          description: "Commission J+90 — virement en cours",
+          dueAt,
+        },
+      });
+    }
+  }
+
   // --- Notifications for scout (Talent Broker) ---
   if (candidateProfiles[0]?.userId) {
     const notifId = "seed-notif-talent-1";
@@ -1684,6 +2376,8 @@ async function main() {
   console.log("  Skills:", skills.length);
   console.log("  Member deals:", dealSeeds.length);
   console.log("  Connections: 10+ (pending, accepted, declined). Job applications & notifications seeded.");
+  console.log("  Reçus & factures: exemples pour candidats 0 et 1 (Mes reçus & factures).");
+  console.log("  Affiliés: 3 partenaires (liens candidat/recruteur dans Admin > Affiliés)." + (affiliateSignupsLinked > 0 ? ` ${affiliateSignupsLinked} inscription(s) attribuée(s) à partenaire-demo.` : ""));
   console.log("  Login password for all seeded users:", DEFAULT_PASSWORD);
 }
 

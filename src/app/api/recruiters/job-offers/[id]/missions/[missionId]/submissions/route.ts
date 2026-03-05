@@ -17,11 +17,11 @@ export async function GET(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const mission = await prisma.preHireMission.findFirst({
       where: { id: missionId, jobOfferId },
-      select: { id: true, title: true },
+      select: { id: true, title: true, rewardCents: true },
     });
     if (!mission) return NextResponse.json({ error: "Mission not found" }, { status: 404 });
 
@@ -47,7 +47,7 @@ export async function GET(
     });
 
     return NextResponse.json({
-      mission: { id: mission.id, title: mission.title },
+      mission: { id: mission.id, title: mission.title, rewardCents: mission.rewardCents },
       submissions: submissions.map((s) => ({
         id: s.id,
         content: s.content,
@@ -60,6 +60,6 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

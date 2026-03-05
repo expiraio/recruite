@@ -4,8 +4,9 @@ import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { DashboardNavbar } from "@/components/dashboard/DashboardNavbar";
 import { DashboardSidebarNav } from "@/components/dashboard/DashboardSidebarNav";
 import { ContactModalProvider } from "@/components/dashboard/ContactModal";
-import { AgentChatPopup } from "@/components/dashboard/AgentChatPopup";
 import { ConsentModal } from "@/components/gdpr/ConsentModal";
+import { DashboardScrollProvider } from "@/contexts/DashboardScrollContext";
+import { AgentChatPopupLazy } from "@/components/dashboard/AgentChatPopupLazy";
 
 export default async function DashboardLayout({
   children,
@@ -23,16 +24,17 @@ export default async function DashboardLayout({
       defaultEmail={isRecruiter ? session.user.email ?? null : null}
       defaultName={isRecruiter ? (session.user as { name?: string | null }).name ?? null : null}
     >
-      <div className="min-h-screen bg-[var(--feed-bg)] flex flex-col">
-        {/* Full-width navbar above sidebar + content */}
-        <DashboardNavbar role={role} userEmail={session.user.email ?? null} />
+      <DashboardScrollProvider>
+        <div className="min-h-screen bg-[var(--content-bg)] flex flex-col">
+          {/* Full-width navbar above sidebar + content */}
+          <DashboardNavbar role={role} userEmail={session.user.email ?? null} />
         <div className="flex min-h-0 flex-1 lg:flex-row flex-col">
         {/* Talenteo-style sidebar: sticky on desktop, overlay on mobile */}
-        <aside
-          className="z-20 hidden flex-col gap-4 overflow-y-auto bg-[var(--feed-bg)] border-r border-[var(--border)] p-4 lg:flex lg:w-[var(--talenteo-sidebar-w)] lg:shrink-0 lg:sticky lg:top-[var(--talenteo-sidebar-sticky-top)] lg:self-start lg:max-h-[calc(100vh-var(--talenteo-sidebar-sticky-top))] lg:mr-4"
-        >
-          {/* Profile card */}
-          <div className="talenteo-sidebar-card flex-shrink-0 rounded-2xl overflow-hidden">
+            <aside
+              className="z-20 hidden flex-col overflow-y-auto bg-[var(--feed-bg)] border-r border-[var(--border)] py-4 pl-4 pr-3 lg:flex lg:w-[var(--talenteo-sidebar-w)] lg:shrink-0 lg:sticky lg:top-[var(--talenteo-sidebar-sticky-top)] lg:self-start lg:max-h-[calc(100vh-var(--talenteo-sidebar-sticky-top))]"
+            >
+              {/* Profile card */}
+              <div className="talenteo-sidebar-card flex-shrink-0 overflow-hidden">
             <div className="talenteo-profile-banner" />
             <div className="px-4 pt-0">
               <div className="talenteo-profile-avatar">
@@ -44,10 +46,10 @@ export default async function DashboardLayout({
                 {session.user.name ?? session.user.email ?? "Utilisateur"}
               </p>
               <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                {role === "admin" ? "Administrateur" : role === "recruiter" ? "Recruteur" : "Candidat"}
+                {role === "admin" ? "Administrateur" : role === "recruiter" ? "Recruteur" : role === "agency" ? "Agence" : "Candidat"}
               </p>
               <div className="talenteo-profile-plan">
-                {role === "admin" ? "Admin" : role === "recruiter" ? "Plan Recruteur" : "Plan Candidat"}
+                {role === "admin" ? "Admin" : role === "recruiter" ? "Plan Recruteur" : role === "agency" ? "Portail agence" : "Plan Candidat"}
               </div>
             </div>
           </div>
@@ -57,17 +59,18 @@ export default async function DashboardLayout({
               <DashboardSidebarNav role={role} variant="talenteo" />
             </div>
           </div>
-        </aside>
+            </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-        <DashboardShell role={role} userEmail={session.user.email ?? null}>
-          {children}
-        </DashboardShell>
+            <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+              <DashboardShell role={role} userEmail={session.user.email ?? null}>
+                {children}
+              </DashboardShell>
+            </div>
+          </div>
+          <AgentChatPopupLazy role={role} />
+          {role === "candidate" && <ConsentModal />}
         </div>
-        </div>
-        <AgentChatPopup role={role} />
-        {role === "candidate" && <ConsentModal />}
-      </div>
+      </DashboardScrollProvider>
     </ContactModalProvider>
   );
 }

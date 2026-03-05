@@ -120,7 +120,7 @@ export function CandidateProfileActions({
         setSequenceDialogOpen(false);
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error === "Candidate already in this sequence" ? "Déjà dans cette séquence" : data.error ?? "Erreur");
+        toast.error(data.error === "Candidate already in this sequence" ? "Déjà dans cette séquence" : data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setAddingToSequenceId(null);
@@ -139,7 +139,7 @@ export function CandidateProfileActions({
         setCandidatePoolIds((prev) => (prev.includes(poolId) ? prev : [...prev, poolId]));
         toast.success("Candidat ajouté au vivier");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setAddingToPoolId(null);
@@ -609,7 +609,7 @@ export function CandidateProfileActions({
                         const fullUrl = data.url.startsWith("http") ? data.url : `${typeof window !== "undefined" ? window.location.origin : ""}${data.url}`;
                         setShareLinkUrl(fullUrl);
                         toast.success("Lien créé");
-                      } else toast.error(data.error ?? "Erreur");
+                      } else toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
                     } finally {
                       setShareLinkCreating(false);
                     }

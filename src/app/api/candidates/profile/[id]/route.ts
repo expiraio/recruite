@@ -14,6 +14,7 @@ export async function GET(
     const profile = await prisma.candidateProfile.findFirst({
       where: { id, status: "active" },
       include: {
+        user: { select: { email: true, preferences: true } },
         skills: { include: { skill: true } },
         experiences: true,
         education: true,
@@ -21,7 +22,10 @@ export async function GET(
         projects: true,
       },
     });
-    if (!profile) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!profile) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
+
+    const userPrefs = profile.user?.preferences as { timezone?: string } | null;
+    const timezone = userPrefs?.timezone ?? null;
 
     let maskContact = false;
     let email: string | undefined;
@@ -31,7 +35,7 @@ export async function GET(
         select: { id: true },
       });
       if (recruiterProfile) {
-        const [revealed, user] = await Promise.all([
+        const [revealed, userWithEmail] = await Promise.all([
           prisma.recruiterRevealedContact.findUnique({
             where: {
               recruiterId_candidateId: { recruiterId: recruiterProfile.id, candidateId: id },
@@ -40,20 +44,22 @@ export async function GET(
           prisma.user.findUnique({ where: { id: profile.userId }, select: { email: true } }),
         ]);
         maskContact = !revealed;
-        email = user?.email;
+        email = userWithEmail?.email;
       } else {
         maskContact = true;
       }
     }
-    if (!maskContact && email === undefined && profile.userId) {
-      const user = await prisma.user.findUnique({ where: { id: profile.userId }, select: { email: true } });
-      email = user?.email;
+    if (!maskContact && email === undefined && profile.user) {
+      email = profile.user.email;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- omit user from payload
+    const { user, ...profileRest } = profile;
     const payload = {
-      ...profile,
+      ...profileRest,
       email: maskContact ? undefined : email,
       phone: maskContact ? undefined : profile.phone,
+      timezone,
     };
     return NextResponse.json(payload);
   } catch (e) {

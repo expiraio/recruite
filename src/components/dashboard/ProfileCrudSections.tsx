@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -137,9 +138,9 @@ function ReferencesSection() {
     else toast.error("Impossible de supprimer");
   }
 
-  if (loading) return <div className="card-linkedin p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
+  if (loading) return <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title text-[var(--foreground)]">Références professionnelles</h2>
         <button type="button" onClick={() => setAdding(true)} className="rounded-full border border-[var(--border)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/50">+ Ajouter</button>
@@ -203,7 +204,7 @@ function ReferencesSection() {
               setForm({ name: "", role: "", company: "", email: "", phone: "", relationship: "" });
               load();
               toast.success("Référence ajoutée");
-            } else toast.error("Erreur");
+            } else toast.error("Une erreur s'est produite. Réessayez.");
           }}
           className="space-y-3"
         >
@@ -244,7 +245,7 @@ function ReferencesSection() {
                 setEditingId(null);
                 load();
                 toast.success("Modification enregistrée");
-              } else toast.error("Erreur");
+              } else toast.error("Une erreur s'est produite. Réessayez.");
             }}
             className="space-y-3"
           >
@@ -272,7 +273,7 @@ function ReferencesSection() {
 function RecommendationsSection() {
   const [tab, setTab] = useState<"received" | "given">("received");
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title text-[var(--foreground)]">Recommandations</h2>
         <Button
@@ -335,7 +336,7 @@ function AccomplishmentsSection() {
     { key: "organisations", title: "Organisations", count: 0 },
   ];
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <h2 className="section-title text-[var(--foreground)]">Réalisations</h2>
       <div className="mt-4 space-y-0 border-t border-[var(--border)]">
         {panels.map(({ key, title, count }) => (
@@ -458,11 +459,15 @@ function InterestsSection() {
     save(newList);
   }
 
-  if (loading) return <div className="card-linkedin p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
+  if (loading) return <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <h2 className="section-title text-[var(--foreground)]">Centres d&apos;intérêt</h2>
       <p className="mt-1 text-xs text-[var(--muted-foreground)]">Secteurs, sujets, communautés ou thèmes qui vous intéressent (max. 50). Orthographe corrigée automatiquement.</p>
+      <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+        Freelance ou en portage ? Ajoutez &quot;Freelance&quot; ou &quot;Portage salarial&quot; pour apparaître dans les recherches missions.{" "}
+        <Link href="/dashboard/tools/tjm" className="font-medium text-[var(--primary)] hover:underline">Simulateur TJM →</Link>
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {list.map((item, i) => (
           <span
@@ -607,9 +612,9 @@ function ExperiencesSection() {
     void applyOrder(newOrder.map((x) => x.id));
   }
 
-  if (loading) return <div className="card-linkedin p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
+  if (loading) return <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title text-[var(--foreground)]">Expérience</h2>
         <button
@@ -704,7 +709,7 @@ function ExperiencesSection() {
       </Dialog>
       <Dialog open={!!editingExpId} onOpenChange={(open) => !open && setEditingExpId(null)} title="Modifier l&#39;expérience">
         {editingExpId && (
-          <form onSubmit={async (e) => { e.preventDefault(); const res = await fetch(`/api/candidates/experiences/${editingExpId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyName: editForm.companyName, position: editForm.position, location: editForm.location || null, startDate: editForm.startDate || undefined, endDate: editForm.endDate || null, isCurrent: editForm.isCurrent, description: editForm.description || null }) }); if (res.ok) { setEditingExpId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Erreur"); }} className="space-y-2">
+          <form onSubmit={async (e) => { e.preventDefault(); const res = await fetch(`/api/candidates/experiences/${editingExpId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyName: editForm.companyName, position: editForm.position, location: editForm.location || null, startDate: editForm.startDate || undefined, endDate: editForm.endDate || null, isCurrent: editForm.isCurrent, description: editForm.description || null }) }); if (res.ok) { setEditingExpId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
             <input placeholder="Entreprise" value={editForm.companyName} onChange={(ev) => setEditForm((f) => ({ ...f, companyName: ev.target.value }))} className="ui-input w-full" required />
             <input placeholder="Poste" value={editForm.position} onChange={(ev) => setEditForm((f) => ({ ...f, position: ev.target.value }))} className="ui-input w-full" required />
             <input placeholder="Lieu (ville, pays)" value={editForm.location} onChange={(ev) => setEditForm((f) => ({ ...f, location: ev.target.value }))} className="ui-input w-full" />
@@ -769,9 +774,9 @@ function EducationSection() {
   const displayedEducation = showAllEducation ? list : list.slice(0, EDUCATION_SHOW_FIRST);
   const hasMoreEducation = list.length > EDUCATION_SHOW_FIRST;
 
-  if (loading) return <div className="card-linkedin p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
+  if (loading) return <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title text-[var(--foreground)]">Formation</h2>
         <button type="button" onClick={() => setAdding(true)} className="rounded-full border border-[var(--border)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/50">+ Ajouter</button>
@@ -823,7 +828,7 @@ function EducationSection() {
         </>
       )}
       <Dialog open={adding} onOpenChange={setAdding} title="Ajouter une formation">
-        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/education", { institutionName: form.institutionName, degree: form.degree || null, startDate: form.startDate || null, endDate: form.endDate || null, isCurrent: form.isCurrent, description: form.description || null }); if (res.ok) { setAdding(false); setForm({ institutionName: "", degree: "", startDate: "", endDate: "", isCurrent: false, description: "" }); load(); toast.success("Formation ajoutée"); } else toast.error("Erreur"); }} className="space-y-2">
+        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/education", { institutionName: form.institutionName, degree: form.degree || null, startDate: form.startDate || null, endDate: form.endDate || null, isCurrent: form.isCurrent, description: form.description || null }); if (res.ok) { setAdding(false); setForm({ institutionName: "", degree: "", startDate: "", endDate: "", isCurrent: false, description: "" }); load(); toast.success("Formation ajoutée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
           <input placeholder="Établissement" value={form.institutionName} onChange={(e) => setForm((f) => ({ ...f, institutionName: e.target.value }))} className="ui-input w-full" required />
           <input placeholder="Diplôme" value={form.degree} onChange={(e) => setForm((f) => ({ ...f, degree: e.target.value }))} className="ui-input w-full" />
           <div className="flex flex-wrap gap-2">
@@ -837,7 +842,7 @@ function EducationSection() {
       </Dialog>
       <Dialog open={!!editingEduId} onOpenChange={(open) => !open && setEditingEduId(null)} title="Modifier la formation">
         {editingEduId && (
-          <form onSubmit={async (e) => { e.preventDefault(); const res = await fetch(`/api/candidates/education/${editingEduId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ institutionName: editForm.institutionName, degree: editForm.degree || null, startDate: editForm.startDate || null, endDate: editForm.endDate || null, isCurrent: editForm.isCurrent, description: editForm.description || null }) }); if (res.ok) { setEditingEduId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Erreur"); }} className="space-y-2">
+          <form onSubmit={async (e) => { e.preventDefault(); const res = await fetch(`/api/candidates/education/${editingEduId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ institutionName: editForm.institutionName, degree: editForm.degree || null, startDate: editForm.startDate || null, endDate: editForm.endDate || null, isCurrent: editForm.isCurrent, description: editForm.description || null }) }); if (res.ok) { setEditingEduId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
             <input placeholder="Établissement" value={editForm.institutionName} onChange={(ev) => setEditForm((f) => ({ ...f, institutionName: ev.target.value }))} className="ui-input w-full" required />
             <input placeholder="Diplôme" value={editForm.degree} onChange={(ev) => setEditForm((f) => ({ ...f, degree: ev.target.value }))} className="ui-input w-full" />
             <div className="flex flex-wrap gap-2">
@@ -928,9 +933,9 @@ function SkillsSection() {
     }
   }
 
-  if (loading) return <div className="card-linkedin p-5"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
+  if (loading) return <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-5"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title text-[var(--foreground)]">Compétences</h2>
         <button type="button" className="rounded-full border border-[var(--border)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/50">
@@ -974,7 +979,7 @@ function SkillsSection() {
       )}
       <button type="button" onClick={() => setAdding(true)} className="mt-3 text-sm font-medium text-[var(--primary)] hover:underline">+ Ajouter une compétence</button>
       <Dialog open={adding} onOpenChange={setAdding} title="Ajouter une compétence">
-        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/skills", { skillName: skillName.trim(), proficiencyLevel: proficiencyLevel || null, isPrimary }); if (res.ok) { setAdding(false); setSkillName(""); setProficiencyLevel(""); setIsPrimary(false); load(); toast.success("Compétence ajoutée"); } else toast.error("Erreur"); }} className="flex flex-wrap items-end gap-2">
+        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/skills", { skillName: skillName.trim(), proficiencyLevel: proficiencyLevel || null, isPrimary }); if (res.ok) { setAdding(false); setSkillName(""); setProficiencyLevel(""); setIsPrimary(false); load(); toast.success("Compétence ajoutée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="flex flex-wrap items-end gap-2">
           <div className="relative w-full" ref={suggestRef}>
             <input placeholder="Nom de la compétence" value={skillName} onChange={(e) => { setSkillName(e.target.value); setSuggestOpen(true); }} onFocus={() => suggestions.length > 0 && setSuggestOpen(true)} className="ui-input w-full" autoComplete="off" />
             {suggestOpen && suggestions.length > 0 && (
@@ -1029,9 +1034,9 @@ function CertificationsSection() {
     else toast.error("Impossible de supprimer");
   }
 
-  if (loading) return <div className="card-linkedin p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
+  if (loading) return <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6"><p className="text-sm text-[var(--muted-foreground)]">Chargement…</p></div>;
   return (
-    <div className="card-linkedin p-6">
+    <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title text-[var(--foreground)]">Licences et certifications</h2>
         <button type="button" onClick={() => setAdding(true)} className="rounded-full border border-[var(--border)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/50">+ Ajouter</button>
@@ -1092,7 +1097,7 @@ function CertificationsSection() {
       </ul>
       )}
       <Dialog open={adding} onOpenChange={setAdding} title="Ajouter une certification">
-        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/certifications", { name: form.name, issuingOrganization: form.issuingOrganization || null, credentialUrl: form.credentialUrl || null }); if (res.ok) { setAdding(false); setForm({ name: "", issuingOrganization: "", credentialUrl: "" }); load(); toast.success("Certification ajoutée"); } else toast.error("Erreur"); }} className="space-y-2">
+        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/certifications", { name: form.name, issuingOrganization: form.issuingOrganization || null, credentialUrl: form.credentialUrl || null }); if (res.ok) { setAdding(false); setForm({ name: "", issuingOrganization: "", credentialUrl: "" }); load(); toast.success("Certification ajoutée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
           <input placeholder="Nom" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className="ui-input w-full" required />
           <input placeholder="Organisme" value={form.issuingOrganization} onChange={(e) => setForm((f) => ({ ...f, issuingOrganization: e.target.value }))} className="ui-input w-full" />
           <input placeholder="URL (optionnel)" value={form.credentialUrl} onChange={(e) => setForm((f) => ({ ...f, credentialUrl: e.target.value }))} className="ui-input w-full" />
@@ -1101,7 +1106,7 @@ function CertificationsSection() {
       </Dialog>
       <Dialog open={!!editingCertId} onOpenChange={(open) => !open && setEditingCertId(null)} title="Modifier la certification">
         {editingCertId && (
-          <form onSubmit={async (e) => { e.preventDefault(); const res = await fetch(`/api/candidates/certifications/${editingCertId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: editForm.name, issuingOrganization: editForm.issuingOrganization || null, credentialUrl: editForm.credentialUrl?.trim() || null }) }); if (res.ok) { setEditingCertId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Erreur"); }} className="space-y-2">
+          <form onSubmit={async (e) => { e.preventDefault(); const res = await fetch(`/api/candidates/certifications/${editingCertId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: editForm.name, issuingOrganization: editForm.issuingOrganization || null, credentialUrl: editForm.credentialUrl?.trim() || null }) }); if (res.ok) { setEditingCertId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
             <input placeholder="Nom" value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} className="ui-input w-full" required />
             <input placeholder="Organisme" value={editForm.issuingOrganization} onChange={(e) => setEditForm((f) => ({ ...f, issuingOrganization: e.target.value }))} className="ui-input w-full" />
             <input placeholder="URL (optionnel)" value={editForm.credentialUrl} onChange={(e) => setEditForm((f) => ({ ...f, credentialUrl: e.target.value }))} className="ui-input w-full" />
@@ -1161,7 +1166,7 @@ function LanguagesSection({ embedded, onUpdate }: { embedded?: boolean; onUpdate
     if (res.ok) load();
   }
 
-  const wrap = (content: React.ReactNode) => embedded ? content : <div className="card-linkedin p-5">{content}</div>;
+  const wrap = (content: React.ReactNode) => embedded ? content : <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-5">{content}</div>;
   if (loading) return wrap(<p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>);
   return wrap(
     <>
@@ -1189,7 +1194,7 @@ function LanguagesSection({ embedded, onUpdate }: { embedded?: boolean; onUpdate
       </div>
       <button type="button" onClick={() => setAdding(true)} className="mt-2 text-sm font-medium text-[var(--primary)] hover:underline">+ Ajouter une langue</button>
       <Dialog open={adding} onOpenChange={setAdding} title="Ajouter une langue">
-        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/languages", { languageName: languageName.trim(), proficiencyLevel: proficiencyLevel || null }); if (res.ok) { setAdding(false); setLanguageName(""); setProficiencyLevel(""); setSuggestions([]); setSuggestOpen(false); load(); toast.success("Langue ajoutée"); } else toast.error("Erreur"); }} className="flex flex-wrap items-end gap-2">
+        <form onSubmit={async (e) => { e.preventDefault(); const res = await apiPost("/api/candidates/languages", { languageName: languageName.trim(), proficiencyLevel: proficiencyLevel || null }); if (res.ok) { setAdding(false); setLanguageName(""); setProficiencyLevel(""); setSuggestions([]); setSuggestOpen(false); load(); toast.success("Langue ajoutée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="flex flex-wrap items-end gap-2">
           <div className="relative w-full" ref={suggestRef}>
             <input placeholder="Langue (ex. Français)" value={languageName} onChange={(e) => { setLanguageName(e.target.value); setSuggestOpen(true); }} onFocus={() => suggestions.length > 0 && setSuggestOpen(true)} className="ui-input w-full" autoComplete="off" />
             {suggestOpen && suggestions.length > 0 && (
@@ -1259,7 +1264,7 @@ function ProjectsSection({ embedded, onUpdate }: { embedded?: boolean; onUpdate?
       const r = await fetch(`/api/candidates/projects/github-repos?username=${encodeURIComponent(githubUsername.trim())}`);
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.repos) setGithubRepos(data.repos);
-      else if (!r.ok) toast.error(data.error ?? "Erreur");
+      else if (!r.ok) toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
     } finally {
       setGithubLoading(false);
     }
@@ -1302,7 +1307,7 @@ function ProjectsSection({ embedded, onUpdate }: { embedded?: boolean; onUpdate?
     }
   }
 
-  const wrap = (content: React.ReactNode) => embedded ? content : <div className="card-linkedin p-5">{content}</div>;
+  const wrap = (content: React.ReactNode) => embedded ? content : <div className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] p-5">{content}</div>;
   if (loading) return wrap(<p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>);
   return wrap(
     <>
@@ -1386,7 +1391,7 @@ function ProjectsSection({ embedded, onUpdate }: { embedded?: boolean; onUpdate?
         <button type="button" onClick={() => setGithubOpen((o) => !o)} className="text-sm font-medium text-[var(--primary)] hover:underline">Importer depuis GitHub</button>
       </div>
       <Dialog open={adding} onOpenChange={setAdding} title="Ajouter un projet">
-        <form onSubmit={async (e) => { e.preventDefault(); const techList = parseTechList(form.technologiesUsed); const res = await apiPost("/api/candidates/projects", { name: form.name, description: form.description || null, projectUrl: toUrlOrNull(form.projectUrl), githubUrl: toUrlOrNull(form.githubUrl), thumbnailUrl: toUrlOrNull(form.thumbnailUrl), ...(techList.length > 0 ? { technologiesUsed: techList } : {}) }); if (res.ok) { setAdding(false); setForm({ name: "", description: "", projectUrl: "", githubUrl: "", thumbnailUrl: "", technologiesUsed: "" }); load(); toast.success("Projet ajouté"); } else toast.error("Erreur"); }} className="space-y-2">
+        <form onSubmit={async (e) => { e.preventDefault(); const techList = parseTechList(form.technologiesUsed); const res = await apiPost("/api/candidates/projects", { name: form.name, description: form.description || null, projectUrl: toUrlOrNull(form.projectUrl), githubUrl: toUrlOrNull(form.githubUrl), thumbnailUrl: toUrlOrNull(form.thumbnailUrl), ...(techList.length > 0 ? { technologiesUsed: techList } : {}) }); if (res.ok) { setAdding(false); setForm({ name: "", description: "", projectUrl: "", githubUrl: "", thumbnailUrl: "", technologiesUsed: "" }); load(); toast.success("Projet ajouté"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
           <input placeholder="Nom du projet" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className="ui-input w-full" required />
           <textarea placeholder="Description" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className="ui-input w-full" rows={2} />
           <input placeholder="Technologies (ex. React, Node.js, séparées par des virgules)" value={form.technologiesUsed} onChange={(e) => setForm((f) => ({ ...f, technologiesUsed: e.target.value }))} className="ui-input w-full" />
@@ -1398,7 +1403,7 @@ function ProjectsSection({ embedded, onUpdate }: { embedded?: boolean; onUpdate?
       </Dialog>
       <Dialog open={!!editingProjId} onOpenChange={(open) => !open && setEditingProjId(null)} title="Modifier le projet">
         {editingProjId && (
-          <form onSubmit={async (e) => { e.preventDefault(); const techList = parseTechList(editForm.technologiesUsed); const res = await fetch(`/api/candidates/projects/${editingProjId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: editForm.name, description: editForm.description || null, projectUrl: toUrlOrNull(editForm.projectUrl), githubUrl: toUrlOrNull(editForm.githubUrl), thumbnailUrl: toUrlOrNull(editForm.thumbnailUrl), ...(techList.length > 0 ? { technologiesUsed: techList } : {}) }) }); if (res.ok) { setEditingProjId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Erreur"); }} className="space-y-2">
+          <form onSubmit={async (e) => { e.preventDefault(); const techList = parseTechList(editForm.technologiesUsed); const res = await fetch(`/api/candidates/projects/${editingProjId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: editForm.name, description: editForm.description || null, projectUrl: toUrlOrNull(editForm.projectUrl), githubUrl: toUrlOrNull(editForm.githubUrl), thumbnailUrl: toUrlOrNull(editForm.thumbnailUrl), ...(techList.length > 0 ? { technologiesUsed: techList } : {}) }) }); if (res.ok) { setEditingProjId(null); load(); toast.success("Modification enregistrée"); } else toast.error("Une erreur s'est produite. Réessayez."); }} className="space-y-2">
             <input placeholder="Nom du projet" value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} className="ui-input w-full" required />
             <textarea placeholder="Description" value={editForm.description} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} className="ui-input w-full" rows={2} />
             <input placeholder="URL projet" value={editForm.projectUrl} onChange={(e) => setEditForm((f) => ({ ...f, projectUrl: e.target.value }))} className="ui-input w-full" />

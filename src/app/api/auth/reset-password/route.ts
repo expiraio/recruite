@@ -50,6 +50,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Password updated. You can log in." });
   } catch (e) {
     console.error("Reset password error:", e);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la réinitialisation du mot de passe. Réessayez." }, { status: 500 });
   }
 }

@@ -25,6 +25,6 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     console.error("Skills suggest error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la suggestion. Réessayez." }, { status: 500 });
   }
 }

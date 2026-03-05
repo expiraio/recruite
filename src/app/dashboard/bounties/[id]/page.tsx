@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/dashboard/BackLink";
 
 type BountyDetail = {
   id: string;
@@ -26,6 +26,13 @@ const ESCROW_LABELS: Record<string, string> = {
   locked: "En escrow",
   released: "Versé",
   refunded: "Remboursé",
+};
+
+const ESCROW_STYLE: Record<string, string> = {
+  draft: "bg-[var(--gray-200)] text-[var(--gray-700)]",
+  locked: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
+  released: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+  refunded: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -61,32 +68,85 @@ export default function BountyDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--primary)]" />
+      <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6" role="status" aria-live="polite">
+        <span className="sr-only">Chargement du bounty…</span>
+        <div className="h-10 w-36 rounded-lg border border-[var(--border)] bg-[var(--muted)]/70 animate-pulse" />
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-8 w-64 rounded bg-[var(--muted)] animate-pulse" />
+            <div className="h-4 w-96 max-w-full rounded bg-[var(--muted)]/70 animate-pulse" />
+            <div className="flex gap-2">
+              <div className="h-5 w-16 rounded bg-[var(--muted)]/70 animate-pulse" />
+              <div className="h-5 w-24 rounded-full bg-[var(--muted)]/70 animate-pulse" />
+              <div className="h-5 w-28 rounded bg-[var(--muted)]/50 animate-pulse" />
+            </div>
+          </div>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2 overflow-hidden rounded-xl border-[var(--border)]">
+            <CardHeader>
+              <div className="h-6 w-24 rounded bg-[var(--muted)] animate-pulse" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="h-4 w-full max-w-xs rounded bg-[var(--muted)]/70 animate-pulse" />
+              <div className="h-4 w-full max-w-[200px] rounded bg-[var(--muted)]/70 animate-pulse" />
+              <div className="h-4 w-40 rounded bg-[var(--muted)]/50 animate-pulse" />
+            </CardContent>
+          </Card>
+          <Card className="overflow-hidden rounded-xl border-[var(--border)]">
+            <CardHeader>
+              <div className="h-6 w-48 rounded bg-[var(--muted)] animate-pulse" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-10 rounded-lg border border-[var(--border)]/50 bg-[var(--muted)]/20 animate-pulse" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
 
   if (!bounty) {
     return (
-      <div className="p-6">
-        <p className="text-red-600">Bounty introuvable.</p>
-        <Link href="/dashboard/bounties" className="mt-4 inline-block text-[var(--primary)] underline">Retour aux bounties</Link>
+      <div className="mx-auto max-w-6xl p-4 sm:p-6">
+        <BackLink href="/dashboard/bounties" label="Retour aux bounties" />
+        <Card className="mt-6 rounded-xl border-[var(--border)]">
+          <CardContent className="py-12 text-center">
+            <p className="text-[var(--muted-foreground)]">Bounty introuvable.</p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 p-6">
-      <div className="flex items-center gap-4">
-        <Link href="/dashboard/bounties" className="rounded-lg p-2 text-[var(--gray-600)] hover:bg-[var(--gray-100)]">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <div>
+    <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
+        <BackLink href="/dashboard/bounties" label="Retour aux bounties" className="shrink-0" />
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-[var(--foreground)]">{bounty.title}</h1>
           {bounty.jobOffer && (
-            <p className="text-[var(--gray-600)]">{bounty.jobOffer.title} {bounty.jobOffer.location ? `· ${bounty.jobOffer.location}` : ""}</p>
+            <p className="text-[var(--gray-600)]">
+              {bounty.jobOffer.title}
+              {bounty.jobOffer.location ? ` · ${bounty.jobOffer.location}` : ""}
+              {" · "}
+              <Link href={`/dashboard/offers/${bounty.jobOffer.id}`} className="text-[var(--primary)] hover:underline">
+                Voir l&apos;offre
+              </Link>
+            </p>
           )}
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[var(--gray-500)]">
+            <span className="font-semibold text-[var(--primary)]">{(bounty.rewardCents / 100).toFixed(0)} €</span>
+            <span className={ESCROW_STYLE[bounty.escrowStatus] ? `rounded-full px-2 py-0.5 text-xs font-medium ${ESCROW_STYLE[bounty.escrowStatus]}` : ""}>
+              {ESCROW_LABELS[bounty.escrowStatus] ?? bounty.escrowStatus}
+            </span>
+            {bounty.deadline && (
+              <span>Limite : {new Date(bounty.deadline).toLocaleDateString("fr-FR")}</span>
+            )}
+            <span>{bounty.talentReferrals.length} candidature{bounty.talentReferrals.length !== 1 ? "s" : ""} scout</span>
+          </div>
         </div>
       </div>
 
@@ -109,7 +169,7 @@ export default function BountyDetailPage() {
           </CardHeader>
           <CardContent>
             {bounty.talentReferrals.length === 0 ? (
-              <p className="text-sm text-[var(--gray-500)]">Aucune candidature pour le moment.</p>
+              <p className="text-sm text-[var(--gray-500)]">Aucune candidature scout pour le moment. Partagez ce bounty aux scouts.</p>
             ) : (
               <ul className="space-y-2">
                 {bounty.talentReferrals.map((r) => (

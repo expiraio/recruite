@@ -36,7 +36,7 @@ export async function GET() {
   } catch (e) {
     console.error("[GET /api/messages/unread-count]", e);
     return NextResponse.json(
-      { error: "Failed", details: e instanceof Error ? e.message : "Unknown error" },
+      { error: "Erreur lors du chargement du nombre de messages non lus. Réessayez.", details: e instanceof Error ? e.message : "Unknown error" },
       { status: 500 }
     );
   }

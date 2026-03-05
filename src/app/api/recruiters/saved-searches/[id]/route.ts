@@ -17,11 +17,11 @@ export async function GET(request: Request, { params }: Params) {
     const saved = await prisma.savedSearch.findFirst({
       where: { id, recruiterId: profile.id },
     });
-    if (!saved) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!saved) return NextResponse.json({ error: "Recherche sauvegardée introuvable." }, { status: 404 });
     return NextResponse.json(saved);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -32,7 +32,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
     const payload = parsed.data as { name?: string; filters?: object; alertEnabled?: boolean; alertFrequency?: string | null };
     const data: { name?: string; filters?: object; alertEnabled?: boolean; alertFrequency?: string | null } = {};
@@ -47,14 +47,14 @@ export async function PATCH(request: Request, { params }: Params) {
       where: { id, recruiterId: profile.id },
       data,
     });
-    if (updated.count === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (updated.count === 0) return NextResponse.json({ error: "Recherche sauvegardée introuvable." }, { status: 404 });
     const saved = await prisma.savedSearch.findFirst({
       where: { id, recruiterId: profile.id },
     });
     return NextResponse.json(saved);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -68,6 +68,6 @@ export async function DELETE(request: Request, { params }: Params) {
     return NextResponse.json({ message: "Deleted" });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

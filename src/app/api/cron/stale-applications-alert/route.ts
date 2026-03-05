@@ -115,7 +115,6 @@ export async function GET(req: NextRequest) {
     where: {
       pipelineStage: { notIn: ["hired", "rejected"] },
       jobOfferId: { notIn: [...offerIdsWithStageStale] },
-      jobOffer: { recruiterId: { not: null } },
       OR: [
         { pipelineStageEnteredAt: { lte: globalThreshold } },
         { pipelineStageEnteredAt: null, createdAt: { lte: globalThreshold } },

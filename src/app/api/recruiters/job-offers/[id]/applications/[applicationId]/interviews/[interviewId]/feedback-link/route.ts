@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
 
@@ -28,7 +28,7 @@ export async function GET(
         recruiterProfileId: profile.id,
       },
     });
-    if (!interview) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!interview) return NextResponse.json({ error: "Entretien introuvable." }, { status: 404 });
 
     const tokens = await prisma.interviewFeedbackToken.findMany({
       where: { interviewId },
@@ -56,7 +56,7 @@ export async function GET(
     );
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du lien de feedback. Réessayez." }, { status: 500 });
   }
 }
 
@@ -75,7 +75,7 @@ export async function POST(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const interview = await prisma.interview.findFirst({
       where: {
@@ -94,13 +94,13 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides.", details: parsed.error.flatten() }, { status: 400 });
     }
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + parsed.data.expiresInDays);
     const invitedEmail = parsed.data.invitedEmail?.trim() || null;
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = randomBytes(32).toString("hex");
 
     const feedbackToken = await prisma.interviewFeedbackToken.create({
       data: {
@@ -123,6 +123,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création du lien de feedback. Réessayez." }, { status: 500 });
   }
 }

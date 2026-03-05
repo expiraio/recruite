@@ -18,7 +18,7 @@ export async function POST(
     const cert = await prisma.certification.findFirst({
       where: { id, candidateId: profile.id },
     });
-    if (!cert) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!cert) return NextResponse.json({ error: "Certification introuvable." }, { status: 404 });
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;

@@ -4,6 +4,8 @@ import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { Target, Users, Shield, Sparkles, Zap } from "lucide-react";
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
 export const metadata: Metadata = {
   title: "À propos | CVthèque — Plateforme recrutement tous secteurs",
   description:
@@ -11,24 +13,35 @@ export const metadata: Metadata = {
   openGraph: {
     title: "À propos | CVthèque",
     description: "Mission, vision et valeurs de la plateforme de recrutement, tous secteurs.",
+    url: `${SITE_URL}/a-propos`,
+    type: "website",
+    siteName: "CVthèque",
   },
+  alternates: { canonical: `${SITE_URL}/a-propos` },
+  robots: { index: true, follow: true },
+  twitter: { card: "summary_large_image", title: "À propos | CVthèque" },
+  other: { "geo.region": "FR" },
 };
 
 export default function AProposPage() {
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="py-12 sm:py-16">
+      <main id="main-content" className="py-12 sm:py-16">
         <div className="layout-container max-w-3xl">
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
+          <p className="section-label-exsit">Plateforme</p>
+          <h1 className="section-title-exsit mt-2">
             À propos de la CVthèque
           </h1>
-          <p className="mt-4 text-lg text-[var(--gray-500)]">
+          <p className="section-subtitle-exsit mt-3">
             La CVthèque est une plateforme de recrutement ouverte à tous les secteurs et domaines d&apos;activité. Elle met en relation les candidats et les recruteurs dans un écosystème simple, transparent et orienté résultats : tech, commerce, santé, industrie, services, etc.
           </p>
 
           <section className="mt-12 space-y-8">
-            <div className="flex gap-4">
+            <div className="card-exsit flex gap-4 p-6">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
                 <Target className="h-6 w-6" />
               </div>
@@ -40,7 +53,7 @@ export default function AProposPage() {
               </div>
             </div>
 
-            <div className="flex gap-4">
+            <div className="card-exsit flex gap-4 p-6">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-violet-bg)] text-[var(--accent-violet)]">
                 <Users className="h-6 w-6" />
               </div>
@@ -52,7 +65,7 @@ export default function AProposPage() {
               </div>
             </div>
 
-            <div className="flex gap-4">
+            <div className="card-exsit flex gap-4 p-6">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-teal-bg)] text-[var(--accent-teal)]">
                 <Sparkles className="h-6 w-6" />
               </div>
@@ -80,14 +93,14 @@ export default function AProposPage() {
           <div className="mt-12 flex flex-wrap gap-4">
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--primary-hover)]"
+              className="inline-flex min-h-[44px] min-tap-target items-center gap-2 rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--primary-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
             >
-              <Zap className="h-4 w-4" />
+              <Zap className="h-4 w-4" aria-hidden />
               Créer un compte
             </Link>
             <Link
               href="/fonctionnalites"
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--gray-300)] px-6 py-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--gray-100)]"
+              className="inline-flex min-h-[44px] min-tap-target items-center gap-2 rounded-full border-2 border-[var(--border)] bg-[var(--card)] px-6 py-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
             >
               Voir les fonctionnalités
             </Link>

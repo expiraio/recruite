@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { MessageSquare, Code2, Database, Briefcase, Users, ArrowRight, ExternalLink } from "lucide-react";
 
 const BY_METIER: { id: string; label: string; icon: React.ElementType; questions: string[] }[] = [
@@ -63,18 +64,12 @@ const BY_METIER: { id: string; label: string; icon: React.ElementType; questions
 export default function InterviewSimulatorPage() {
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/tools/salary" className="hover:text-foreground">Outils</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Préparer un entretien</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+      <BackLink href="/dashboard/tools" label="Retour aux outils" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)] flex items-center gap-2">
         <MessageSquare className="h-7 w-7 text-[var(--primary)]" />
         Simulateur d&apos;entretien par métier
       </h1>
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1 text-[var(--muted-foreground)]">
         Questions fréquentes par domaine pour vous préparer. Utilisez aussi l’assistant et la préparation ciblée sur une offre.
       </p>
 
@@ -82,17 +77,17 @@ export default function InterviewSimulatorPage() {
         {BY_METIER.map((metier) => {
           const Icon = metier.icon;
           return (
-            <Card key={metier.id} className="card-linkedin">
+            <Card key={metier.id} className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)]/10 text-[var(--primary)]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h2 className="text-lg font-semibold text-foreground">{metier.label}</h2>
+                  <h2 className="text-lg font-semibold text-[var(--foreground)]">{metier.label}</h2>
                 </div>
                 <ul className="mt-4 space-y-2">
                   {metier.questions.map((q, j) => (
-                    <li key={j} className="flex items-start gap-2 text-sm text-foreground">
+                    <li key={j} className="flex items-start gap-2 text-sm text-[var(--foreground)]">
                       <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
                       {q}
                     </li>
@@ -104,10 +99,10 @@ export default function InterviewSimulatorPage() {
         })}
       </div>
 
-      <Card className="card-linkedin mt-6 border-[var(--primary)]/20">
+      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-6 border-[var(--primary)]/20">
         <CardContent className="pt-6">
-          <h3 className="font-semibold text-foreground">Aller plus loin</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h3 className="font-semibold text-[var(--foreground)]">Aller plus loin</h3>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             Pour une préparation ciblée sur une offre précise, ouvrez l’offre et utilisez le bouton « Préparer l’entretien » (conseils et questions générés par l’IA). Vous pouvez aussi faire le quiz et consulter la page conseils.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">

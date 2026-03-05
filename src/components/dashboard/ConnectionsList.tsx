@@ -57,10 +57,10 @@ export function ConnectionsList({ className = "" }: { className?: string }) {
   return (
     <div className={`space-y-8 ${className}`}>
       {pending.length > 0 && (
-        <Card className="card-linkedin">
+        <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold text-foreground">En attente de réponse</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">En attente de réponse</h2>
+            <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
               {pending.length} demande{pending.length > 1 ? "s" : ""} en attente.
             </p>
             <ul className="mt-4 space-y-2">
@@ -74,9 +74,9 @@ export function ConnectionsList({ className = "" }: { className?: string }) {
                       {c.candidate.firstName} {c.candidate.lastName}
                     </span>
                     {c.candidate.currentTitle && (
-                      <span className="text-muted-foreground">· {c.candidate.currentTitle}</span>
+                      <span className="text-[var(--muted-foreground)]">· {c.candidate.currentTitle}</span>
                     )}
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-[var(--muted-foreground)]">
                       Demandé le {new Date(c.requestedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
                     </span>
                     <Button variant="ghost" size="sm" asChild className="ml-auto">
@@ -90,10 +90,10 @@ export function ConnectionsList({ className = "" }: { className?: string }) {
         </Card>
       )}
 
-      <Card className="card-linkedin">
+      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold text-foreground">Connexions</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Connexions</h2>
+          <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
             Candidats ayant accepté votre demande de connexion.
           </p>
           {accepted.length === 0 ? (
@@ -121,13 +121,13 @@ export function ConnectionsList({ className = "" }: { className?: string }) {
                       {c.candidate.firstName} {c.candidate.lastName}
                     </span>
                     {c.candidate.currentTitle && (
-                      <span className="text-muted-foreground">· {c.candidate.currentTitle}</span>
+                      <span className="text-[var(--muted-foreground)]">· {c.candidate.currentTitle}</span>
                     )}
                     {c.candidate.location && (
-                      <span className="text-muted-foreground text-xs">· {c.candidate.location}</span>
+                      <span className="text-[var(--muted-foreground)] text-xs">· {c.candidate.location}</span>
                     )}
                     {c.candidate.seniority && (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-[var(--muted-foreground)]">
                         · {SENIORITY_LABELS[c.candidate.seniority] ?? c.candidate.seniority}
                       </span>
                     )}

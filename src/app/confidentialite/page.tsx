@@ -3,16 +3,24 @@ import Link from "next/link";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
 export const metadata: Metadata = {
   title: "Politique de confidentialité | CVthèque",
   description: "Politique de confidentialité et protection des données personnelles (RGPD) de la plateforme CVthèque.",
+  openGraph: { title: "Confidentialité | CVthèque", description: "Politique de confidentialité et RGPD.", url: `${SITE_URL}/confidentialite`, type: "website", siteName: "CVthèque" },
+  alternates: { canonical: `${SITE_URL}/confidentialite` },
+  robots: { index: true, follow: true },
 };
 
 export default function ConfidentialitePage() {
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="py-12 sm:py-16">
+      <main id="main-content" className="py-12 sm:py-16">
         <div className="layout-container max-w-3xl">
           <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
             Politique de confidentialité

@@ -56,7 +56,7 @@ export async function GET() {
     return NextResponse.json(company);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -72,7 +72,7 @@ export async function PATCH(request: Request) {
     }
     const body = await request.json().catch(() => ({}));
     const parsed = updateSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
 
     const company = await prisma.recruiterCompany.findFirst({
       where: { id: profile.companyId },
@@ -98,6 +98,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json(updated);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

@@ -61,7 +61,7 @@ export async function GET() {
         },
       },
     });
-    if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!user) return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     let referralCode = user.referralCode;
     if (referralCode == null) {
       for (let attempt = 0; attempt < 8; attempt++) {
@@ -83,7 +83,7 @@ export async function GET() {
     return NextResponse.json({ ...rest, referralCode, has2fa: !!user.totpSecret });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du profil. Réessayez." }, { status: 500 });
   }
 }
 
@@ -94,13 +94,13 @@ export async function PATCH(request: Request) {
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const data = parsed.data;
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: { candidateProfile: true, recruiterProfile: true },
     });
-    if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!user) return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     if (user.candidateProfile && (data.firstName != null || data.lastName != null || data.phone !== undefined)) {
       await prisma.candidateProfile.update({
         where: { id: user.candidateProfile.id },
@@ -143,6 +143,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json(updated);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour du profil. Réessayez." }, { status: 500 });
   }
 }

@@ -20,6 +20,6 @@ export async function POST() {
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour des notifications. Réessayez." }, { status: 500 });
   }
 }

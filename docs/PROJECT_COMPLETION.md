@@ -7,7 +7,7 @@ This document lists what is needed to consider the project **production-ready** 
 ## Next steps (recommended order)
 
 1. **Apply migrations** — Run `npx prisma migrate deploy` then `npx prisma generate`. Pending migrations include: **city** on job offers (SEO `/offres/[id]`), **interests** on candidate profiles (Centres d'intérêt).
-2. **Cron jobs** — If you deploy on Vercel, set `CRON_SECRET` in the project env; crons are defined in `vercel.json` (reminders hourly, search alerts daily at 9:00).
+2. **Cron jobs** — If you deploy on Vercel, set `CRON_SECRET` in the project env; crons are defined in `vercel.json` (interview reminders hourly; interview-feedback-reminder and candidate-feedback-reminder daily at 10:00; search alerts daily at 9:00).
 3. **Emails** — Set `RESEND_API_KEY` in production and test contact form, forgot-password, verify-email.
 4. **Stripe** — Test subscription and webhook if billing is enabled.
 
@@ -67,7 +67,7 @@ Copy `.env.example` to `.env` and set at least:
 
 ### 2.3 Quality & production
 
-- [ ] **Tests** — At least smoke / E2E on: auth, apply to offer, create offer, search candidates. ✅ Vitest: `npm run test` / `npm run test:run`; `src/lib/rate-limit.test.ts` (rate limiter); `src/lib/interests.test.ts` (centres d'intérêt); `src/lib/profile-completeness.test.ts` (calculateProfileCompleteness); `src/lib/matching.test.ts` (skillsScore, experienceScore, locationScore, computeMatch). Add API/E2E tests as needed.
+- [ ] **Tests** — At least smoke / E2E on: auth, apply to offer, create offer, search candidates. ✅ Vitest: `npm run test` / `npm run test:run`; `src/lib/rate-limit.test.ts` (rate limiter); `src/lib/interests.test.ts` (centres d'intérêt); `src/lib/profile-completeness.test.ts` (calculateProfileCompleteness); `src/lib/matching.test.ts` (skillsScore, experienceScore, locationScore, computeMatch); `src/lib/inclusivity-score.test.ts` (computeInclusivityScore, 9 tests). Add API/E2E tests as needed.
 - [ ] **SEO** — Metadata + JSON-LD on main public pages. ✅ Home: metadata + WebSite JSON-LD; Tarifs: metadata + canonical + ItemList/Product JSON-LD; Offres list + Offres [id]: already in place.
 - [ ] **Accessibility** — Labels on inputs, focus in modals, contrast. ✅ Dialog: focus trap (Tab cycles inside, Escape closes); Login + Contact: labels with htmlFor; Register: htmlFor + id on all inputs. Remaining: contrast check, other modals/forms if needed.
 - [ ] **Security** — Rate limits on auth/contact; validate inputs; protect routes by role. ✅ Contact: rate limit (10/15 min); Forgot-password: 5/15 min; Register (candidate + recruiter): 5/15 min per IP. Validation via Zod on these routes. Dashboard routes protected by session/role in layout.
@@ -84,6 +84,8 @@ Copy `.env.example` to `.env` and set at least:
 
 - **Crons** (Vercel or external):  
   - `GET /api/cron/send-interview-reminders` — runs every hour (24h and 1h reminder windows).  
+  - `GET /api/cron/interview-feedback-reminder` — runs daily at 10:00 (rappel aux intervieweurs : déposer le feedback 48h après l'entretien).  
+  - `GET /api/cron/candidate-feedback-reminder` — runs daily at 10:00 (rappel au recruteur : envoyer le feedback au candidat 48h après l'entretien).  
   - `GET /api/cron/search-alerts` — runs daily at 9:00.  
   - Set `CRON_SECRET` in env. On Vercel, add it in Project Settings → Environment Variables; Vercel sends it as `Authorization: Bearer <CRON_SECRET>` on each cron request. See `vercel.json` for schedules.
 
@@ -123,7 +125,7 @@ Optional: `npx prisma db seed` to populate dev data.
 | Email | `src/lib/email.ts` |
 | Migrations | `prisma/migrations/` |
 | Env example | `.env.example` |
-| Tests | `src/**/*.test.ts`, `vitest.config.ts` — rate-limit, interests, profile-completeness, matching |
+| Tests | `src/**/*.test.ts`, `vitest.config.ts` — rate-limit, interests, profile-completeness, matching, inclusivity-score |
 | Profile / Centres d'intérêt | `src/components/dashboard/ProfileCrudSections.tsx`, `src/lib/interests.ts` |
 | Onboarding banner | `src/components/dashboard/OnboardingBanner.tsx` |
 

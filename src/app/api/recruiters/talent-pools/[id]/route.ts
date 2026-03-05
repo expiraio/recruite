@@ -21,11 +21,11 @@ export async function PATCH(
     const pool = await prisma.talentPool.findFirst({
       where: { id, recruiterId: profile.id },
     });
-    if (!pool) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!pool) return NextResponse.json({ error: "Vivier introuvable." }, { status: 404 });
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() }, { status: 400 });
     }
     const updated = await prisma.talentPool.update({
       where: { id },
@@ -41,7 +41,7 @@ export async function PATCH(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -59,11 +59,11 @@ export async function DELETE(
     const pool = await prisma.talentPool.findFirst({
       where: { id, recruiterId: profile.id },
     });
-    if (!pool) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!pool) return NextResponse.json({ error: "Vivier introuvable." }, { status: 404 });
     await prisma.talentPool.delete({ where: { id } });
     return new NextResponse(null, { status: 204 });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

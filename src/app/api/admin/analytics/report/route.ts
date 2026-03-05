@@ -105,6 +105,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(report);
   } catch (e) {
     console.error("Report generation error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du rapport. Réessayez." }, { status: 500 });
   }
 }

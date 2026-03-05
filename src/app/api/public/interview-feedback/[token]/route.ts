@@ -23,7 +23,7 @@ export async function GET(
 ) {
   try {
     const { token } = await params;
-    if (!token) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!token) return NextResponse.json({ error: "Lien introuvable." }, { status: 404 });
 
     const feedbackToken = await prisma.interviewFeedbackToken.findUnique({
       where: { token },
@@ -63,12 +63,12 @@ export async function GET(
       },
     });
 
-    if (!feedbackToken) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!feedbackToken) return NextResponse.json({ error: "Lien de feedback introuvable." }, { status: 404 });
     if (feedbackToken.expiresAt < new Date()) {
-      return NextResponse.json({ error: "Link expired" }, { status: 410 });
+      return NextResponse.json({ error: "Lien expiré." }, { status: 410 });
     }
     if (!feedbackToken.interview.applicationId || !feedbackToken.interview.application) {
-      return NextResponse.json({ error: "Interview not linked to an application" }, { status: 400 });
+      return NextResponse.json({ error: "Entretien non rattaché à une candidature." }, { status: 400 });
     }
 
     const jobOfferId = feedbackToken.interview.application.jobOffer.id;
@@ -149,7 +149,7 @@ export async function GET(
       })),
     });
   } catch (e) {
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -163,7 +163,7 @@ export async function POST(
 ) {
   try {
     const { token } = await params;
-    if (!token) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!token) return NextResponse.json({ error: "Lien introuvable." }, { status: 404 });
 
     const feedbackToken = await prisma.interviewFeedbackToken.findUnique({
       where: { token },
@@ -176,7 +176,7 @@ export async function POST(
       },
     });
 
-    if (!feedbackToken) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!feedbackToken) return NextResponse.json({ error: "Lien introuvable." }, { status: 404 });
     if (feedbackToken.expiresAt < new Date()) {
       return NextResponse.json({ error: "Link expired" }, { status: 410 });
     }
@@ -190,7 +190,7 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides.", details: parsed.error.flatten() }, { status: 400 });
     }
 
     const jobOfferId = feedbackToken.interview.application.jobOfferId;
@@ -201,7 +201,7 @@ export async function POST(
     const criterionIds = new Set(criteria.map((c) => c.id));
     const evaluations = parsed.data.evaluations.filter((e) => criterionIds.has(e.criterionId));
     if (evaluations.length === 0) {
-      return NextResponse.json({ error: "No valid criteria" }, { status: 400 });
+      return NextResponse.json({ error: "Aucun critère valide." }, { status: 400 });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -230,6 +230,6 @@ export async function POST(
 
     return NextResponse.json({ ok: true, submittedAt: new Date().toISOString() });
   } catch (e) {
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

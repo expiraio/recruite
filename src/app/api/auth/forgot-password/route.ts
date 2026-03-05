@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { logSecurityEvent, getClientInfo } from "@/lib/security-audit";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (!user) {
       return NextResponse.json({ message: "If this email exists, you will receive a reset link." });
     }
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
     await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
     await prisma.passwordResetToken.create({
@@ -66,6 +66,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "If this email exists, you will receive a reset link." });
   } catch (e) {
     console.error("Forgot password error:", e);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la demande de réinitialisation. Réessayez." }, { status: 500 });
   }
 }

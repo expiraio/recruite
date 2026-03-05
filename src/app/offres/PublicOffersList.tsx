@@ -7,7 +7,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, MapPin, Building2, LogIn, RotateCcw, ChevronDown, ChevronUp, SlidersHorizontal, X, Binoculars } from "lucide-react";
+import { Search, MapPin, Building2, LogIn, RotateCcw, ChevronDown, ChevronUp, SlidersHorizontal, X, Binoculars, Briefcase, Globe, Copy, Check } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 import { Drawer } from "@/components/ui/drawer";
 import { JobOfferDetail } from "@/components/dashboard/JobOfferDetail";
@@ -35,7 +35,7 @@ type OfferItem = {
 
 function OfferCardSkeleton() {
   return (
-    <Card className="overflow-hidden rounded-xl border-[var(--card-border)] animate-pulse">
+    <Card className="overflow-hidden rounded-xl border-[var(--border)] animate-pulse">
       <CardContent className="p-4">
         <div className="flex items-start gap-4">
           <div className="h-14 w-14 shrink-0 rounded-xl bg-[var(--muted)]" />
@@ -60,6 +60,13 @@ function formatRelativeDate(dateStr: string | null): string {
   if (diffDays < 7) return `Publiée il y a ${diffDays} jours`;
   if (diffDays < 30) return `Publiée il y a ${Math.floor(diffDays / 7)} sem.`;
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function isNewOffer(publishedAt: string | null): boolean {
+  if (!publishedAt) return false;
+  const d = new Date(publishedAt).getTime();
+  const now = Date.now();
+  return now - d < 7 * 24 * 60 * 60 * 1000;
 }
 
 function buildParams(
@@ -92,10 +99,11 @@ function buildParams(
   return params;
 }
 
-export function PublicOffersList() {
+export function PublicOffersList({ missionsMode = false }: { missionsMode?: boolean }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const isMissionsPage = missionsMode || pathname === "/missions";
 
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -106,7 +114,9 @@ export function PublicOffersList() {
   const [title, setTitle] = useState(() => searchParams.get("title") ?? "");
   const [city, setCity] = useState(() => searchParams.get("city") ?? "");
   const [location, setLocation] = useState(() => searchParams.get("location") ?? "");
-  const [employmentType, setEmploymentType] = useState(() => searchParams.get("employmentType") ?? "");
+  const [employmentType, setEmploymentType] = useState(() =>
+    searchParams.get("employmentType") ?? (isMissionsPage ? "contract" : "")
+  );
   const [seniority, setSeniority] = useState(() => searchParams.get("seniority") ?? "");
   const [workMode, setWorkMode] = useState(() => searchParams.get("workMode") ?? "");
   const [salaryMin, setSalaryMin] = useState(() => searchParams.get("salaryMin") ?? "");
@@ -124,6 +134,7 @@ export function PublicOffersList() {
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(() => searchParams.get("offerId"));
   const [detailData, setDetailData] = useState<Record<string, unknown> | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [copiedOfferId, setCopiedOfferId] = useState<string | null>(null);
   const totalPages = Math.ceil(total / pageSize) || 1;
   const resultsPanelRef = useRef<HTMLDivElement>(null);
 
@@ -190,14 +201,21 @@ export function PublicOffersList() {
   }
 
   useEffect(() => {
+    if (pathname === "/missions" && !searchParams.get("employmentType")) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("employmentType", "contract");
+      router.replace(`/missions?${params.toString()}`, { scroll: false });
+      return;
+    }
     const p = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
     const limit = Math.min(50, Math.max(6, parseInt(searchParams.get("limit") ?? "6", 10) || 6));
+    const defaultEmployment = pathname === "/missions" ? "contract" : "";
     setPage(p);
     setPageSize(limit);
     setTitle(searchParams.get("title") ?? "");
     setCity(searchParams.get("city") ?? "");
     setLocation(searchParams.get("location") ?? "");
-    setEmploymentType(searchParams.get("employmentType") ?? "");
+    setEmploymentType(searchParams.get("employmentType") ?? defaultEmployment);
     setSeniority(searchParams.get("seniority") ?? "");
     setWorkMode(searchParams.get("workMode") ?? "");
     setSalaryMin(searchParams.get("salaryMin") ?? "");
@@ -210,7 +228,7 @@ export function PublicOffersList() {
       title: searchParams.get("title") ?? "",
       city: searchParams.get("city") ?? "",
       location: searchParams.get("location") ?? "",
-      employmentType: searchParams.get("employmentType") ?? "",
+      employmentType: searchParams.get("employmentType") ?? defaultEmployment,
       seniority: searchParams.get("seniority") ?? "",
       workMode: searchParams.get("workMode") ?? "",
       salaryMin: searchParams.get("salaryMin") ?? "",
@@ -221,7 +239,7 @@ export function PublicOffersList() {
     loadOffers(state);
     // Sync from URL (including browser back/forward)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams is the source of truth
-  }, [searchParams]);
+  }, [searchParams, pathname]);
 
   useEffect(() => {
     if (!selectedOfferId) {
@@ -395,7 +413,7 @@ export function PublicOffersList() {
   }
 
   const filtersForm = (
-    <Card className="overflow-hidden rounded-xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+    <Card className="overflow-hidden rounded-xl border-[var(--border)] shadow-[var(--shadow-sm)]">
       <CardContent className="p-4">
         <form onSubmit={handleSearch} className="space-y-4">
           <div className="mb-3 flex items-center justify-between">
@@ -619,6 +637,47 @@ export function PublicOffersList() {
             </span>
           )}
         </button>
+        <span className="text-xs text-[var(--gray-500)]">Raccourcis :</span>
+        <button
+          type="button"
+          onClick={() => {
+            const next = employmentType === "contract" ? "" : "contract";
+            setEmploymentType(next);
+            setPage(1);
+            setFiltersPanelOpen(true);
+            updateUrl({ page: 1, employmentType: next });
+          }}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
+            employmentType === "contract"
+              ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+              : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+          }`}
+          aria-pressed={employmentType === "contract"}
+          aria-label={employmentType === "contract" ? "Retirer le filtre missions" : "Afficher les missions et freelance"}
+        >
+          <Briefcase className="h-3.5 w-3.5" />
+          Missions &amp; freelance
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const next = workMode === "remote" ? "" : "remote";
+            setWorkMode(next);
+            setPage(1);
+            setFiltersPanelOpen(true);
+            updateUrl({ page: 1, workMode: next });
+          }}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
+            workMode === "remote"
+              ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+              : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+          }`}
+          aria-pressed={workMode === "remote"}
+          aria-label={workMode === "remote" ? "Retirer le filtre télétravail" : "Afficher les offres 100% télétravail"}
+        >
+          <Globe className="h-3.5 w-3.5" />
+          100% télétravail
+        </button>
         {total > 0 && (
           <p className="text-sm text-[var(--muted-foreground)]">
             <strong className="font-semibold text-[var(--foreground)]">{total}</strong> offre{total !== 1 ? "s" : ""}
@@ -640,7 +699,7 @@ export function PublicOffersList() {
             <button
               type="button"
               onClick={() => setFiltersOpen((o) => !o)}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--card-border)] bg-[var(--white)] px-4 py-3 text-left font-medium text-[var(--foreground)] shadow-sm"
+              className="flex w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--white)] px-4 py-3 text-left font-medium text-[var(--foreground)] shadow-sm"
               aria-expanded={filtersOpen}
             >
               <span className="flex items-center gap-2">
@@ -659,7 +718,7 @@ export function PublicOffersList() {
         </aside>
 
         {/* Results list — full width of second column (no third column) */}
-        <div id="offres-results" ref={resultsPanelRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto" aria-label="Liste des offres d'emploi">
+        <div id="offres-results" ref={resultsPanelRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto" aria-label="Liste des offres d'emploi" aria-busy={loading}>
         {/* Active filters bar */}
         <div className="flex flex-col gap-2">
           {hasActiveFilters && (
@@ -769,7 +828,7 @@ export function PublicOffersList() {
                   <Card
                     role="button"
                     tabIndex={0}
-                    className={`overflow-hidden rounded-xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] lg:cursor-pointer ${
+                    className={`overflow-hidden rounded-xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] lg:cursor-pointer ${
                       selectedOfferId === offer.id ? "ring-2 ring-[var(--primary)]" : ""
                     }`}
                     onClick={() => {
@@ -811,6 +870,17 @@ export function PublicOffersList() {
                                 {offer.title}
                               </Link>
                             </h2>
+                            {isNewOffer(offer.publishedAt) && (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200" title="Offre publiée il y a moins de 7 jours">
+                                Nouveau
+                              </span>
+                            )}
+                            {offer.employmentType === "contract" && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/15 px-2 py-0.5 text-xs font-semibold text-[var(--primary)]" title="Offre type mission / freelance">
+                                <Briefcase className="h-3 w-3" />
+                                Mission
+                              </span>
+                            )}
                             {offer.scout && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-teal-bg)] px-2 py-0.5 text-xs font-medium text-[var(--accent-teal)]" title="Offre repérée par notre équipe — profil particulièrement recherché.">
                                 <Binoculars className="h-3 w-3" />
@@ -819,9 +889,19 @@ export function PublicOffersList() {
                             )}
                           </div>
                           {offer.company && (
-                            <p className="mt-0.5 flex items-center gap-1 text-sm text-[var(--muted-foreground)]">
+                            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted-foreground)]">
                               <Building2 className="h-3.5 w-3.5 shrink-0" />
                               {offer.company.companyName}
+                              {offer.company.id && (
+                                <Link
+                                  href={`/careers/${offer.company.id}`}
+                                  className="text-[var(--primary)] hover:underline"
+                                  onClick={(e) => e.stopPropagation()}
+                                  aria-label={`Voir la vitrine entreprise ${offer.company!.companyName}`}
+                                >
+                                  Voir l&apos;entreprise
+                                </Link>
+                              )}
                             </p>
                           )}
                           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--muted-foreground)]">
@@ -855,13 +935,17 @@ export function PublicOffersList() {
                               <span>{WORK_MODE_LABELS[offer.workMode] ?? offer.workMode}</span>
                             )}
                           </div>
-                          {(offer.salaryMin != null || offer.salaryMax != null) && (
+                          {(offer.salaryMin != null || offer.salaryMax != null) ? (
                             <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
                               {offer.salaryMin != null && offer.salaryMax != null
                                 ? `${offer.salaryMin}–${offer.salaryMax} K€ brut/an`
                                 : offer.salaryMin != null
                                   ? `À partir de ${offer.salaryMin} K€`
                                   : `Jusqu'à ${offer.salaryMax} K€`}
+                            </p>
+                          ) : (
+                            <p className="mt-1 inline-flex items-center rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300" role="status">
+                              Salaire non communiqué
                             </p>
                           )}
                           <p className="mt-1 line-clamp-2 text-sm text-[var(--gray-600)]">
@@ -872,7 +956,22 @@ export function PublicOffersList() {
                             {formatRelativeDate(offer.publishedAt)}
                           </p>
                         </div>
-                        <div className="flex shrink-0 items-center">
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const url = `${typeof window !== "undefined" ? window.location.origin : ""}/offres/${offer.id}`;
+                              navigator.clipboard.writeText(url).then(() => {
+                                setCopiedOfferId(offer.id);
+                                setTimeout(() => setCopiedOfferId(null), 2000);
+                              });
+                            }}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+                            aria-label={copiedOfferId === offer.id ? "Lien copié" : "Copier le lien de cette offre"}
+                          >
+                            {copiedOfferId === offer.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                          </button>
                           <Button variant="default" size="sm" asChild className="rounded-full gap-1.5">
                             <Link href={`/offres/${offer.id}`} onClick={(e) => e.stopPropagation()}>
                               Voir l&apos;offre →
@@ -908,16 +1007,34 @@ export function PublicOffersList() {
             )}
           </>
         ) : (
-          <Card className="overflow-hidden rounded-xl border-[var(--card-border)]">
-            <CardContent className="py-12 text-center">
+          <Card className="card-exsit overflow-hidden rounded-xl">
+            <CardContent className="py-12 px-6 text-center">
               <Building2 className="mx-auto h-12 w-12 text-[var(--muted-foreground)]" />
-              <h3 className="mt-4 text-lg font-semibold text-[var(--foreground)]">Aucune offre trouvée</h3>
+              <h3 className="mt-4 text-lg font-semibold text-[var(--foreground)]">
+                {hasActiveFilters ? "Aucune offre ne correspond à vos critères" : "Aucune offre pour le moment"}
+              </h3>
               <p className="mt-2 text-sm text-[var(--gray-500)]">
-                Modifiez les critères de recherche ou consultez à nouveau plus tard.
+                {hasActiveFilters
+                  ? "Essayez d'élargir vos filtres (lieu, type de contrat, salaire) ou réinitialisez pour voir toutes les offres."
+                  : "Les recruteurs publient régulièrement de nouvelles offres. Revenez plus tard ou créez un compte pour être alerté."}
               </p>
-              <Button variant="outline" className="mt-4 rounded-full" onClick={resetFilters}>
-                Réinitialiser les filtres
-              </Button>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                {hasActiveFilters ? (
+                  <Button variant="outline" className="rounded-full gap-1.5" onClick={resetFilters}>
+                    <RotateCcw className="h-4 w-4" />
+                    Réinitialiser les filtres
+                  </Button>
+                ) : (
+                  <>
+                    <Button variant="outline" className="rounded-full" asChild>
+                      <Link href="/offres">Actualiser la liste</Link>
+                    </Button>
+                    <Button variant="default" className="rounded-full gap-1.5" asChild>
+                      <Link href="/register?role=recruiter">Publier des offres (recruteur)</Link>
+                    </Button>
+                  </>
+                )}
+              </div>
             </CardContent>
           </Card>
         )}
@@ -946,7 +1063,13 @@ export function PublicOffersList() {
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {selectedOfferId && detailData && typeof detailData === "object" && "title" in detailData
           ? `Détail de l'offre ${(detailData as { title: string }).title} affiché.`
-          : null}
+          : !loading && offers.length > 0
+            ? `${total} offre${total !== 1 ? "s" : ""} trouvée${total !== 1 ? "s" : ""}.`
+            : !loading && offers.length === 0 && !hasActiveFilters
+              ? "Aucune offre pour le moment."
+              : !loading && offers.length === 0 && hasActiveFilters
+                ? "Aucune offre ne correspond à vos critères."
+                : null}
       </div>
       <Drawer
         open={!!selectedOfferId}

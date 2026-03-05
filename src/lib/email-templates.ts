@@ -1,7 +1,8 @@
 /**
  * Default email templates for candidate communication.
- * Placeholders: {{firstName}}, {{jobTitle}}, {{companyName}}, {{stage}}
- * Optional: {{stageLabel}} for human-readable stage.
+ * Placeholders: {{firstName}}, {{jobTitle}}, {{companyName}}, {{stage}}, {{stageLabel}},
+ * {{applicationsUrl}}, {{offerLetterUrl}}, {{interviewTitle}}, {{scheduledAt}},
+ * {{meetingUrlPhrase}}, {{dashboardUrl}}.
  */
 
 const STAGE_LABELS: Record<string, string> = {
@@ -13,6 +14,8 @@ const STAGE_LABELS: Record<string, string> = {
   rejected: "Refusé",
 };
 
+const EMAIL_FOOTER = "\n\n—\nCet e-mail a été envoyé via la plateforme CVthèque.";
+
 function replaceVars(text: string, vars: Record<string, string>): string {
   let out = text;
   for (const [key, value] of Object.entries(vars)) {
@@ -21,71 +24,98 @@ function replaceVars(text: string, vars: Record<string, string>): string {
   return out;
 }
 
-export type TemplateType = "application_received" | "stage_change" | "rejection" | "nps_after_hire_reminder" | "offer_expiry_reminder" | "interview_reminder_24h" | "interview_reminder_1h";
+/** Turn URLs in text into clickable links (for HTML). */
+function linkify(html: string): string {
+  return html.replace(
+    /(https?:\/\/[^\s<]+)/g,
+    '<a href="$1" style="color:#2563eb;text-decoration:underline;">$1</a>'
+  );
+}
+
+/** Wrap body in a simple responsive email layout. */
+function wrapEmailHtml(bodyHtml: string): string {
+  const inner = bodyHtml.replace(/\n/g, "");
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.6;color:#1f2937;background:#f3f4f6;">
+  <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div style="background:#ffffff;border-radius:8px;padding:32px 24px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+      <div style="margin:0;">${inner}</div>
+    </div>
+    <p style="margin:16px 0 0 0;font-size:12px;color:#6b7280;">Cet e-mail a été envoyé via la plateforme CVthèque.</p>
+  </div>
+</body>
+</html>`;
+}
+
+export type TemplateType =
+  | "application_received"
+  | "stage_change"
+  | "rejection"
+  | "nps_after_hire_reminder"
+  | "offer_expiry_reminder"
+  | "interview_reminder_24h"
+  | "interview_reminder_1h";
 
 const DEFAULT_TEMPLATES: Record<
   TemplateType,
   { subject: string; body: string }
 > = {
   application_received: {
-    subject: "Nous avons bien reçu votre candidature — {{jobTitle}}",
+    subject: "Candidature reçue — {{jobTitle}}",
     body: `Bonjour {{firstName}},
 
-Nous avons bien reçu votre candidature pour le poste « {{jobTitle}} »{{companyName}}.
+Votre candidature pour le poste « {{jobTitle}} »{{companyName}} a bien été enregistrée.
 
-Votre dossier va être étudié par notre équipe. Nous vous recontacterons si votre profil correspond à nos critères.
+Prochaines étapes :
+• Votre dossier sera examiné par notre équipe.
+• Nous vous recontacterons sous 7 à 10 jours en cas de suite favorable.
 
-Bien cordialement,
-L'équipe recrutement`,
+Vous pouvez suivre l'état de vos candidatures à tout moment depuis votre espace candidat.`,
   },
   stage_change: {
-    subject: "Mise à jour de votre candidature — {{jobTitle}}",
+    subject: "Mise à jour : {{stageLabel}} — {{jobTitle}}",
     body: `Bonjour {{firstName}},
 
-Votre candidature pour le poste « {{jobTitle}} »{{companyName}} a été mise à jour.
+Votre candidature pour le poste « {{jobTitle}} »{{companyName}} évolue.
 
-Étape actuelle : {{stageLabel}}
+Nouvelle étape : {{stageLabel}}
 
-Nous vous recontacterons pour la suite du processus.
-
-Bien cordialement,
-L'équipe recrutement`,
+Nous vous recontacterons très prochainement pour la suite (convocation, précisions ou prochaine étape).`,
   },
   rejection: {
     subject: "Candidature — {{jobTitle}}",
     body: `Bonjour {{firstName}},
 
-Après étude de votre candidature pour le poste « {{jobTitle}} »{{companyName}}, nous sommes au regret de vous informer que nous ne pouvons pas donner suite favorable à votre demande à ce stade.
+Après examen attentif de votre candidature pour le poste « {{jobTitle}} »{{companyName}}, nous ne sommes malheureusement pas en mesure de donner suite favorable à ce stade.
 
-Nous vous remercions pour l'intérêt que vous avez porté à notre entreprise et vous souhaitons beaucoup de succès dans vos recherches.
+Nous vous remercions pour l'intérêt que vous nous avez porté et vous souhaitons plein succès dans vos recherches.
 
-Si vous souhaitez partager votre avis sur votre expérience en 1 clic, vous pouvez le faire depuis votre espace candidat : {{applicationsUrl}}
-
-Bien cordialement,
-L'équipe recrutement`,
+Votre avis compte : en 1 clic depuis votre espace candidat, vous pouvez nous dire comment s'est passée votre expérience — cela nous aide à nous améliorer.
+{{applicationsUrl}}`,
   },
   nps_after_hire_reminder: {
-    subject: "Votre avis nous intéresse — {{jobTitle}}",
+    subject: "En 1 min, donnez-nous votre avis — {{jobTitle}}",
     body: `Bonjour {{firstName}},
 
-Vous avez rejoint l'équipe il y a environ un mois pour le poste « {{jobTitle}} »{{companyName}}. Nous aimerions recueillir votre avis sur votre expérience de recrutement en quelques secondes.
+Vous avez rejoint l'équipe il y a environ un mois pour le poste « {{jobTitle}} »{{companyName}}. Pour améliorer l'expérience des futurs candidats, nous aimerions recueillir votre avis sur votre parcours de recrutement.
 
-Merci de prendre 1 minute pour répondre à notre micro-sondage : {{applicationsUrl}}
+Répondre au micro-sondage (environ 1 minute) :
+{{applicationsUrl}}
 
-Bien cordialement,
-L'équipe recrutement`,
+Merci pour votre retour.`,
   },
   offer_expiry_reminder: {
-    subject: "Votre offre expire demain — {{jobTitle}}",
+    subject: "À faire : votre offre expire demain — {{jobTitle}}",
     body: `Bonjour {{firstName}},
 
 La lettre d'offre pour le poste « {{jobTitle}} »{{companyName}} expire demain.
 
-Si vous souhaitez la consulter ou la conserver, cliquez sur le lien ci-dessous :
+Pour la consulter ou l'accepter, utilisez le lien ci-dessous :
 {{offerLetterUrl}}
 
-Bien cordialement,
-L'équipe recrutement`,
+À très vite.`,
   },
   interview_reminder_24h: {
     subject: "Rappel : entretien demain — {{interviewTitle}}",
@@ -93,24 +123,20 @@ L'équipe recrutement`,
 
 Rappel : vous avez un entretien prévu demain.
 
-{{interviewTitle}}
-Date et heure : {{scheduledAt}}{{meetingUrlPhrase}}
+• Sujet : {{interviewTitle}}
+• Date et heure : {{scheduledAt}}{{meetingUrlPhrase}}
 
-{{dashboardUrl}}
-
-Bien cordialement,
-L'équipe recrutement`,
+Accéder à votre tableau de bord : {{dashboardUrl}}`,
   },
   interview_reminder_1h: {
-    subject: "Rappel : entretien dans 1 heure — {{interviewTitle}}",
+    subject: "Dans 1 h : entretien — {{interviewTitle}}",
     body: `Bonjour {{firstName}},
 
-Rappel : votre entretien « {{interviewTitle}} » est prévu dans environ 1 heure ({{scheduledAt}}).{{meetingUrlPhrase}}
+Votre entretien « {{interviewTitle}} » est prévu dans environ 1 heure ({{scheduledAt}}).{{meetingUrlPhrase}}
 
-{{dashboardUrl}}
+Tableau de bord : {{dashboardUrl}}
 
-Bien cordialement,
-L'équipe recrutement`,
+Bonne chance pour votre entretien.`,
   },
 };
 
@@ -151,8 +177,11 @@ export function renderCandidateEmail(
   };
   const subject = replaceVars(t.subject, allVars);
   const body = replaceVars(t.body, allVars);
-  const html = body.replace(/\n/g, "<br>\n");
-  return { subject, html, text: body };
+  const text = body + EMAIL_FOOTER;
+  const bodyWithBreaks = body.replace(/\n/g, "<br>\n");
+  const bodyLinked = linkify(bodyWithBreaks);
+  const html = wrapEmailHtml(bodyLinked);
+  return { subject, html, text };
 }
 
 export function getStageLabel(stage: string): string {

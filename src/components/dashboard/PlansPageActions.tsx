@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CreditCard, ExternalLink, FileText, RefreshCw, Sparkles } from "lucide-react";
 
 type Props = {
   planId: string;
@@ -79,7 +80,7 @@ export function PlansPageActions({
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setLoading(null);
@@ -95,7 +96,7 @@ export function PlansPageActions({
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setLoading(null);
@@ -104,8 +105,11 @@ export function PlansPageActions({
 
   if (planId === "enterprise") {
     return (
-      <Button variant="outline" className="w-full" asChild>
-        <a href="/contact?subject=enterprise">{ctaLabel}</a>
+      <Button variant="outline" className="w-full gap-2" asChild>
+        <a href="/contact?subject=enterprise">
+          <ExternalLink className="h-4 w-4" />
+          {ctaLabel}
+        </a>
       </Button>
     );
   }
@@ -150,10 +154,11 @@ export function PlansPageActions({
 
   return (
     <Button
-      className="w-full"
+      className="w-full gap-2"
       onClick={handleSubscribe}
       disabled={loading !== null}
     >
+      <Sparkles className="h-4 w-4" />
       {loading === "checkout" ? "Redirection…" : ctaLabel}
     </Button>
   );
@@ -185,7 +190,7 @@ export function SubscriptionManagementActions({
       });
       const data = await res.json().catch(() => ({}));
       if (data.url) window.location.href = data.url;
-      else toast.error(data.error ?? "Erreur");
+      else toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
     } finally {
       setLoading(null);
     }
@@ -202,7 +207,7 @@ export function SubscriptionManagementActions({
       if (res.ok) {
         toast.success(isPro ? "Vous passerez au plan Starter à la fin de la période." : "L’abonnement sera résilié en fin de période.");
         router.refresh();
-      } else toast.error("Erreur");
+      } else toast.error("Une erreur s'est produite. Réessayez.");
     } finally {
       setLoading(null);
     }
@@ -220,7 +225,7 @@ export function SubscriptionManagementActions({
       if (res.ok) {
         toast.success("Vous êtes maintenant sur le plan Starter.");
         router.refresh();
-      } else toast.error("Erreur");
+      } else toast.error("Une erreur s'est produite. Réessayez.");
     } finally {
       setLoading(null);
     }
@@ -233,7 +238,7 @@ export function SubscriptionManagementActions({
       if (res.ok) {
         toast.success("Abonnement réactivé.");
         router.refresh();
-      } else toast.error("Erreur");
+      } else toast.error("Une erreur s'est produite. Réessayez.");
     } finally {
       setLoading(null);
     }
@@ -247,24 +252,29 @@ export function SubscriptionManagementActions({
         <Button
           variant="outline"
           size="sm"
+          className="gap-1.5"
           onClick={handlePortal}
           disabled={loading !== null}
         >
+          <CreditCard className="h-3.5 w-3.5" />
           {loading === "portal" ? "…" : "Gérer le paiement et les factures"}
         </Button>
         {cancelAtPeriodEnd ? (
           <Button
             variant="outline"
             size="sm"
+            className="gap-1.5"
             onClick={handleReactivate}
             disabled={loading !== null}
           >
+            <RefreshCw className="h-3.5 w-3.5" />
             {loading === "reactivate" ? "…" : "Réactiver l'abonnement"}
           </Button>
         ) : (
           <Button
             variant="outline"
             size="sm"
+            className="gap-1.5"
             onClick={handleCancelAtPeriodEnd}
             disabled={loading !== null}
           >
@@ -274,8 +284,8 @@ export function SubscriptionManagementActions({
       </div>
       {isPro && !cancelAtPeriodEnd && (
         <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
-          <p className="font-medium text-foreground">Passer au plan Starter</p>
-          <p className="mt-0.5 text-muted-foreground">
+          <p className="font-medium text-[var(--foreground)]">Passer au plan Starter</p>
+          <p className="mt-0.5 text-[var(--muted-foreground)]">
             Vous pouvez aussi passer au Starter immédiatement (accès Pro révoqué tout de suite).
           </p>
           <Button

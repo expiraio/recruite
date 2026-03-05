@@ -19,6 +19,8 @@ import {
   Compass,
   Users,
   Target,
+  Globe,
+  ChevronRight,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -48,7 +50,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr"}/fonctionnalites`,
   },
+  robots: { index: true, follow: true },
+  other: { "geo.region": "FR" },
 };
+
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
 
 const FEATURES_CANDIDAT = [
   {
@@ -70,6 +76,11 @@ const FEATURES_CANDIDAT = [
     icon: MessageSquare,
     title: "Assistant IA candidat",
     description: "Posez des questions sur la plateforme, préparez vos candidatures et générez des messages de motivation avec l’IA.",
+  },
+  {
+    icon: Globe,
+    title: "Freelances & missions",
+    description: "Indiquez votre ouverture aux missions, votre TJM et votre devise. Filtrez les offres missions et 100 % télétravail, utilisez le simulateur TJM.",
   },
 ];
 
@@ -182,7 +193,7 @@ function FeatureCard({
   description: string;
 }) {
   return (
-    <div className="rounded-xl border border-[var(--gray-200)] bg-[var(--white)] p-6 shadow-sm transition-all hover:border-[var(--primary)]/30 hover:shadow-md">
+    <div className="card-exsit p-6 transition-all hover:border-[var(--primary)]/25 hover:shadow-[var(--exsit-card-shadow-hover)]">
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--secondary)] text-[var(--primary)]">
         <Icon className="h-6 w-6" />
       </div>
@@ -217,11 +228,11 @@ function RoadmapCard({
   const { label, className } = statusConfig[status];
   const card = (
     <div
-      className={`rounded-xl border p-6 shadow-sm ${
+      className={`card-exsit p-6 ${
         status === "available"
-          ? "border-[var(--status-success)]/30 bg-[var(--white)]"
-          : "border-[var(--gray-200)] border-dashed bg-[var(--white)]/80"
-      } ${link ? "transition-all hover:border-[var(--primary)]/40 hover:shadow-md" : ""}`}
+          ? "border-[var(--status-success)]/30"
+          : "border-dashed"
+      } ${link ? "transition-all hover:border-[var(--primary)]/30 hover:shadow-[var(--exsit-card-shadow-hover)]" : ""}`}
     >
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--secondary)]/80 text-[var(--primary)]">
         <Icon className="h-6 w-6" />
@@ -230,14 +241,15 @@ function RoadmapCard({
         {label}
       </p>
       <h3 className="mt-2 font-semibold text-[var(--foreground)]">{title}</h3>
-      <p className="mt-0.5 text-sm font-medium text-[var(--gray-600)]">{tagline}</p>
+      <p className="mt-0.5 text-sm font-medium text-[var(--muted-foreground)]">{tagline}</p>
       <p className="mt-3 text-sm text-[var(--gray-500)]">{description}</p>
       {monetization && (
         <p className="mt-2 text-xs text-[var(--gray-500)] italic">Monétisation : {monetization}</p>
       )}
       {link && status === "available" && (
-        <Link href={link} className="mt-4 inline-block text-sm font-semibold text-[var(--primary)] hover:underline">
-          Découvrir →
+        <Link href={link} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[var(--primary)] hover:underline">
+          Découvrir
+          <ChevronRight className="h-4 w-4" />
         </Link>
       )}
     </div>
@@ -248,24 +260,46 @@ function RoadmapCard({
 export default function FonctionnalitesPage() {
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Accueil", item: SITE_URL },
+              { "@type": "ListItem", position: 2, name: "Fonctionnalités", item: `${SITE_URL}/fonctionnalites` },
+            ],
+          }),
+        }}
+      />
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="py-12 sm:py-16">
+      <main id="main-content" className="py-12 sm:py-16">
         <div className="layout-container max-w-6xl">
-          <div className="text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
-              Fonctionnalités
-            </h1>
-            <p className="mx-auto mt-3 max-w-2xl text-[var(--gray-500)]">
-              Une plateforme complète pour les candidats tech et les recruteurs : profil, recherche, IA, offres, candidatures et réseau pro.
-            </p>
-          </div>
+          <nav aria-label="Fil d'Ariane" className="mb-6">
+            <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--gray-600)]">
+              <li><Link href="/" className="hover:text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 rounded">Accueil</Link></li>
+              <li aria-hidden className="text-[var(--gray-400)]">/</li>
+              <li className="font-medium text-[var(--foreground)]">Fonctionnalités</li>
+            </ol>
+          </nav>
+          <p className="section-label-exsit text-center">Plateforme</p>
+          <h1 className="section-title-exsit mt-2 text-center">
+            Fonctionnalités
+          </h1>
+          <p className="section-subtitle-exsit mx-auto mt-3 text-center max-w-2xl">
+            Une plateforme complète pour les candidats tech et les recruteurs : profil, recherche, IA, offres, candidatures et réseau pro.
+          </p>
 
-          <section className="mt-12">
-            <h2 className="text-xl font-semibold text-[var(--foreground)]">Pour les candidats</h2>
+          <section className="mt-12 sm:mt-14">
+            <h2 className="section-title-exsit text-xl">Pour les candidats</h2>
             <p className="mt-1 text-sm text-[var(--gray-500)]">
               Développeurs et profils techniques : visibilité, offres et outils pour candidater.
             </p>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES_CANDIDAT.map((f) => (
                 <FeatureCard key={f.title} icon={f.icon} title={f.title} description={f.description} />
               ))}
@@ -273,7 +307,7 @@ export default function FonctionnalitesPage() {
           </section>
 
           <section className="mt-14">
-            <h2 className="text-xl font-semibold text-[var(--foreground)]">Pour les recruteurs</h2>
+            <h2 className="section-title-exsit text-xl">Pour les recruteurs</h2>
             <p className="mt-1 text-sm text-[var(--gray-500)]">
               Recherche, matching IA, offres, candidatures et statistiques.
             </p>
@@ -285,7 +319,10 @@ export default function FonctionnalitesPage() {
           </section>
 
           <section className="mt-14">
-            <h2 className="text-xl font-semibold text-[var(--foreground)]">Commun</h2>
+            <h2 className="section-title-exsit text-xl">Commun</h2>
+            <p className="mt-1 text-sm text-[var(--gray-500)]">
+              Espaces distincts et ressources partagées.
+            </p>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
               {FEATURES_COMMUN.map((f) => (
                 <FeatureCard key={f.title} icon={f.icon} title={f.title} description={f.description} />
@@ -294,9 +331,9 @@ export default function FonctionnalitesPage() {
           </section>
 
           <section className="mt-14" id="roadmap">
-            <h2 className="text-xl font-semibold text-[var(--foreground)]">Roadmap — innovations</h2>
+            <h2 className="section-title-exsit text-xl">Roadmap — innovations</h2>
             <p className="mt-1 text-sm text-[var(--gray-500)]">
-              Certaines de ces fonctionnalités sont déjà disponibles, d&apos;autres en cours de déploiement ou à venir. Elles répondent à des besoins encore peu couverts par le marché.
+              Certaines de ces fonctionnalités sont déjà disponibles, d&apos;autres en cours de déploiement ou à venir.
             </p>
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {ROADMAP_FEATURES.map((f) => (
@@ -317,21 +354,24 @@ export default function FonctionnalitesPage() {
           <div className="mt-12 flex flex-wrap justify-center gap-4">
             <Link
               href="/register?role=candidate"
-              className="rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--primary-hover)]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--primary-hover)]"
             >
               Créer un profil candidat
+              <ChevronRight className="h-4 w-4" />
             </Link>
             <Link
               href="/register?role=recruiter"
-              className="rounded-full border-2 border-[var(--primary)] px-6 py-3 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--secondary)]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[var(--primary)] px-6 py-3 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--secondary)]"
             >
               Accéder en recruteur
+              <ChevronRight className="h-4 w-4" />
             </Link>
             <Link
               href="/tarifs"
-              className="rounded-full border-2 border-[var(--gray-300)] px-6 py-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--gray-100)]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[var(--border)] px-6 py-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--gray-100)]"
             >
               Voir les tarifs
+              <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
         </div>

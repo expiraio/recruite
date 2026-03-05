@@ -48,12 +48,12 @@ export function BillingInvoicesAndPayment({
       .then((data) => {
         if (data.url) window.location.href = data.url;
         else {
-          toast.error(data.error ?? "Erreur");
+          toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
           setPortalLoading(false);
         }
       })
       .catch(() => {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
         setPortalLoading(false);
       });
   }, [onOpenPortal]);
@@ -62,14 +62,23 @@ export function BillingInvoicesAndPayment({
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/billing/invoices").then((r) => (r.ok ? r.json() : { invoices: [] })),
+      fetch("/api/billing/invoices").then(async (r) => {
+        if (!r.ok) {
+          const data = await r.json().catch(() => ({}));
+          toast.error(data.error ?? "Erreur lors du chargement des factures.");
+          return { invoices: [] };
+        }
+        return r.json();
+      }),
       fetch("/api/billing/payment-method").then((r) => (r.ok ? r.json() : { paymentMethod: null })),
     ])
       .then(([invRes, pmRes]) => {
         setInvoices(invRes.invoices ?? []);
         setPaymentMethod(pmRes.paymentMethod ?? null);
       })
-      .catch(() => {})
+      .catch(() => {
+        toast.error("Une erreur s'est produite. Réessayez.");
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -77,7 +86,7 @@ export function BillingInvoicesAndPayment({
     return (
       <Card>
         <CardContent className="pt-6">
-          <p className="text-sm text-muted-foreground">Chargement…</p>
+          <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
         </CardContent>
       </Card>
     );
@@ -99,8 +108,8 @@ export function BillingInvoicesAndPayment({
       {paymentMethod && (
         <Card>
           <CardContent className="pt-6">
-            <h2 className="text-base font-semibold text-foreground">Moyen de paiement</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">Moyen de paiement</h2>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               {brandLabel[paymentMethod.brand] ?? paymentMethod.brand} ········ {paymentMethod.last4}
             </p>
             <Button
@@ -119,30 +128,30 @@ export function BillingInvoicesAndPayment({
       {invoices.length > 0 && (
         <Card>
           <CardContent className="pt-6">
-            <h2 className="text-base font-semibold text-foreground">Historique des paiements & factures</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">Historique des paiements & factures</h2>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               Factures Stripe (PDF) et factures plateforme. Gérez tout via le portail client.
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="pb-2 text-left font-medium text-foreground">Facture</th>
-                    <th className="pb-2 text-left font-medium text-foreground">Date</th>
-                    <th className="pb-2 text-right font-medium text-foreground">Montant</th>
-                    <th className="pb-2 text-right font-medium text-foreground">Source / PDF</th>
+                    <th className="pb-2 text-left font-medium text-[var(--foreground)]">Facture</th>
+                    <th className="pb-2 text-left font-medium text-[var(--foreground)]">Date</th>
+                    <th className="pb-2 text-right font-medium text-[var(--foreground)]">Montant</th>
+                    <th className="pb-2 text-right font-medium text-[var(--foreground)]">Source / PDF</th>
                   </tr>
                 </thead>
-                <tbody className="text-muted-foreground">
+                <tbody className="text-[var(--muted-foreground)]">
                   {invoices.slice(0, 12).map((inv) => {
                     const amountCents = inv.amountPaid || inv.amountCents || 0;
                     const isPlatform = inv.source === "platform";
                     return (
                       <tr key={inv.id} className="border-b border-border/50">
-                        <td className="py-2 text-foreground">
+                        <td className="py-2 text-[var(--foreground)]">
                           {inv.number ?? inv.id.slice(0, 12)}
                           {inv.description && (
-                            <span className="block text-xs text-muted-foreground truncate max-w-[180px]" title={inv.description}>
+                            <span className="block text-xs text-[var(--muted-foreground)] truncate max-w-[180px]" title={inv.description}>
                               {inv.description}
                             </span>
                           )}
@@ -153,7 +162,7 @@ export function BillingInvoicesAndPayment({
                         <td className="py-2 text-right">{(amountCents / 100).toFixed(2)} €</td>
                         <td className="py-2 text-right">
                           {isPlatform ? (
-                            <span className="text-muted-foreground capitalize">{inv.status}</span>
+                            <span className="text-[var(--muted-foreground)] capitalize">{inv.status}</span>
                           ) : inv.invoicePdf ? (
                             <a
                               href={inv.invoicePdf}

@@ -133,7 +133,7 @@ export function AdminInvoicesClient() {
         setEditingId(null);
         loadInvoices();
       })
-      .catch(() => toast.error("Erreur"));
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."));
   };
 
   if (loading) {
@@ -148,7 +148,7 @@ export function AdminInvoicesClient() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
-          <Label htmlFor="status" className="text-sm text-muted-foreground">Statut</Label>
+          <Label htmlFor="status" className="text-sm text-[var(--muted-foreground)]">Statut</Label>
           <select
             id="status"
             value={statusFilter}
@@ -162,7 +162,7 @@ export function AdminInvoicesClient() {
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <Label htmlFor="type" className="text-sm text-muted-foreground">Type</Label>
+          <Label htmlFor="type" className="text-sm text-[var(--muted-foreground)]">Type</Label>
           <select
             id="type"
             value={typeFilter}
@@ -269,11 +269,11 @@ export function AdminInvoicesClient() {
       <Card>
         <CardHeader>
           <CardTitle>Liste des factures</CardTitle>
-          <p className="text-sm text-muted-foreground">{invoices.length} facture(s)</p>
+          <p className="text-sm text-[var(--muted-foreground)]">{invoices.length} facture(s)</p>
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucune facture. Créez-en une ci-dessus.</p>
+            <p className="text-sm text-[var(--muted-foreground)]">Aucune facture. Créez-en une ci-dessus.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -331,7 +331,7 @@ export function AdminInvoicesClient() {
                           </button>
                         )}
                       </td>
-                      <td className="py-2 text-muted-foreground">
+                      <td className="py-2 text-[var(--muted-foreground)]">
                         {new Date(inv.createdAt).toLocaleDateString("fr-FR")}
                       </td>
                       <td className="py-2 text-right">

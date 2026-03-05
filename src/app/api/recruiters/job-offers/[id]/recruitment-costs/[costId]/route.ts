@@ -17,17 +17,17 @@ export async function DELETE(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const cost = await prisma.recruitmentCost.findFirst({
       where: { id: costId, jobOfferId },
     });
-    if (!cost) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!cost) return NextResponse.json({ error: "Coût introuvable." }, { status: 404 });
 
     await prisma.recruitmentCost.delete({ where: { id: costId } });
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

@@ -58,7 +58,7 @@ export function MatchReelBlock({ candidateId }: { candidateId: string }) {
   }, [candidateId, offerId]);
 
   return (
-    <Card className="mt-8 overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+    <Card className="mt-8 overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
       <CardContent className="pt-6">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--foreground)]">
           <Sparkles className="h-5 w-5 text-[var(--accent-violet)]" />

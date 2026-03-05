@@ -20,6 +20,13 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
 
+function bool(v: unknown): boolean | undefined {
+  if (typeof v === "boolean") return v;
+  if (v === "true" || v === 1) return true;
+  if (v === "false" || v === 0) return false;
+  return undefined;
+}
+
 /**
  * Run saved search filters and return candidate profile ids (for alerts cron).
  * Uses same logic as POST /api/recruiters/search.
@@ -39,6 +46,10 @@ export async function getCandidateIdsForFilters(
     experienceYearsAtCurrentMax: num(filters.experienceYearsAtCurrentMax),
     salaryMin: num(filters.salaryMin),
     salaryMax: num(filters.salaryMax),
+    dailyRateMin: num(filters.dailyRateMin),
+    dailyRateMax: num(filters.dailyRateMax),
+    openToMissions: bool(filters.openToMissions),
+    preferredCurrency: str(filters.preferredCurrency),
     location: str(filters.location),
     locations: strArray(filters.locations),
     seniority: strArray(filters.seniority),
@@ -195,6 +206,20 @@ export async function getCandidateIdsForFilters(
     if (salaryCond.length) {
       where.AND = [...(Array.isArray(where.AND) ? (where.AND as object[]) : []), ...salaryCond];
     }
+  }
+  if (params.dailyRateMin != null || params.dailyRateMax != null) {
+    const tjmCond: Record<string, unknown>[] = [];
+    if (params.dailyRateMin != null) tjmCond.push({ dailyRateMax: { gte: params.dailyRateMin } });
+    if (params.dailyRateMax != null) tjmCond.push({ dailyRateMin: { lte: params.dailyRateMax } });
+    if (tjmCond.length) {
+      where.AND = [...(Array.isArray(where.AND) ? (where.AND as object[]) : []), ...tjmCond];
+    }
+  }
+  if (params.openToMissions === true) {
+    where.openToMissions = true;
+  }
+  if (params.preferredCurrency?.trim()) {
+    where.preferredCurrency = params.preferredCurrency.trim();
   }
   if (params.languageIds?.length) {
     where.languages = { some: { languageId: { in: params.languageIds } } };

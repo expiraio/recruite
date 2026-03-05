@@ -35,6 +35,6 @@ export async function GET() {
     return NextResponse.json({ connections });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des connexions. Réessayez." }, { status: 500 });
   }
 }

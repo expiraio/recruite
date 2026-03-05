@@ -25,6 +25,10 @@ const searchSchema = z.object({
   experienceYearsAtCurrentMax: z.number().int().min(0).optional(),
   salaryMin: z.number().int().min(0).optional(),
   salaryMax: z.number().int().min(0).optional(),
+  dailyRateMin: z.number().int().min(0).optional(),
+  dailyRateMax: z.number().int().min(0).optional(),
+  openToMissions: z.boolean().optional(),
+  preferredCurrency: z.string().max(10).optional(),
   location: z.string().max(255).optional(),
   locations: z.array(z.string().max(255)).optional(),
   locationRadiusKm: z.number().int().min(0).optional(),
@@ -217,6 +221,20 @@ export async function POST(request: Request) {
       if (salaryCond.length) {
         where.AND = [...(Array.isArray(where.AND) ? (where.AND as object[]) : []), ...salaryCond];
       }
+    }
+    if (params.dailyRateMin != null || params.dailyRateMax != null) {
+      const tjmCond: Record<string, unknown>[] = [];
+      if (params.dailyRateMin != null) tjmCond.push({ dailyRateMax: { gte: params.dailyRateMin } });
+      if (params.dailyRateMax != null) tjmCond.push({ dailyRateMin: { lte: params.dailyRateMax } });
+      if (tjmCond.length) {
+        where.AND = [...(Array.isArray(where.AND) ? (where.AND as object[]) : []), ...tjmCond];
+      }
+    }
+    if (params.openToMissions === true) {
+      where.openToMissions = true;
+    }
+    if (params.preferredCurrency?.trim()) {
+      where.preferredCurrency = params.preferredCurrency.trim();
     }
     if (params.languageIds?.length) {
       where.languages = {

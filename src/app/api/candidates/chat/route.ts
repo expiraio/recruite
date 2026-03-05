@@ -22,7 +22,7 @@ export async function GET(request: Request) {
         where: { id: conversationId, userId, role: "candidate" },
         include: { messages: { orderBy: { createdAt: "asc" } } },
       });
-      if (!conv) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!conv) return NextResponse.json({ error: "Conversation introuvable." }, { status: 404 });
       return NextResponse.json({
         conversationId: conv.id,
         messages: conv.messages.map((m: { id: string; role: string; content: string; createdAt: Date }) => ({
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ conversations: list });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'accès à la conversation. Réessayez." }, { status: 500 });
   }
 }
 

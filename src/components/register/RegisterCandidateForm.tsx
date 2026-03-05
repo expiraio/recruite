@@ -8,8 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordStrengthMeter, getPasswordStrength } from "@/components/ui/password-strength-meter";
+import { AlertCircle, CheckCircle } from "lucide-react";
 
-export function RegisterCandidateForm() {
+export function RegisterCandidateForm({ affiliateCode }: { affiliateCode?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -43,6 +44,7 @@ export function RegisterCandidateForm() {
           firstName,
           lastName,
           gdprConsent: true,
+          ...(affiliateCode && { affiliateCode }),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -60,16 +62,14 @@ export function RegisterCandidateForm() {
 
   if (success) {
     return (
-      <Card className="rounded-2xl border-primary/20 bg-primary/5">
+      <Card className="rounded-2xl border-[var(--primary)]/20 bg-[var(--primary)]/5" role="status" aria-live="polite">
         <CardContent className="pt-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <svg className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)]/10" aria-hidden>
+            <CheckCircle className="h-6 w-6 text-[var(--primary)]" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold text-primary">Compte créé</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Vous pouvez maintenant vous connecter.</p>
-          <Button asChild className="mt-6">
+          <h2 className="mt-4 text-lg font-semibold text-[var(--primary)]">Compte créé</h2>
+          <p className="mt-2 text-sm text-[var(--muted-foreground)]">Vous pouvez maintenant vous connecter.</p>
+          <Button asChild className="mt-6 min-h-[44px]">
             <Link href="/login">Se connecter</Link>
           </Button>
         </CardContent>
@@ -78,24 +78,30 @@ export function RegisterCandidateForm() {
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow)]">
       <CardContent className="pt-8">
+        {affiliateCode && (
+          <p className="mb-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--primary)]/20 bg-[var(--primary)]/5 px-3 py-1.5 text-xs font-medium text-[var(--primary)]">
+            Inscription via partenaire
+          </p>
+        )}
         <h2 className="text-xl font-bold tracking-tight">Inscription candidat</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Déposez votre CV et soyez visible auprès des recruteurs tech.</p>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">Déposez votre CV et soyez visible auprès des recruteurs tech.</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              {error}
+            <div role="alert" className="flex items-start gap-3 rounded-xl border border-[var(--destructive)]/40 bg-[var(--status-error-bg)] px-4 py-3 text-sm text-[var(--destructive)]">
+              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden />
+              <span>{error}</span>
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="reg-firstName">Prénom</Label>
-              <Input id="reg-firstName" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+              <Input id="reg-firstName" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required autoComplete="given-name" className="min-h-[44px]" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="reg-lastName">Nom</Label>
-              <Input id="reg-lastName" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+              <Input id="reg-lastName" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required autoComplete="family-name" className="min-h-[44px]" />
             </div>
           </div>
           <div className="space-y-2">
@@ -124,13 +130,11 @@ export function RegisterCandidateForm() {
               autoComplete="new-password"
               className="min-h-[44px]"
             />
-            <p className="text-xs text-[var(--muted-foreground)]">
-              Recommandé : majuscule, chiffre ou caractère spécial pour plus de sécurité.
-            </p>
+            <PasswordStrengthMeter password={password} className="mt-1" />
           </div>
           <div className="flex items-start gap-3">
-            <Checkbox id="gdpr" checked={gdprConsent} onCheckedChange={(c) => setGdprConsent(c === true)} className="mt-1" />
-            <Label htmlFor="gdpr" className="text-sm font-normal text-muted-foreground">
+            <Checkbox id="gdpr" checked={gdprConsent} onCheckedChange={(c) => setGdprConsent(c === true)} className="mt-1" aria-describedby="gdpr-desc" />
+            <Label htmlFor="gdpr" className="text-sm font-normal text-[var(--muted-foreground)]">
               J&apos;accepte la{" "}
               <Link href="/confidentialite" target="_blank" rel="noopener noreferrer" className="text-primary underline hover:no-underline">
                 politique de confidentialité
@@ -138,7 +142,7 @@ export function RegisterCandidateForm() {
               {" "}et le traitement de mes données (RGPD).
             </Label>
           </div>
-          <Button type="submit" disabled={loading || !meetsMinimum} className="w-full py-6">
+          <Button type="submit" disabled={loading || !meetsMinimum} className="w-full min-h-[44px] py-6" aria-busy={loading}>
             {loading ? "Inscription…" : "Créer mon compte"}
           </Button>
         </form>

@@ -25,14 +25,21 @@ export async function POST(request: NextRequest) {
     return verifyToken(token, request);
   } catch (e) {
     console.error("Verify email error:", e);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la demande. Réessayez." }, { status: 500 });
   }
 }
 
 async function verifyToken(token: string, request: NextRequest) {
   const record = await prisma.emailVerificationToken.findUnique({
     where: { token },
-    include: { user: true },
+    include: {
+      user: {
+        include: {
+          candidateProfile: { select: { firstName: true } },
+          recruiterProfile: { select: { firstName: true } },
+        },
+      },
+    },
   });
   if (!record || record.expiresAt < new Date()) {
     return NextResponse.json(
@@ -54,6 +61,22 @@ async function verifyToken(token: string, request: NextRequest) {
     ip,
     userAgent,
   }).catch(() => {});
+
+  // Send welcome/promo email (non-blocking)
+  const role = record.user.role;
+  const firstName =
+    role === "candidate"
+      ? record.user.candidateProfile?.firstName
+      : role === "recruiter"
+        ? record.user.recruiterProfile?.firstName
+        : undefined;
+  const { getPromoTemplate } = await import("@/lib/promo-email-templates");
+  const templateId = role === "recruiter" ? "welcome_recruiter" : "welcome_candidate";
+  const { subject, html } = getPromoTemplate(templateId, { firstName: firstName ?? undefined });
+  const { sendEmail } = await import("@/lib/email");
+  sendEmail({ to: record.user.email, subject, html }).catch((err) =>
+    console.error("[Verify email] Welcome email failed:", err)
+  );
 
   return NextResponse.json({
     message: "Email verified. You can sign in.",

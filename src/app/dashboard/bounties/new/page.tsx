@@ -3,12 +3,14 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 
 type JobOffer = { id: string; title: string };
 
@@ -71,20 +73,17 @@ export default function NewBountyPage() {
   };
 
   return (
-    <div className="space-y-8 p-6">
-      <div className="flex items-center gap-4">
-        <Link href="/dashboard/bounties" className="rounded-lg p-2 text-[var(--gray-600)] hover:bg-[var(--gray-100)]">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Nouveau bounty</h1>
-          <p className="text-[var(--gray-600)]">Définissez la récompense et le délai pour ce recrutement.</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
+      <BackLink href="/dashboard/bounties" label="Retour aux bounties" />
+      <PageHeader
+        title="Nouveau bounty"
+        description="Récompense versée au scout lorsque le candidat recommandé est embauché."
+      />
 
       <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>Détails du bounty</CardTitle>
+          <p className="text-sm font-normal text-[var(--gray-500)]">Liez une offre pour faciliter le suivi. La récompense est versée au scout après embauche.</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -133,11 +132,11 @@ export default function NewBountyPage() {
                 step={1}
                 value={form.rewardCents}
                 onChange={(e) => setForm((f) => ({ ...f, rewardCents: e.target.value }))}
-                placeholder="ex. 1500"
+                placeholder="ex. 500"
                 className="mt-1"
                 required
               />
-              <p className="mt-1 text-xs text-[var(--gray-500)]">Minimum 10 €. Versée au scout si le candidat est embauché.</p>
+              <p className="mt-1 text-xs text-[var(--gray-500)]">Minimum 10 €. Versée au scout à l&apos;embauche du candidat.</p>
             </div>
             <div>
               <Label htmlFor="deadline">Date limite (optionnel)</Label>

@@ -14,6 +14,6 @@ export async function GET() {
     return NextResponse.json(versions.map((v) => ({ id: v.id, createdAt: v.createdAt.toISOString() })));
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des versions. Réessayez." }, { status: 500 });
   }
 }

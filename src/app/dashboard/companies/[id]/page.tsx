@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { CompanyDetailBlock } from "@/components/dashboard/CompanyDetailBlock";
+import { BackLink } from "@/components/dashboard/BackLink";
 
 async function getCompany(id: string) {
   const base = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
@@ -41,20 +42,17 @@ export default async function CompanyDetailPage({
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard/companies" className="hover:text-foreground">
-          Entreprises
-        </Link>
-        <span aria-hidden>/</span>
-        <span className="truncate text-foreground">{company.companyName}</span>
-        <span className="mx-1.5 text-[var(--border)]" aria-hidden>·</span>
+      <BackLink href="/dashboard/companies" label="Entreprises" />
+      <div className="mt-2 flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+        <span className="truncate text-[var(--foreground)]">{company.companyName}</span>
+        <span className="shrink-0" aria-hidden>·</span>
         <Link
           href={`/careers/${id}`}
-          className="text-[var(--primary)] hover:underline"
+          className="text-[var(--primary)] hover:underline shrink-0"
         >
           Page carrières (public)
         </Link>
-      </nav>
+      </div>
       <CompanyDetailBlock company={company} similarCompanies={similar} />
     </div>
   );

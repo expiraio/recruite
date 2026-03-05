@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextDescription } from "@/components/ui/rich-text-description";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const CATEGORY_OPTIONS = [
@@ -96,7 +96,7 @@ export function CreateDealForm() {
         toast.success("Deal créé.");
         router.push("/dashboard/admin/deals");
       })
-      .catch(() => toast.error("Erreur"))
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."))
       .finally(() => setSubmitting(false));
   };
 
@@ -234,12 +234,7 @@ export function CreateDealForm() {
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Créer le deal
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/dashboard/admin/deals" className="gap-2">
-                <ArrowLeft className="h-4 w-4" />
-                Retour à la liste
-              </Link>
-            </Button>
+            <BackLink href="/dashboard/admin/deals" label="Retour à la liste" />
           </div>
         </form>
       </CardContent>

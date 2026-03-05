@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     const { profile } = await requireCandidate();
     const body = await request.json();
     const parsed = bodySchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const { kind, id } = parsed.data;
 
     let description: string;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
         where: { id, candidateId: profile.id },
         select: { description: true, position: true, companyName: true },
       });
-      if (!exp) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!exp) return NextResponse.json({ error: "Expérience introuvable." }, { status: 404 });
       description = exp.description?.trim() ?? "";
       title = `${exp.position} @ ${exp.companyName}`;
     } else if (kind === "education") {
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
         where: { id, candidateId: profile.id },
         select: { description: true, degree: true, institutionName: true },
       });
-      if (!edu) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!edu) return NextResponse.json({ error: "Formation introuvable." }, { status: 404 });
       description = edu.description?.trim() ?? "";
       title = [edu.degree, edu.institutionName].filter(Boolean).join(" – ");
     } else {
@@ -41,20 +41,20 @@ export async function POST(request: Request) {
         where: { id, candidateId: profile.id },
         select: { description: true, name: true },
       });
-      if (!proj) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!proj) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
       description = proj.description?.trim() ?? "";
       title = proj.name;
     }
 
-    if (!description) return NextResponse.json({ error: "No description to enhance" }, { status: 400 });
+    if (!description) return NextResponse.json({ error: "Aucune description à améliorer." }, { status: 400 });
 
     const enhanced = await enhanceDescription(description, { kind, title });
     return NextResponse.json(
-      enhanced != null ? { enhanced } : { error: "Enhancement failed or Ollama disabled" }
+      enhanced != null ? { enhanced } : { error: "Amélioration impossible (Ollama désactivé ou erreur)." }
     );
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Enhance description error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'amélioration du texte. Réessayez." }, { status: 500 });
   }
 }

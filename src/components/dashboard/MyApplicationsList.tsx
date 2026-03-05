@@ -4,8 +4,9 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
-import { Briefcase, Building2, ChevronRight } from "lucide-react";
+import { Briefcase, Building2, ChevronRight, Calendar, Video, Upload, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
 type AppItem = {
@@ -108,6 +109,271 @@ function NpsSurveyBlock({
   );
 }
 
+function BookSlotDialog({
+  applicationId,
+  jobOfferTitle,
+  open,
+  onOpenChange,
+  onBooked,
+}: {
+  applicationId: string;
+  jobOfferTitle: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onBooked: () => void;
+}) {
+  const [slots, setSlots] = useState<Array<{ id: string; startAt: string; endAt: string }>>([]);
+  const [loading, setLoading] = useState(false);
+  const [bookingId, setBookingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !applicationId) return;
+    setLoading(true);
+    setSlots([]);
+    fetch(`/api/candidates/applications/${applicationId}/available-slots?days=14`)
+      .then((r) => (r.ok ? r.json() : { slots: [] }))
+      .then((data) => setSlots(Array.isArray(data.slots) ? data.slots : []))
+      .catch(() => {
+        setSlots([]);
+        toast.error("Impossible de charger les créneaux");
+      })
+      .finally(() => setLoading(false));
+  }, [open, applicationId]);
+
+  async function bookSlot(slotId: string) {
+    setBookingId(slotId);
+    try {
+      const res = await fetch(`/api/candidates/applications/${applicationId}/book-slot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slotId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.interview) {
+        toast.success(`Entretien planifié le ${new Date(data.interview.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}`);
+        onBooked();
+        onOpenChange(false);
+      } else {
+        toast.error(data.error ?? "Ce créneau n'est plus disponible");
+      }
+    } finally {
+      setBookingId(null);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Choisir un créneau">
+      <div className="p-4">
+        <p className="text-sm text-[var(--muted-foreground)]">{jobOfferTitle}</p>
+        {loading ? (
+          <p className="mt-4 text-sm text-[var(--muted-foreground)]">Chargement des créneaux…</p>
+        ) : slots.length === 0 ? (
+          <p className="mt-4 text-sm text-[var(--muted-foreground)]">Aucun créneau disponible pour les 14 prochains jours. L&apos;entreprise en ajoutera peut-être bientôt.</p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {slots.map((s) => (
+              <li key={s.id}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start"
+                  disabled={bookingId !== null}
+                  onClick={() => bookSlot(s.id)}
+                >
+                  {bookingId === s.id ? "Réservation…" : new Date(s.startAt).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} → {new Date(s.endAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+type AsyncVideoQuestionItem = {
+  id: string;
+  questionText: string;
+  displayOrder: number;
+  maxDurationSeconds: number | null;
+  response: { videoFileUrl: string; durationSeconds: number | null; submittedAt: string } | null;
+};
+
+function AsyncVideoDialog({
+  applicationId,
+  jobOfferTitle,
+  open,
+  onOpenChange,
+  onResponseSent,
+}: {
+  applicationId: string;
+  jobOfferTitle: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onResponseSent?: () => void;
+}) {
+  const [questions, setQuestions] = useState<AsyncVideoQuestionItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [uploadingQuestionId, setUploadingQuestionId] = useState<string | null>(null);
+  const [recordingQuestionId, setRecordingQuestionId] = useState<string | null>(null);
+  const [recorderRef, setRecorderRef] = useState<{ recorder: MediaRecorder; stream: MediaStream; questionId: string; maxSec: number | null } | null>(null);
+
+  useEffect(() => {
+    if (!open || !applicationId) {
+      setQuestions([]);
+      return;
+    }
+    setLoading(true);
+    fetch(`/api/candidates/applications/${applicationId}/async-video-questions`)
+      .then((r) => (r.ok ? r.json() : { questions: [] }))
+      .then((data) => setQuestions(Array.isArray(data.questions) ? data.questions : []))
+      .catch(() => setQuestions([]))
+      .finally(() => setLoading(false));
+  }, [open, applicationId]);
+
+  const handleFileUpload = useCallback(
+    async (questionId: string, file: File, durationSeconds?: number) => {
+      setUploadingQuestionId(questionId);
+      try {
+        const form = new FormData();
+        form.set("file", file);
+        if (durationSeconds != null && durationSeconds > 0) form.set("durationSeconds", String(durationSeconds));
+        const res = await fetch(
+          `/api/candidates/applications/${applicationId}/async-video-questions/${questionId}/upload`,
+          { method: "POST", body: form }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          setQuestions((prev) =>
+            prev.map((q) =>
+              q.id === questionId
+                ? {
+                    ...q,
+                    response: {
+                      videoFileUrl: data.videoFileUrl,
+                      durationSeconds: data.durationSeconds ?? null,
+                      submittedAt: data.submittedAt ?? new Date().toISOString(),
+                    },
+                  }
+                : q
+            )
+          );
+          toast.success("Vidéo envoyée");
+          onResponseSent?.();
+        } else {
+          toast.error(data.error ?? "Erreur lors de l'envoi");
+        }
+      } finally {
+        setUploadingQuestionId(null);
+      }
+    },
+    [applicationId, onResponseSent]
+  );
+
+  const startRecording = useCallback(
+    async (questionId: string, maxDurationSeconds: number | null) => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const recorder = new MediaRecorder(stream);
+        const chunks: Blob[] = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data.size) chunks.push(e.data);
+        };
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          setRecordingQuestionId(null);
+          setRecorderRef(null);
+          if (chunks.length === 0) {
+            toast.error("Aucune vidéo enregistrée");
+            return;
+          }
+          const blob = new Blob(chunks, { type: "video/webm" });
+          const file = new File([blob], "response.webm", { type: "video/webm" });
+          await handleFileUpload(questionId, file);
+        };
+        recorder.start(1000);
+        setRecordingQuestionId(questionId);
+        setRecorderRef({ recorder, stream, questionId, maxSec: maxDurationSeconds });
+      } catch {
+        toast.error("Accès caméra/micro refusé ou indisponible");
+        setRecordingQuestionId(null);
+      }
+    },
+    [handleFileUpload]
+  );
+
+  const stopRecording = useCallback(() => {
+    if (recorderRef) {
+      recorderRef.recorder.stop();
+    }
+  }, [recorderRef]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Questions vidéo">
+      <div className="p-4 max-h-[70vh] overflow-y-auto">
+        <p className="text-sm text-[var(--muted-foreground)]">{jobOfferTitle}</p>
+        {loading ? (
+          <p className="mt-4 text-sm text-[var(--muted-foreground)]">Chargement…</p>
+        ) : questions.length === 0 ? (
+          <p className="mt-4 text-sm text-[var(--muted-foreground)]">Cette offre n&apos;a pas de questions vidéo.</p>
+        ) : (
+          <ul className="mt-4 space-y-4">
+            {questions.map((q) => (
+              <li key={q.id} className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 p-3">
+                <p className="font-medium text-[var(--foreground)]">{q.questionText}</p>
+                {q.maxDurationSeconds != null && (
+                  <p className="text-xs text-[var(--muted-foreground)]">Durée max : {q.maxDurationSeconds}s</p>
+                )}
+                {q.response ? (
+                  <p className="mt-2 flex items-center gap-1.5 text-sm text-[var(--status-success)]">
+                    <CheckCircle className="h-4 w-4" />
+                    Réponse envoyée le {new Date(q.response.submittedAt).toLocaleString("fr-FR")}
+                  </p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-background px-3 py-1.5 text-sm hover:bg-[var(--muted)]/30">
+                      <Upload className="h-3.5 w-3.5" />
+                      Choisir un fichier
+                      <input
+                        type="file"
+                        accept="video/webm,video/mp4,video/quicktime,video/*"
+                        className="sr-only"
+                        disabled={!!uploadingQuestionId}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleFileUpload(q.id, f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {recordingQuestionId === q.id ? (
+                      <Button type="button" variant="destructive" size="sm" onClick={stopRecording}>
+                        Arrêter l&apos;enregistrement
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => startRecording(q.id, q.maxDurationSeconds)}
+                        disabled={!!recordingQuestionId || !!uploadingQuestionId}
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        Enregistrer
+                      </Button>
+                    )}
+                    {uploadingQuestionId === q.id && <span className="text-xs text-[var(--muted-foreground)]">Envoi…</span>}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
 export function MyApplicationsList({
   className = "",
   defaultFilter = "all",
@@ -118,6 +384,8 @@ export function MyApplicationsList({
   const [list, setList] = useState<AppItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "applied" | "saved">(defaultFilter);
+  const [bookSlotApp, setBookSlotApp] = useState<{ id: string; jobOfferTitle: string } | null>(null);
+  const [videoDialogApp, setVideoDialogApp] = useState<{ id: string; jobOfferTitle: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,7 +456,7 @@ export function MyApplicationsList({
 
   if (list.length === 0) {
     return (
-      <Card className={`overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] ${className}`}>
+      <Card className={`overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] ${className}`}>
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--muted)]">
             <Briefcase className="h-7 w-7 text-[var(--muted-foreground)]" />
@@ -208,7 +476,7 @@ export function MyApplicationsList({
   return (
     <div className={`space-y-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-[var(--muted-foreground)]">
           {list.length} candidature{list.length > 1 ? "s" : ""} au total
           {appliedCount > 0 && ` · ${appliedCount} postulée${appliedCount > 1 ? "s" : ""}`}
           {savedCount > 0 && ` · ${savedCount} enregistrée${savedCount > 1 ? "s" : ""}`}
@@ -217,21 +485,21 @@ export function MyApplicationsList({
           <button
             type="button"
             onClick={() => setFilter("all")}
-            className={`rounded-md px-3 py-1.5 font-medium ${filter === "all" ? "bg-[var(--secondary)] text-[var(--primary)] shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            className={`rounded-md px-3 py-1.5 font-medium ${filter === "all" ? "bg-[var(--secondary)] text-[var(--primary)] shadow-sm" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
           >
             Toutes
           </button>
           <button
             type="button"
             onClick={() => setFilter("applied")}
-            className={`rounded-md px-3 py-1.5 font-medium ${filter === "applied" ? "bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            className={`rounded-md px-3 py-1.5 font-medium ${filter === "applied" ? "bg-[var(--status-success-bg)] text-[var(--status-success)] shadow-sm" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
           >
             Postulées
           </button>
           <button
             type="button"
             onClick={() => setFilter("saved")}
-            className={`rounded-md px-3 py-1.5 font-medium ${filter === "saved" ? "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)] shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            className={`rounded-md px-3 py-1.5 font-medium ${filter === "saved" ? "bg-[var(--accent-amber-bg)] text-[var(--accent-amber)] shadow-sm" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}`}
           >
             Enregistrées
           </button>
@@ -239,7 +507,7 @@ export function MyApplicationsList({
       </div>
 
       {filtered.length === 0 ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
           <CardContent className="flex flex-col items-center justify-center py-10 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--muted)]">
               <Briefcase className="h-6 w-6 text-[var(--muted-foreground)]" />
@@ -265,7 +533,7 @@ export function MyApplicationsList({
         <ul className="space-y-2">
           {filtered.map((app) => (
             <li key={app.id}>
-              <Card className="card-linkedin transition-shadow hover:shadow-md">
+              <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-1 gap-3">
@@ -298,12 +566,12 @@ export function MyApplicationsList({
                       <div className="min-w-0 flex-1">
                         <Link
                           href={`/dashboard/jobs/${app.jobOffer.id}`}
-                          className="font-semibold text-foreground hover:text-[var(--primary)] block"
+                          className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)] block"
                         >
                           {app.jobOffer.title}
                         </Link>
                         {app.jobOffer.company && (
-                          <p className="mt-0.5 text-sm text-muted-foreground">
+                          <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
                             {app.jobOffer.company.id ? (
                               <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                                 <Link
@@ -326,7 +594,7 @@ export function MyApplicationsList({
                             )}
                           </p>
                         )}
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                         {app.status === "applied" ? "Candidature envoyée" : "Enregistrée"} le{" "}
                         {new Date(app.createdAt).toLocaleDateString("fr-FR", {
                           day: "numeric",
@@ -334,19 +602,44 @@ export function MyApplicationsList({
                           year: "numeric",
                         })}
                         {app.pipelineStage && app.status === "applied" && (
-                          <> · <span className="font-medium text-foreground">{PIPELINE_STAGE_LABELS[app.pipelineStage] ?? app.pipelineStage}</span></>
+                          <> · <span className="font-medium text-[var(--foreground)]">{PIPELINE_STAGE_LABELS[app.pipelineStage] ?? app.pipelineStage}</span></>
                         )}
                       </p>
                       {app.status === "applied" && (() => {
                         const stage = app.pipelineStage ?? "viewed";
                         const nextStep = NEXT_STEP_BY_STAGE[stage] ?? NEXT_STEP_BY_STAGE.viewed;
-                        return nextStep ? (
+                        const canBookSlot = (stage === "shortlisted" || stage === "interview");
+                        return nextStep || canBookSlot ? (
                           <div className="mt-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2">
                             <p className="text-xs font-medium text-[var(--foreground)]">Prochaine étape</p>
                             <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{nextStep}</p>
+                            {canBookSlot && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="mt-2 gap-1.5"
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setBookSlotApp({ id: app.id, jobOfferTitle: app.jobOffer.title }); }}
+                              >
+                                <Calendar className="h-3.5 w-3.5" />
+                                Choisir un créneau d&apos;entretien
+                              </Button>
+                            )}
                           </div>
                         ) : null;
                       })()}
+                      {app.status === "applied" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2 gap-1.5"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setVideoDialogApp({ id: app.id, jobOfferTitle: app.jobOffer.title }); }}
+                        >
+                          <Video className="h-3.5 w-3.5" />
+                          Questions vidéo
+                        </Button>
+                      )}
                       {(app.status === "applied" &&
                         (app.pipelineStage === "rejected" || app.pipelineStage === "hired") &&
                         (!app.npsResponses || app.npsResponses.length === 0)) ? (
@@ -376,7 +669,7 @@ export function MyApplicationsList({
                       >
                         {app.status === "applied" ? "Postulé" : "Enregistré"}
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover/link:text-[var(--primary)]" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)] group-hover/link:text-[var(--primary)]" />
                     </Link>
                   </div>
                 </CardContent>
@@ -384,6 +677,23 @@ export function MyApplicationsList({
             </li>
           ))}
         </ul>
+      )}
+      {bookSlotApp && (
+        <BookSlotDialog
+          applicationId={bookSlotApp.id}
+          jobOfferTitle={bookSlotApp.jobOfferTitle}
+          open={!!bookSlotApp}
+          onOpenChange={(open) => { if (!open) setBookSlotApp(null); }}
+          onBooked={() => { setList((prev) => prev); }}
+        />
+      )}
+      {videoDialogApp && (
+        <AsyncVideoDialog
+          applicationId={videoDialogApp.id}
+          jobOfferTitle={videoDialogApp.jobOfferTitle}
+          open={!!videoDialogApp}
+          onOpenChange={(open) => { if (!open) setVideoDialogApp(null); }}
+        />
       )}
     </div>
   );

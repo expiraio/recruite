@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { PasswordStrengthMeter, getPasswordStrength } from "@/components/ui/password-strength-meter";
+import { AlertCircle, CheckCircle } from "lucide-react";
 
-export function RegisterRecruiterForm() {
+export function RegisterRecruiterForm({ affiliateCode }: { affiliateCode?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -41,6 +42,7 @@ export function RegisterRecruiterForm() {
           lastName,
           companyName,
           companyWebsite: companyWebsite.trim() || undefined,
+          ...(affiliateCode && { affiliateCode }),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -58,16 +60,14 @@ export function RegisterRecruiterForm() {
 
   if (success) {
     return (
-      <Card className="rounded-2xl border-primary/20 bg-primary/5">
+      <Card className="rounded-2xl border-[var(--primary)]/20 bg-[var(--primary)]/5" role="status" aria-live="polite">
         <CardContent className="pt-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <svg className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)]/10" aria-hidden>
+            <CheckCircle className="h-6 w-6 text-[var(--primary)]" />
           </div>
-          <h2 className="mt-4 text-lg font-semibold text-primary">Compte créé</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Votre essai 14 jours est activé. Connectez-vous pour accéder à la CVthèque.</p>
-          <Button asChild className="mt-6">
+          <h2 className="mt-4 text-lg font-semibold text-[var(--primary)]">Compte créé</h2>
+          <p className="mt-2 text-sm text-[var(--muted-foreground)]">Votre essai 14 jours est activé. Connectez-vous pour accéder à la CVthèque.</p>
+          <Button asChild className="mt-6 min-h-[44px]">
             <Link href="/login">Se connecter</Link>
           </Button>
         </CardContent>
@@ -76,10 +76,15 @@ export function RegisterRecruiterForm() {
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card className="rounded-2xl border-[var(--border)] shadow-[var(--shadow)]">
       <CardContent className="pt-8">
+        {affiliateCode && (
+          <p className="mb-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--primary)]/20 bg-[var(--primary)]/5 px-3 py-1.5 text-xs font-medium text-[var(--primary)]">
+            Inscription via partenaire
+          </p>
+        )}
         <h2 className="text-xl font-bold tracking-tight">Inscription recruteur</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Accédez à la base de profils tech. Essai 14 jours gratuit.</p>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">Accédez à la base de profils tech. Essai 14 jours gratuit.</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
             <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">

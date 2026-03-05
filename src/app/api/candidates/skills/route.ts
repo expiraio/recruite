@@ -21,7 +21,7 @@ export async function GET() {
     return NextResponse.json(list);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
     const name = parsed.data.skillName.trim();
     const skill = await prisma.skill.upsert({
@@ -65,6 +65,6 @@ export async function POST(request: Request) {
     return NextResponse.json(cs);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Create failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création de la compétence. Réessayez." }, { status: 500 });
   }
 }

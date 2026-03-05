@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
@@ -25,7 +26,7 @@ export async function POST(
     const candidate = await prisma.candidateProfile.findFirst({
       where: { id: candidateId, status: "active" },
     });
-    if (!candidate) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!candidate) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = bodySchema.safeParse(body);
@@ -42,7 +43,7 @@ export async function POST(
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + expiresInDays);
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = randomBytes(32).toString("hex");
 
     await prisma.candidateShareLink.create({
       data: {
@@ -62,6 +63,6 @@ export async function POST(
     return NextResponse.json({ token, url, expiresAt });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création du lien de partage. Réessayez." }, { status: 500 });
   }
 }

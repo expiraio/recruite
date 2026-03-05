@@ -68,6 +68,6 @@ export async function POST(
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Connection request error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

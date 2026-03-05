@@ -242,7 +242,7 @@ export function JobOfferDetail({
         if (errData.code === "SCREENING_REQUIRED" && errData.screeningQuestions) {
           toast.error("Veuillez répondre à toutes les questions de présélection.");
         } else {
-          toast.error("Erreur");
+          toast.error(errData.error ?? "Une erreur s'est produite. Réessayez.");
         }
       }
     } finally {
@@ -287,7 +287,10 @@ export function JobOfferDetail({
       });
       if (res.ok) {
         toast.success("Brouillon enregistré. Vous pourrez reprendre plus tard.");
-      } else toast.error("Erreur lors de l'enregistrement du brouillon");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error ?? "Erreur lors de l'enregistrement du brouillon");
+      }
     } finally {
       setSavingDraft(false);
     }
@@ -347,7 +350,7 @@ export function JobOfferDetail({
 
   return (
     <div className="space-y-6 pb-8">
-      <Card className="overflow-hidden border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+      <Card className="overflow-hidden border-[var(--border)] shadow-[var(--shadow-sm)]">
         <CardContent className="p-6">
           <div className="flex flex-col gap-4">
             {/* Header: logo + title + match */}
@@ -547,7 +550,10 @@ export function JobOfferDetail({
                         if (res.ok) {
                           setApplicationStatus("none");
                           toast.success("Offre retirée des enregistrements");
-                        } else toast.error("Erreur");
+                        } else {
+                          const data = await res.json().catch(() => ({}));
+                          toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
+                        }
                       } finally {
                         setLoading(false);
                       }
@@ -581,7 +587,10 @@ export function JobOfferDetail({
                         if (res.ok) {
                           setApplicationStatus("none");
                           toast.success("Offre retirée des enregistrements");
-                        } else toast.error("Erreur");
+                        } else {
+                          const data = await res.json().catch(() => ({}));
+                          toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
+                        }
                       } finally {
                         setLoading(false);
                       }
@@ -642,7 +651,7 @@ export function JobOfferDetail({
       </Card>
 
       {/* AI tabs: Aperçu, Compétences, Salaire, Culture, Career GPS, Onboarding */}
-      <Card className="card-linkedin overflow-hidden">
+      <Card className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
         <div className="border-b border-[var(--border)] px-4 sm:px-6">
           <div className="flex flex-wrap gap-0 overflow-x-auto">
             {aiTabs.map(({ id, label, icon: Icon, tooltip }) => (
@@ -1216,7 +1225,7 @@ export function JobOfferDetail({
       </Card>
 
       {showApplyModal && (
-        <Card className="card-linkedin border-[var(--primary)]/20">
+        <Card className="rounded-2xl border border-[var(--primary)]/20 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             {(applySourceOverride === "linkedin" || applySourceOverride === "github") && (
               <p className="mb-3 text-xs text-[var(--muted-foreground)]">
@@ -1228,7 +1237,7 @@ export function JobOfferDetail({
             </h3>
             {applyStep === 1 ? (
               <>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                   Un message optionnel sera visible par le recruteur.
                 </p>
                 {offer.screeningQuestions && offer.screeningQuestions.length > 0 && (
@@ -1325,16 +1334,21 @@ export function JobOfferDetail({
                 </>
               ) : (
               <>
-                <p className="mt-1 text-sm text-muted-foreground">Options optionnelles et récapitulatif avant envoi.</p>
-                <label className="mt-3 flex cursor-pointer items-start gap-2">
-                  <input type="checkbox" checked={applyBlindMode} onChange={(e) => setApplyBlindMode(e.target.checked)} className="mt-0.5 rounded border-input" />
-                  <span className="text-sm text-muted-foreground">Postuler en mode anonyme (Blind First).</span>
-                </label>
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]">Options optionnelles et récapitulatif avant envoi.</p>
+                <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-3">
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input type="checkbox" checked={applyBlindMode} onChange={(e) => setApplyBlindMode(e.target.checked)} className="mt-0.5 rounded border-input" />
+                    <span className="text-sm font-medium text-[var(--foreground)]">Postuler en mode anonyme (Blind First)</span>
+                  </label>
+                  <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                    Le recruteur verra d&apos;abord vos compétences, expérience et message. Il pourra révéler votre identité (nom, photo, coordonnées) après avoir exprimé son intérêt (présélection ou entretien).
+                  </p>
+                </div>
                 <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-3">
                   <p className="text-xs font-medium text-[var(--muted-foreground)]">Statistiques diversité (optionnel)</p>
                   <label className="mt-2 flex cursor-pointer items-start gap-2">
                     <input type="checkbox" checked={diversityConsent} onChange={(e) => setDiversityConsent(e.target.checked)} className="mt-0.5 rounded border-input" />
-                    <span className="text-sm text-muted-foreground">Partager genre (anonymisées).</span>
+                    <span className="text-sm text-[var(--muted-foreground)]">Partager genre (anonymisées).</span>
                   </label>
                   {diversityConsent && (
                     <div className="mt-2">
@@ -1503,10 +1517,10 @@ export function JobOfferDetail({
       </Dialog>
 
       {missionModal && (
-        <Card className="card-linkedin border-[var(--primary)]/20">
+        <Card className="rounded-2xl border border-[var(--primary)]/20 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
             <h3 className="font-semibold">Rendu de la mission : {missionModal.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               Décrivez votre approche, collez votre code ou lien vers un dépôt, selon la mission.
             </p>
             <textarea
@@ -1532,7 +1546,7 @@ export function JobOfferDetail({
                       toast.success("Rendu envoyé. Le recruteur pourra le consulter.");
                       setMissionModal(null);
                       setMissionContent("");
-                    } else toast.error(data?.error ?? "Erreur");
+                    } else toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
                   } finally {
                     setMissionSubmitting(false);
                   }

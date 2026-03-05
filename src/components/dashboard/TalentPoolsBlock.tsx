@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { ChevronLeft, Plus, Users, Trash2, Pencil, X, ExternalLink } from "lucide-react";
+import { Plus, Users, Trash2, Pencil, X, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
 type PoolSummary = {
@@ -86,7 +87,7 @@ export function TalentPoolsBlock({ className = "" }: { className?: string }) {
         toast.success("Vivier créé");
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setCreating(false);
@@ -109,10 +110,10 @@ export function TalentPoolsBlock({ className = "" }: { className?: string }) {
         setEditName("");
         toast.success("Vivier mis à jour");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } catch {
-      toast.error("Erreur");
+      toast.error("Une erreur s'est produite. Réessayez.");
     }
   }
 
@@ -125,10 +126,10 @@ export function TalentPoolsBlock({ className = "" }: { className?: string }) {
         if (selectedPoolId === poolId) setSelectedPoolId(null);
         toast.success("Vivier supprimé");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } catch {
-      toast.error("Erreur");
+      toast.error("Une erreur s'est produite. Réessayez.");
     }
   }
 
@@ -149,7 +150,7 @@ export function TalentPoolsBlock({ className = "" }: { className?: string }) {
         );
         toast.success("Candidat retiré du vivier");
       } else {
-        toast.error("Erreur");
+        toast.error("Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setRemovingMemberId(null);
@@ -161,26 +162,45 @@ export function TalentPoolsBlock({ className = "" }: { className?: string }) {
   return (
     <div className={className}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input
+        <Input
           type="text"
-          placeholder="Nom du nouveau vivier"
+          placeholder="Ex. Développeurs React, Candidats Paris..."
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && createPool()}
-          className="h-9 w-56 rounded-md border border-[var(--input)] bg-background px-3 text-sm"
+          className="h-9 w-64 max-w-full rounded-lg border-[var(--input)] bg-background text-sm sm:w-72"
+          aria-label="Nom du nouveau vivier"
         />
-        <Button type="button" size="sm" onClick={createPool} disabled={creating || !newName.trim()}>
+        <Button type="button" size="sm" onClick={createPool} disabled={creating || !newName.trim()} aria-busy={creating}>
           <Plus className="h-4 w-4 mr-1" />
-          {creating ? "Création…" : "Créer un vivier"}
+          {creating ? <span role="status">Création…</span> : "Créer un vivier"}
         </Button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
+        <div className="space-y-2" role="status" aria-live="polite">
+          <div className="h-8 w-48 animate-pulse rounded-lg bg-[var(--muted)]" />
+          <div className="h-24 animate-pulse rounded-xl bg-[var(--muted)]" />
+          <span className="sr-only">Chargement des viviers…</span>
+        </div>
       ) : pools.length === 0 ? (
         <Card className="rounded-xl border-[var(--border)]">
-          <CardContent className="py-8 text-center text-[var(--muted-foreground)]">
-            Aucun vivier. Créez un vivier pour regrouper des candidats (ex. « Développeurs React », « Paris »).
+          <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+              <Users className="h-8 w-8" />
+            </div>
+            <p className="mt-5 text-lg font-semibold text-[var(--foreground)]">Aucun vivier pour le moment</p>
+            <p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
+              Créez votre premier vivier ci-dessus (ex. « Développeurs React », « Paris »). Ensuite, sur chaque fiche candidat, utilisez <strong>Viviers</strong> → « Ajouter à un vivier » pour y ajouter des candidats.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/dashboard/search">
+                <Button size="sm" className="rounded-lg">Rechercher des candidats</Button>
+              </Link>
+              <Link href="/dashboard">
+                <Button variant="outline" size="sm" className="rounded-lg">Retour au tableau de bord</Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       ) : (
@@ -275,14 +295,19 @@ export function TalentPoolsBlock({ className = "" }: { className?: string }) {
             <CardContent>
               {!selectedPoolId ? (
                 <p className="text-sm text-[var(--muted-foreground)]">
-                  Cliquez sur un vivier pour voir les membres.
+                  Cliquez sur un vivier à gauche pour afficher ses membres. Lien direct vers chaque profil et retrait du vivier depuis ici.
                 </p>
               ) : membersLoading ? (
                 <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
               ) : members.length === 0 ? (
-                <p className="text-sm text-[var(--muted-foreground)]">
-                  Aucun candidat dans ce vivier. Allez sur un profil et cliquez sur « Ajouter à un vivier ».
-                </p>
+                <div className="space-y-3">
+                  <p className="text-sm text-[var(--muted-foreground)]">
+                    Aucun candidat dans ce vivier. Sur un <Link href="/dashboard/search" className="text-[var(--primary)] underline">profil candidat</Link>, ouvrez <strong>Viviers</strong> puis « Ajouter à un vivier » et choisissez « {selectedPool?.name} ».
+                  </p>
+                  <Link href="/dashboard/search">
+                    <Button size="sm" className="rounded-lg">Rechercher des candidats</Button>
+                  </Link>
+                </div>
               ) : (
                 <ul className="space-y-2">
                   {members.map((m) => (

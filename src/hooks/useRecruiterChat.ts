@@ -64,7 +64,7 @@ export function useRecruiterChat() {
         });
         const data = await res.json();
         if (!res.ok) {
-          toast.error(data?.error ?? "Erreur");
+          toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
           setMessages((prev) => prev.slice(0, -1));
           return;
         }
@@ -74,7 +74,7 @@ export function useRecruiterChat() {
           { id: data.messageId ?? `a-${Date.now()}`, role: "assistant", content: data.reply ?? "" },
         ]);
       } catch {
-        toast.error("Erreur réseau");
+        toast.error("Une erreur réseau s'est produite. Réessayez.");
         setMessages((prev) => prev.slice(0, -1));
       } finally {
         setLoading(false);

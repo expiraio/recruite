@@ -25,6 +25,11 @@ const patchSchema = z.object({
   workMode: z.nativeEnum(WorkMode).nullable().optional(),
   expectedSalaryMin: z.number().int().min(0).nullable().optional(),
   expectedSalaryMax: z.number().int().min(0).nullable().optional(),
+  dailyRateMin: z.number().int().min(0).nullable().optional(),
+  dailyRateMax: z.number().int().min(0).nullable().optional(),
+  openToMissions: z.boolean().optional(),
+  openToMissionsNote: z.string().max(255).nullable().optional(),
+  preferredCurrency: z.string().max(10).nullable().optional(),
   bio: z.string().nullable().optional(),
   professionalSummary: z.string().nullable().optional(),
   interests: z.array(z.string().trim().max(150)).max(50).optional(),
@@ -50,7 +55,7 @@ export async function GET() {
         languages: { include: { language: true } },
       },
     });
-    if (!full) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!full) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
     return NextResponse.json(full);
   } catch (e) {
     if (e instanceof Response) return e;
@@ -66,7 +71,7 @@ export async function PATCH(request: Request) {
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
+        { error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -124,6 +129,6 @@ export async function PATCH(request: Request) {
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Update profile error:", e);
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour du profil. Réessayez." }, { status: 500 });
   }
 }

@@ -31,6 +31,7 @@ type Me = {
     locale?: string;
     timezone?: string;
     emailNotifications?: boolean;
+    newOffersNewsletter?: "off" | "daily" | "weekly";
     goals?: { profile_views_week?: number; profile_views_month?: number };
   } | null;
   candidateProfile?: {
@@ -248,14 +249,14 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
       <div className={className}>
         <div className="space-y-6">
           {[1, 2, 3, 4].map((i) => (
-            <Card key={i}>
+            <Card key={i} className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
               <CardContent className="pt-6">
-                <div className="h-6 w-48 rounded bg-[var(--muted)] animate-pulse" />
-                <div className="mt-3 h-4 w-64 rounded bg-[var(--muted)]/70 animate-pulse" />
+                <div className="h-6 w-48 rounded-xl bg-[var(--muted)] animate-pulse" />
+                <div className="mt-3 h-4 w-64 rounded-xl bg-[var(--muted)]/70 animate-pulse" />
                 <div className="mt-6 space-y-3">
-                  <div className="h-10 rounded bg-[var(--muted)]/50 animate-pulse" />
-                  <div className="h-10 rounded bg-[var(--muted)]/50 animate-pulse" />
-                  <div className="h-10 w-32 rounded bg-[var(--muted)]/50 animate-pulse" />
+                  <div className="h-10 rounded-xl bg-[var(--muted)]/50 animate-pulse" />
+                  <div className="h-10 rounded-xl bg-[var(--muted)]/50 animate-pulse" />
+                  <div className="h-10 w-32 rounded-xl bg-[var(--muted)]/50 animate-pulse" />
                 </div>
               </CardContent>
             </Card>
@@ -311,7 +312,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold flex items-center gap-2">
+              <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
                 <User className="h-5 w-5 text-[var(--muted-foreground)]" />
                 Profil utilisateur
               </h2>
@@ -436,7 +437,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
       {isCandidate && (
         <Card id="photo-profil" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold">Photo de profil</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Photo de profil</h2>
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">Visible sur votre profil public. JPEG, PNG ou WebP, max 2 Mo.</p>
             <div className="mt-4 flex flex-wrap items-center gap-6">
               <div className="relative shrink-0 size-24">
@@ -490,13 +491,13 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
       {me?.role === "recruiter" && me?.recruiterProfile?.company && (
         <Card id="logo-entreprise" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold">Logo entreprise</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Logo entreprise</h2>
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               Logo de {me.recruiterProfile.company.companyName}. JPEG, PNG ou WebP, max 2 Mo.
             </p>
             <div className="mt-4 flex items-center gap-4">
               {me.recruiterProfile.company.logoUrl ? (
-                <div className="relative size-20 shrink-0 rounded-lg border border-input overflow-hidden">
+                <div className="relative size-20 shrink-0 rounded-xl border border-[var(--input)] overflow-hidden">
                   <Image
                     src={me.recruiterProfile.company.logoUrl}
                     alt=""
@@ -545,7 +546,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
           <CardContent className="pt-6">
             <div className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-[var(--muted-foreground)]" aria-hidden />
-              <h2 className="text-lg font-semibold">Notifications recrutement</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Notifications recrutement</h2>
             </div>
             <p id="notify-on-hire-desc" className="mt-1 text-sm text-[var(--muted-foreground)]">
               Recevez une notification dans l&apos;application à chaque embauche dans votre entreprise.
@@ -582,7 +583,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
                       toast.success(value ? "Notifications d'embauche activées" : "Notifications d'embauche désactivées");
                     } else {
                       setNotifyOnHire(!value);
-                      toast.error("Erreur");
+                      toast.error("Une erreur s'est produite. Réessayez.");
                     }
                   } finally {
                     setSavingNotifyOnHire(false);
@@ -599,7 +600,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
 
       <Card id="preferences" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
             <Calendar className="h-5 w-5 text-[var(--muted-foreground)]" />
             Préférences
           </h2>
@@ -666,6 +667,24 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
               <Label htmlFor="emailNotif" className="text-sm font-normal">Recevoir les notifications par email</Label>
             </div>
             {isCandidate && (
+              <div className="space-y-2">
+                <Label htmlFor="newOffersNewsletter">Newsletter nouvelles offres</Label>
+                <select
+                  id="newOffersNewsletter"
+                  value={preferences.newOffersNewsletter ?? "off"}
+                  onChange={(e) => setPreferences((p) => ({ ...p, newOffersNewsletter: e.target.value as "off" | "daily" | "weekly" }))}
+                  className="flex h-9 w-full max-w-xs rounded-md border border-[var(--input)] bg-transparent px-3 py-1 text-sm shadow-xs"
+                >
+                  <option value="off">Désactivée</option>
+                  <option value="daily">Quotidienne (résumé des offres du jour)</option>
+                  <option value="weekly">Hebdomadaire (résumé de la semaine)</option>
+                </select>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Recevez un email avec les offres récemment publiées sur la CVthèque.
+                </p>
+              </div>
+            )}
+            {isCandidate && (
               <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-4">
                 <p className="text-sm font-medium text-[var(--foreground)]">Objectifs de vues profil</p>
                 <p className="text-xs text-[var(--muted-foreground)]">
@@ -728,7 +747,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
 
       <Card id="securite" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
             <Shield className="h-5 w-5 text-[var(--muted-foreground)]" />
             Sessions et sécurité
           </h2>
@@ -768,7 +787,7 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
 
       <Card id="export" className="rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
             <Download className="h-5 w-5 text-[var(--muted-foreground)]" />
             Export des données (RGPD)
           </h2>
@@ -800,13 +819,13 @@ export function AccountSettingsBlock({ className = "" }: { className?: string })
         </CardContent>
       </Card>
 
-      <Card id="suppression" className="rounded-2xl border-destructive/50 shadow-[var(--shadow-sm)] scroll-mt-6">
+      <Card id="suppression" className="rounded-2xl border border-destructive/50 shadow-[var(--shadow-sm)] scroll-mt-6">
         <CardContent className="pt-6">
-          <h2 className="text-lg font-semibold flex items-center gap-2 text-[var(--destructive)]">
+          <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2 text-[var(--destructive)]">
             <AlertCircle className="h-5 w-5" />
             Suppression du compte
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-[var(--muted-foreground)]">
             Votre compte sera désactivé (réversible via le lien « Réactiver » sur la page de connexion). Tapez <strong>SUPPRIMER</strong> pour confirmer.
           </p>
           <Input

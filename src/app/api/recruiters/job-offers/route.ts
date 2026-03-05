@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
+import { isValidTimezone } from "@/lib/timezones";
 
 const createSchema = z.object({
   title: z.string().min(1).max(200),
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     return NextResponse.json(list);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des offres. Réessayez." }, { status: 500 });
   }
 }
 
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
     const { profile } = await requireRecruiter();
     const body = await request.json().catch(() => ({}));
     const parsed = createSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs requis.", details: parsed.error.flatten() }, { status: 400 });
 
     const offer = await prisma.jobOffer.create({
       data: {
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
         employmentType: parsed.data.employmentType ?? null,
         seniority: parsed.data.seniority ?? null,
         workMode: parsed.data.workMode ?? null,
+        timezone: parsed.data.timezone?.trim() || null,
         skillsKeywords: parsed.data.skillsKeywords?.trim() || null,
         salaryMin: parsed.data.salaryMin ?? null,
         salaryMax: parsed.data.salaryMax ?? null,
@@ -96,6 +98,6 @@ export async function POST(request: Request) {
     return NextResponse.json(offer);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la création de l'offre. Réessayez." }, { status: 500 });
   }
 }

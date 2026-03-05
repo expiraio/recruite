@@ -33,7 +33,7 @@ export function RecruiterChatBlock() {
   }
 
   return (
-    <Card className="flex max-h-[calc(100vh-12rem)] flex-col overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+    <Card className="flex max-h-[calc(100vh-12rem)] flex-col overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)]">
       <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-[var(--border)] py-4">
         <div>
           <h2 className="text-lg font-semibold text-[var(--foreground)]">Assistant recruteur</h2>
@@ -66,7 +66,7 @@ export function RecruiterChatBlock() {
                     type="button"
                     onClick={() => sendMessage(label)}
                     disabled={loading}
-                    className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--secondary)] hover:text-[var(--primary)] disabled:opacity-50"
+                    className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--secondary)] hover:text-[var(--primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 disabled:opacity-50"
                   >
                     {label}
                   </button>

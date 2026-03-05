@@ -40,7 +40,7 @@ export async function GET(request: Request) {
         where: { id: conversationId, userId, role: "recruiter" },
         include: { messages: { orderBy: { createdAt: "asc" } } },
       });
-      if (!conv) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!conv) return NextResponse.json({ error: "Conversation introuvable." }, { status: 404 });
       return NextResponse.json({
         conversationId: conv.id,
         messages: conv.messages.map((m: { id: string; role: string; content: string; toolCall: string | null; createdAt: Date }) => ({
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
     if (e instanceof Response) return e;
     console.error("[GET /api/recruiters/chat]", e);
     return NextResponse.json(
-      { error: "Failed", details: e instanceof Error ? e.message : "Unknown error" },
+      { error: "Erreur serveur. Réessayez.", details: e instanceof Error ? e.message : "Unknown error" },
       { status: 500 }
     );
   }

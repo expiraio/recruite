@@ -25,7 +25,7 @@ export async function GET(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const guide = await prisma.interviewGuide.findFirst({
       where: { id: guideId, jobOfferId },
@@ -36,7 +36,7 @@ export async function GET(
         },
       },
     });
-    if (!guide) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!guide) return NextResponse.json({ error: "Guide d'entretien introuvable." }, { status: 404 });
 
     return NextResponse.json(
       guide.questions.map((q) => ({
@@ -50,7 +50,7 @@ export async function GET(
     );
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -69,16 +69,16 @@ export async function POST(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const guide = await prisma.interviewGuide.findFirst({
       where: { id: guideId, jobOfferId },
     });
-    if (!guide) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!guide) return NextResponse.json({ error: "Guide d'entretien introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = postSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
 
     const maxOrder = await prisma.interviewGuideQuestion
       .aggregate({
@@ -108,6 +108,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

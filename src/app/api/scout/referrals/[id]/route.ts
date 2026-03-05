@@ -24,10 +24,10 @@ export async function GET(
         bounty: { select: { id: true, title: true, rewardCents: true, escrowStatus: true, deadline: true } },
       },
     });
-    if (!referral) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!referral) return NextResponse.json({ error: "Recommandation introuvable." }, { status: 404 });
     return NextResponse.json(referral);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

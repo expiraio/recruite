@@ -3,16 +3,24 @@ import Link from "next/link";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://cvtheque.fr";
+
 export const metadata: Metadata = {
   title: "Conditions générales d'utilisation (CGU) | CVthèque",
   description: "Conditions générales d'utilisation de la plateforme CVthèque.",
+  openGraph: { title: "CGU | CVthèque", description: "Conditions générales d'utilisation de la plateforme CVthèque.", url: `${SITE_URL}/cgu`, type: "website", siteName: "CVthèque" },
+  alternates: { canonical: `${SITE_URL}/cgu` },
+  robots: { index: true, follow: true },
 };
 
 export default function CGUPage() {
   return (
     <div className="min-h-screen bg-[var(--feed-bg)]">
+      <a href="#main-content" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-white focus:outline-none focus:ring-2 focus:ring-offset-2">
+        Aller au contenu principal
+      </a>
       <PublicHeader />
-      <main className="py-12 sm:py-16">
+      <main id="main-content" className="py-12 sm:py-16">
         <div className="layout-container max-w-3xl">
           <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
             Conditions générales d&apos;utilisation

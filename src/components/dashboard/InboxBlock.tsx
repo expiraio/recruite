@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { UserPlus, UserCheck, Briefcase, Bell, Mail, CheckCheck, RefreshCw, Inbox } from "lucide-react";
+import { UserPlus, UserCheck, Briefcase, Bell, Mail, CheckCheck, RefreshCw, Inbox, Check } from "lucide-react";
 
 type NotificationItem = {
   id: string;
@@ -101,16 +101,24 @@ export function InboxBlock({ className = "" }: { className?: string }) {
       setList((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
       setUnreadCount(0);
       toast.success("Tout marqué comme lu");
-    } else toast.error("Erreur");
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data?.error ?? "Une erreur s'est produite. Réessayez.");
+    }
   }
 
   if (loading && list.length === 0) {
     return (
-      <div className={`space-y-2 ${className}`}>
-        <div className="h-10 w-48 animate-pulse rounded-lg bg-muted" />
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />
-        ))}
+      <div className={`space-y-4 ${className}`}>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="h-10 w-56 animate-pulse rounded-xl bg-[var(--muted)]" />
+          <div className="h-9 w-9 animate-pulse rounded-xl bg-[var(--muted)]" />
+        </div>
+        <div className="space-y-2" aria-busy="true">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-2xl bg-[var(--muted)]" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -138,7 +146,7 @@ export function InboxBlock({ className = "" }: { className?: string }) {
             >
               Non lues
               {unreadCount > 0 && (
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-xs font-semibold text-white">
+                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-xs font-semibold text-white" aria-live="polite" aria-atomic="true">
                   {unreadCount}
                 </span>
               )}
@@ -149,50 +157,65 @@ export function InboxBlock({ className = "" }: { className?: string }) {
             size="sm"
             onClick={() => load(true)}
             disabled={refreshing || loading}
-            className="shrink-0"
+            className="shrink-0 rounded-xl"
             aria-label="Actualiser"
+            aria-busy={refreshing}
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           </Button>
         </div>
         {unreadCount > 0 && tab === "all" && (
-          <Button variant="outline" size="sm" onClick={markAllRead} className="gap-1.5 shrink-0">
+          <Button variant="outline" size="sm" onClick={markAllRead} className="gap-1.5 shrink-0 rounded-xl">
             <CheckCheck className="h-4 w-4" />
             Tout marquer comme lu
           </Button>
         )}
       </div>
 
-      {loading && list.length === 0 ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-xl bg-[var(--muted)]" />
+      {refreshing && list.length > 0 && (
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2 text-sm text-[var(--muted-foreground)]" role="status" aria-live="polite">
+          <RefreshCw className="h-4 w-4 animate-spin shrink-0" />
+          Mise à jour…
+        </div>
+      )}
+      {(loading && list.length === 0) ? (
+        <div className="space-y-2" aria-busy="true">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-[var(--muted)]" />
           ))}
         </div>
       ) : list.length === 0 ? (
-        <div className="card-linkedin rounded-xl border border-[var(--border)] bg-[var(--card)] p-8 text-center">
-          <Inbox className="mx-auto h-14 w-14 text-[var(--muted-foreground)]/50" />
-          <p className="mt-4 font-medium text-[var(--foreground)]">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-10 text-center shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--muted)]/50">
+            <Inbox className="h-8 w-8 text-[var(--muted-foreground)]" />
+          </div>
+          <p className="mt-5 text-lg font-medium text-[var(--foreground)]">
             {tab === "unread" ? "Aucune notification non lue" : "Aucune notification"}
           </p>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+          <p className="mt-2 max-w-sm mx-auto text-sm text-[var(--muted-foreground)]">
             {tab === "unread"
               ? "Vous êtes à jour."
               : "Les demandes de connexion et les réponses à vos candidatures apparaîtront ici."}
           </p>
+          <Link
+            href="/dashboard"
+            className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--muted)]"
+          >
+            Retour au tableau de bord
+          </Link>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-2" aria-label="Liste des notifications" aria-live="polite" aria-atomic="false">
           {list.map((n) => (
             <li key={n.id}>
               <div
-                className={`card-linkedin rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 transition-shadow hover:shadow-md ${
-                  !n.readAt ? "border-l-4 border-l-[var(--primary)]" : ""
+                className={`group relative rounded-2xl border bg-[var(--card)] p-4 shadow-[var(--shadow-sm)] transition-all hover:shadow-[var(--shadow)] ${
+                  !n.readAt ? "border-l-4 border-l-[var(--primary)] border-[var(--border)]" : "border-[var(--border)]"
                 }`}
               >
                 <div className="flex gap-3">
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
                       n.readAt ? "bg-[var(--muted)] text-[var(--muted-foreground)]" : "bg-[var(--primary)]/10 text-[var(--primary)]"
                     }`}
                   >
@@ -205,7 +228,7 @@ export function InboxBlock({ className = "" }: { className?: string }) {
                     {n.link ? (
                       <Link
                         href={n.link}
-                        className="block hover:opacity-95"
+                        className="block hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-[var(--card)] rounded"
                         onClick={() => !n.readAt && void markRead(n.id)}
                       >
                         <h3 className={`font-medium ${!n.readAt ? "text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}`}>
@@ -222,13 +245,27 @@ export function InboxBlock({ className = "" }: { className?: string }) {
                         {n.body && <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{n.body}</p>}
                         <p className="mt-1 text-xs text-[var(--muted-foreground)]">{formatDate(n.createdAt)}</p>
                         {!n.readAt && (
-                          <Button variant="ghost" size="sm" className="mt-2" onClick={() => void markRead(n.id)}>
+                          <Button variant="ghost" size="sm" className="mt-2 gap-1.5" onClick={() => void markRead(n.id)}>
+                            <Check className="h-3.5 w-3.5" />
                             Marquer comme lu
                           </Button>
                         )}
                       </>
                     )}
                   </div>
+                  {n.link && !n.readAt && (
+                    <div className="flex shrink-0 items-start">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 gap-1.5 transition-opacity"
+                        onClick={(e) => { e.preventDefault(); void markRead(n.id); }}
+                        aria-label="Marquer comme lu"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </li>

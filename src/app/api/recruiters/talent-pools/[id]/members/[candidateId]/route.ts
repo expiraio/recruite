@@ -16,7 +16,7 @@ export async function DELETE(
     const pool = await prisma.talentPool.findFirst({
       where: { id: poolId, recruiterId: profile.id },
     });
-    if (!pool) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!pool) return NextResponse.json({ error: "Vivier introuvable." }, { status: 404 });
     const member = await prisma.talentPoolMember.findUnique({
       where: { poolId_candidateId: { poolId, candidateId } },
     });
@@ -27,6 +27,6 @@ export async function DELETE(
     return new NextResponse(null, { status: 204 });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

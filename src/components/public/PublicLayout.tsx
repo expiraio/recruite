@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
 
 export function PublicLayout({
   children,
@@ -173,6 +174,7 @@ export function PublicLayout({
           </div>
         </div>
       </footer>
+      <ScrollToTopButton />
     </div>
   );
 }

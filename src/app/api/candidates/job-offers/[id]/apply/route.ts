@@ -38,11 +38,11 @@ export async function POST(
         company: { select: { companyName: true } },
       },
     });
-    if (!jobOffer) return NextResponse.json({ error: "Offer not found" }, { status: 404 });
+    if (!jobOffer) return NextResponse.json({ error: "Offre introuvable ou plus publiée." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = bodySchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Choisissez « Enregistrer » ou « Postuler ».", code: "VALIDATION_ERROR" }, { status: 400 });
 
     const status = parsed.data.action === "apply" ? "applied" : "saved";
     const message = parsed.data.action === "apply" ? (parsed.data.message ?? null) : null;
@@ -58,9 +58,7 @@ export async function POST(
 
     let referredByUserId: string | null = null;
     if (referralCode) {
-      // referralCode is unique on User (schema); Prisma client may need regenerate for types
       const referrer = await prisma.user.findFirst({
-        // @ts-expect-error - referralCode added on User; types after prisma generate
         where: { referralCode },
         select: { id: true },
       });
@@ -77,7 +75,7 @@ export async function POST(
       screeningAnswers = screeningAnswersRaw && typeof screeningAnswersRaw === "object" ? (screeningAnswersRaw as Record<string, string>) : null;
       if (!screeningAnswers || Object.keys(screeningAnswers).length < screeningQuestions.length) {
         return NextResponse.json(
-          { error: "Screening questions required", code: "SCREENING_REQUIRED", screeningQuestions },
+          { error: "Veuillez répondre à toutes les questions de présélection pour pouvoir postuler.", code: "SCREENING_REQUIRED", screeningQuestions },
           { status: 400 }
         );
       }
@@ -88,6 +86,20 @@ export async function POST(
           screeningKnockout = true;
           break;
         }
+      }
+    }
+
+    const existingApp = await prisma.jobApplication.findUnique({
+      where: { candidateId_jobOfferId: { candidateId: profile.id, jobOfferId } },
+      select: { id: true },
+    });
+    if (!existingApp) {
+      const applicationsCount = await prisma.jobApplication.count({ where: { jobOfferId } });
+      if (applicationsCount >= 500) {
+        return NextResponse.json(
+          { error: "Cette offre a atteint le nombre maximum de candidatures (500). Vous ne pouvez pas déposer de nouvelle candidature." },
+          { status: 429 }
+        );
       }
     }
 
@@ -181,7 +193,7 @@ export async function POST(
     return NextResponse.json(app);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du dépôt de candidature. Réessayez." }, { status: 500 });
   }
 }
 
@@ -206,6 +218,6 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'annulation de la candidature. Réessayez." }, { status: 500 });
   }
 }

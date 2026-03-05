@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextDescription } from "@/components/ui/rich-text-description";
-import { Loader2, ArrowLeft, Send } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { DEAL_CATEGORY_OPTIONS, DEAL_AUDIENCE_OPTIONS } from "@/lib/deal-constants";
 
@@ -212,12 +212,7 @@ export function ProposeDealForm() {
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Envoyer la proposition
             </Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/dashboard/deals" className="gap-2">
-                <ArrowLeft className="h-4 w-4" />
-                Retour aux deals
-              </Link>
-            </Button>
+            <BackLink href="/dashboard/deals" label="Retour aux deals" />
           </div>
         </form>
       </CardContent>

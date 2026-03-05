@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { randomBytes } from "node:crypto";
 import { sendEmail } from "@/lib/email";
 
 const DEFAULT_EXPIRY_DAYS = 5;
@@ -30,7 +31,7 @@ export async function sendOfferLetterToCandidate(
     throw new Error("Letter not found or not in a sendable state");
   }
 
-  const viewToken = crypto.randomBytes(32).toString("hex");
+  const viewToken = randomBytes(32).toString("hex");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + DEFAULT_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
 

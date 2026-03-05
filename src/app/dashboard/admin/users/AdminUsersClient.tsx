@@ -54,7 +54,7 @@ export function AdminUsersClient() {
       if (res.ok) fetchUsers();
       else {
         const d = await res.json().catch(() => ({}));
-        toast.error(d.error ?? "Erreur");
+        toast.error(d.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setActing(null);
@@ -74,7 +74,7 @@ export function AdminUsersClient() {
         <button type="submit" className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
           Rechercher
         </button>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
           <input
             type="checkbox"
             checked={includeDeleted}
@@ -114,7 +114,7 @@ export function AdminUsersClient() {
                       ? `${(u.candidateProfile ?? u.recruiterProfile)!.firstName} ${(u.candidateProfile ?? u.recruiterProfile)!.lastName}`
                       : "—"}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                  <td className="px-4 py-3 text-[var(--muted-foreground)]">
                     {new Date(u.createdAt).toLocaleDateString("fr-FR")}
                   </td>
                   <td className="px-4 py-3">
@@ -152,10 +152,10 @@ export function AdminUsersClient() {
         </div>
       )}
       {!loading && users.length === 0 && (
-        <p className="py-6 text-center text-sm text-muted-foreground">Aucun utilisateur trouvé.</p>
+        <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Aucun utilisateur trouvé.</p>
       )}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-[var(--muted-foreground)]">
         <Link href="/dashboard/admin" className="underline hover:no-underline">Retour Admin</Link>
       </p>
     </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { toast } from "sonner";
 import { Users, MessageSquare, Lightbulb, Shield, ChevronRight, UserPlus } from "lucide-react";
 
@@ -90,31 +91,25 @@ export default function SoftSkillsPage() {
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/tools/salary" className="hover:text-foreground">Outils</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Soft skills</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+      <BackLink href="/dashboard/tools" label="Retour aux outils" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)] flex items-center gap-2">
         <UserPlus className="h-7 w-7 text-[var(--primary)]" />
         Test soft skills
       </h1>
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1 text-[var(--muted-foreground)]">
         Auto-évaluation sur le travail d&apos;équipe, la communication, l&apos;adaptabilité et la gestion du stress. Vous pouvez ajouter le résumé à votre profil.
       </p>
 
       {!showResult ? (
-        <Card className="card-linkedin mt-6">
+        <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-6">
           <CardContent className="pt-6">
-            <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
+            <div className="mb-4 flex items-center justify-between text-sm text-[var(--muted-foreground)]">
               <span>Question {step + 1} sur {totalSteps}</span>
               <div className="h-2 w-32 overflow-hidden rounded-full bg-muted">
                 <div className="h-full rounded-full bg-[var(--primary)] transition-all" style={{ width: `${((step + 1) / totalSteps) * 100}%` }} />
               </div>
             </div>
-            <h2 className="text-lg font-semibold text-foreground">{current?.question}</h2>
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">{current?.question}</h2>
             <ul className="mt-4 space-y-2">
               {current?.options.map((opt, i) => (
                 <li key={i}>
@@ -124,7 +119,7 @@ export default function SoftSkillsPage() {
                     className="flex w-full items-center justify-between rounded-lg border border-input bg-background px-4 py-3 text-left text-sm hover:bg-muted"
                   >
                     {opt.label}
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    <ChevronRight className="h-4 w-4 text-[var(--muted-foreground)]" />
                   </button>
                 </li>
               ))}
@@ -133,13 +128,13 @@ export default function SoftSkillsPage() {
         </Card>
       ) : (
         <div className="mt-6 space-y-6">
-          <Card className="card-linkedin border-[var(--primary)]/20">
+          <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] border-[var(--primary)]/20">
             <CardContent className="pt-6">
-              <h2 className="text-xl font-semibold text-foreground">Résultat</h2>
-              <p className="mt-2 text-muted-foreground">Score global : {totalScore} / {MAX_SCORE} ({resultPct} %)</p>
+              <h2 className="text-xl font-semibold text-[var(--foreground)]">Résultat</h2>
+              <p className="mt-2 text-[var(--muted-foreground)]">Score global : {totalScore} / {MAX_SCORE} ({resultPct} %)</p>
               <div className="mt-4 rounded-lg bg-muted/50 p-4">
-                <Label className="text-muted-foreground">Résumé par dimension</Label>
-                <p className="mt-2 text-sm text-foreground">{summary}</p>
+                <Label className="text-[var(--muted-foreground)]">Résumé par dimension</Label>
+                <p className="mt-2 text-sm text-[var(--foreground)]">{summary}</p>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button onClick={addToProfile} disabled={saving} className="gap-2">

@@ -27,12 +27,12 @@ export async function GET(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const app = await prisma.jobApplication.findFirst({
       where: { id: applicationId, jobOfferId },
     });
-    if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!app) return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
 
     const [criteria, evaluations] = await Promise.all([
       prisma.scorecardCriterion.findMany({
@@ -47,7 +47,7 @@ export async function GET(
     return NextResponse.json({ criteria, evaluations });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }
 
@@ -66,12 +66,12 @@ export async function PUT(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const app = await prisma.jobApplication.findFirst({
       where: { id: applicationId, jobOfferId },
     });
-    if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!app) return NextResponse.json({ error: "Candidature introuvable." }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const parsed = putSchema.safeParse(body);
@@ -112,6 +112,6 @@ export async function PUT(
     return NextResponse.json({ evaluations });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

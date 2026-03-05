@@ -214,7 +214,16 @@ export async function getRelevantOffersForCandidate(
     where: { status: "published" },
     orderBy: { publishedAt: "desc" },
     take: 50,
-    include: {
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      location: true,
+      employmentType: true,
+      seniority: true,
+      workMode: true,
+      skillsKeywords: true,
+      publishedAt: true,
       company: { select: { id: true, companyName: true, companyWebsite: true, logoUrl: true } },
       recruiter: { select: { firstName: true, lastName: true } },
     },

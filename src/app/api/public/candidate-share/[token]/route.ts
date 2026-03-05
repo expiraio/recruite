@@ -11,7 +11,7 @@ export async function GET(
 ) {
   try {
     const { token } = await params;
-    if (!token) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!token) return NextResponse.json({ error: "Lien introuvable." }, { status: 404 });
 
     const link = await prisma.candidateShareLink.findUnique({
       where: { token },
@@ -69,7 +69,7 @@ export async function GET(
       },
     });
 
-    if (!link) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!link) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
     if (link.expiresAt < new Date()) return NextResponse.json({ error: "Link expired" }, { status: 410 });
 
     const c = link.candidate;
@@ -126,6 +126,6 @@ export async function GET(
       expiresAt: link.expiresAt,
     });
   } catch (e) {
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du profil partagé. Réessayez." }, { status: 500 });
   }
 }

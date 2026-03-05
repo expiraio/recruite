@@ -37,6 +37,6 @@ export async function POST(
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Job decode error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du décodage du poste. Réessayez." }, { status: 500 });
   }
 }

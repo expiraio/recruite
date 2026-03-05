@@ -23,11 +23,11 @@ export async function PATCH(
     const body = await request.json().catch(() => ({}));
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
 
     const existing = await prisma.invoice.findUnique({ where: { id } });
-    if (!existing) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+    if (!existing) return NextResponse.json({ error: "Facture introuvable." }, { status: 404 });
 
     const data: {
       status?: InvoiceStatus;
@@ -58,7 +58,7 @@ export async function PATCH(
     return NextResponse.json(invoice);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to update invoice" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour de la facture. Réessayez." }, { status: 500 });
   }
 }
 
@@ -78,11 +78,11 @@ export async function GET(
         recipientUser: { select: { id: true, email: true } },
       },
     });
-    if (!invoice) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!invoice) return NextResponse.json({ error: "Facture introuvable." }, { status: 404 });
 
     return NextResponse.json(invoice);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to get invoice" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de la facture. Réessayez." }, { status: 500 });
   }
 }

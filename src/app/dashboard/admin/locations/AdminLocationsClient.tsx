@@ -84,7 +84,7 @@ export function AdminLocationsClient() {
         fetchCountries();
         toast.success("Pays créé.");
       } else {
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setSubmittingCountry(false);
@@ -115,7 +115,7 @@ export function AdminLocationsClient() {
         fetchCities();
         toast.success("Ville créée.");
       } else {
-        toast.error(data.error ?? "Erreur");
+        toast.error(data.error ?? "Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setSubmittingCity(false);

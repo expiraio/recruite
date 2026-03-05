@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { Clock, Info } from "lucide-react";
 
 const DEFAULT_DAYS_OFF_PER_YEAR = 25;
@@ -30,25 +31,19 @@ export default function WorkTimeCalculatorPage() {
 
   return (
     <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/tools/salary" className="hover:text-foreground">Outils</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground">Temps de travail</span>
-      </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+      <BackLink href="/dashboard/tools" label="Retour aux outils" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--foreground)] flex items-center gap-2">
         <Clock className="h-7 w-7 text-[var(--primary)]" />
         Calculateur de temps de travail
       </h1>
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1 text-[var(--muted-foreground)]">
         Estimez le nombre d&apos;heures travaillées par an selon votre temps de travail et vos congés.
       </p>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Card className="card-linkedin">
+        <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold text-foreground">Paramètres</h2>
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">Paramètres</h2>
             <div className="mt-4 space-y-4">
               <div>
                 <Label htmlFor="hweek">Heures par semaine</Label>
@@ -61,7 +56,7 @@ export default function WorkTimeCalculatorPage() {
                   onChange={(e) => setHoursPerWeek(e.target.value)}
                   className="mt-1"
                 />
-                <p className="mt-0.5 text-xs text-muted-foreground">Ex. 35 (temps plein), 39, 32</p>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Ex. 35 (temps plein), 39, 32</p>
               </div>
               <div>
                 <Label htmlFor="daysoff">Jours de congés par an</Label>
@@ -74,7 +69,7 @@ export default function WorkTimeCalculatorPage() {
                   onChange={(e) => setDaysOff(e.target.value)}
                   className="mt-1"
                 />
-                <p className="mt-0.5 text-xs text-muted-foreground">Congés payés (hors RTT)</p>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Congés payés (hors RTT)</p>
               </div>
               <div>
                 <Label htmlFor="rtt">RTT par an</Label>
@@ -87,29 +82,29 @@ export default function WorkTimeCalculatorPage() {
                   onChange={(e) => setRtt(e.target.value)}
                   className="mt-1"
                 />
-                <p className="mt-0.5 text-xs text-muted-foreground">Jours RTT (0 si non concerné)</p>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Jours RTT (0 si non concerné)</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="card-linkedin">
+        <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
           <CardContent className="pt-6">
-            <h2 className="text-lg font-semibold text-foreground">Résultat</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">Résultat</h2>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               Jours ouvrés : environ {WEEKDAYS_PER_YEAR} − {dOff} − {rttVal} = <strong>{workingDaysPerYear}</strong> jours travaillés/an.
             </p>
             {hoursPerYear != null && valid && (
               <div className="mt-4 space-y-3">
                 <div className="rounded-lg bg-[var(--primary)]/10 p-4">
-                  <p className="text-sm font-medium text-muted-foreground">Heures travaillées par an</p>
+                  <p className="text-sm font-medium text-[var(--muted-foreground)]">Heures travaillées par an</p>
                   <p className="text-2xl font-bold text-[var(--primary)]">{hoursPerYear} h</p>
                 </div>
                 <div className="rounded-lg border border-[var(--border)] p-3">
-                  <p className="text-sm font-medium text-muted-foreground">Heures travaillées par mois (moyenne)</p>
-                  <p className="text-xl font-semibold text-foreground">{hoursPerMonth} h</p>
+                  <p className="text-sm font-medium text-[var(--muted-foreground)]">Heures travaillées par mois (moyenne)</p>
+                  <p className="text-xl font-semibold text-[var(--foreground)]">{hoursPerMonth} h</p>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-[var(--muted-foreground)]">
                   Basé sur {hWeek} h/semaine, {workingDaysPerYear} jours ouvrés (5 j/sem).
                 </p>
               </div>
@@ -118,12 +113,12 @@ export default function WorkTimeCalculatorPage() {
         </Card>
       </div>
 
-      <Card className="card-linkedin mt-6 border-[var(--primary)]/20">
+      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-6 border-[var(--primary)]/20">
         <CardContent className="pt-6">
           <div className="flex gap-3">
             <Info className="h-5 w-5 shrink-0 text-[var(--primary)]" />
-            <div className="text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">Estimation indicative</p>
+            <div className="text-sm text-[var(--muted-foreground)]">
+              <p className="font-medium text-[var(--foreground)]">Estimation indicative</p>
               <p className="mt-1">
                 Le nombre de jours ouvrés (261) est une moyenne pour la France (hors jours fériés variables).
                 Adaptez congés et RTT selon votre convention collective ou contrat.

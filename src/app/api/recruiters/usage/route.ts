@@ -13,7 +13,7 @@ export async function GET() {
         monthResetDate: true,
       },
     });
-    if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!p) return NextResponse.json({ error: "Profil recruteur introuvable." }, { status: 404 });
     return NextResponse.json({
       contactsUsedThisMonth: p.contactsUsedThisMonth,
       monthlyContactLimit: p.monthlyContactLimit,
@@ -21,6 +21,6 @@ export async function GET() {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de l'usage. Réessayez." }, { status: 500 });
   }
 }

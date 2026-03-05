@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DealDescription } from "@/components/deals/DealDescription";
-import { ExternalLink, ArrowLeft, GraduationCap, Wrench, Heart, Tag, Calendar, Pencil } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { ExternalLink, GraduationCap, Wrench, Heart, Tag, Calendar, Pencil } from "lucide-react";
 
 const CATEGORY_LABELS: Record<string, string> = {
   formation: "Formation",
@@ -52,24 +53,18 @@ export default async function DealDetailPage({
   const isExpired = validUntil && validUntil < new Date();
 
   return (
-    <div>
-      <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground">Tableau de bord</Link>
-        <span aria-hidden>/</span>
-        <Link href="/dashboard/deals" className="hover:text-foreground">Deals membres</Link>
-        <span aria-hidden>/</span>
-        <span className="text-foreground truncate max-w-[200px]">{deal.title}</span>
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <nav className="flex items-center gap-2 text-sm text-[var(--gray-500)]">
+        <Link href="/dashboard" className="transition-colors hover:text-[var(--foreground)]">Dashboard</Link>
+        <ChevronDown className="h-4 w-4 -rotate-90 shrink-0" aria-hidden />
+        <Link href="/dashboard/deals" className="transition-colors hover:text-[var(--foreground)]">Deals membres</Link>
+        <ChevronDown className="h-4 w-4 -rotate-90 shrink-0" aria-hidden />
+        <span className="font-medium text-[var(--foreground)] truncate max-w-[200px]">{deal.title}</span>
       </nav>
 
-      <Link
-        href="/dashboard/deals"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Retour aux deals
-      </Link>
+      <BackLink href="/dashboard/deals" label="Retour aux deals" />
 
-      <Card className="overflow-hidden border-[var(--card-border)] shadow-[var(--shadow-sm)] rounded-2xl">
+      <Card className="overflow-hidden rounded-xl border-[var(--border)] bg-[var(--card)] shadow-sm">
         <CardContent className="p-6 lg:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -83,7 +78,7 @@ export default async function DealDetailPage({
                 <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] mt-0.5">
                   {deal.title}
                 </h1>
-                <p className="text-muted-foreground font-medium">{deal.partnerName}</p>
+                <p className="text-[var(--gray-600)] font-medium">{deal.partnerName}</p>
               </div>
             </div>
             {deal.discountLabel && (
@@ -101,7 +96,7 @@ export default async function DealDetailPage({
           )}
 
           {validUntil && (
-            <p className={`mt-4 flex items-center gap-2 text-sm ${isExpired ? "text-destructive" : "text-muted-foreground"}`}>
+            <p className={`mt-4 flex items-center gap-2 text-sm ${isExpired ? "text-[var(--destructive)]" : "text-[var(--gray-500)]"}`}>
               <Calendar className="h-4 w-4 shrink-0" />
               {isExpired
                 ? "Offre expirée"
@@ -126,7 +121,6 @@ export default async function DealDetailPage({
             )}
             <Button variant="outline" size="lg" asChild className="gap-2 rounded-full">
               <Link href="/dashboard/deals">
-                <ArrowLeft className="h-4 w-4" />
                 Autres deals
               </Link>
             </Button>

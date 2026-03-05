@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, Download, Heart, User, SlidersHorizontal, RotateCcw, X, MapPin, ExternalLink, Clock, ChevronDown } from "lucide-react";
+import { Search, Download, Heart, User, SlidersHorizontal, RotateCcw, X, MapPin, ExternalLink, Clock, ChevronDown, Users, Link2, UserPlus, MessageSquare, Mail, Send } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 import { BackToTop } from "@/components/dashboard/BackToTop";
 import { Drawer } from "@/components/ui/drawer";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip } from "@/components/ui/tooltip";
 
 const RECENT_SEARCHES_KEY = "recruiter-recent-searches";
 const MAX_RECENT = 5;
@@ -35,6 +36,10 @@ type SearchResult = {
   matchExplanation?: string | null;
   availability?: string | null;
   workMode?: string | null;
+  dailyRateMin?: number | null;
+  dailyRateMax?: number | null;
+  openToMissions?: boolean;
+  preferredCurrency?: string | null;
   updatedAt?: string | null;
   distanceKm?: number;
 };
@@ -75,6 +80,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
   const [experienceYearsAtCurrentMax, setExperienceYearsAtCurrentMax] = useState("");
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
+  const [dailyRateMin, setDailyRateMin] = useState("");
+  const [dailyRateMax, setDailyRateMax] = useState("");
+  const [openToMissions, setOpenToMissions] = useState(false);
+  const [preferredCurrency, setPreferredCurrency] = useState("");
   const [updatedInLastDays, setUpdatedInLastDays] = useState("");
   const [sortBy, setSortBy] = useState<"relevance" | "experience" | "lastUpdated" | "matchScore" | "semantic">("lastUpdated");
   const [limit, setLimit] = useState(20);
@@ -107,9 +116,34 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
   const [selectedRaccourcis, setSelectedRaccourcis] = useState<string[]>([]);
   const suggestionsDropdownRef = useRef<HTMLDivElement>(null);
   const raccourcisDropdownRef = useRef<HTMLDivElement>(null);
+  const addToPoolDropdownRef = useRef<HTMLDivElement>(null);
+  const addToSequenceDropdownRef = useRef<HTMLDivElement>(null);
   const [searchWithinResults, setSearchWithinResults] = useState("");
   const [similarCandidates, setSimilarCandidates] = useState<Array<{ id: string; firstName: string; lastName: string; currentTitle: string | null; location: string | null; yearsOfExperience: number | null; seniority: string | null; similarity: number }>>([]);
   const [similarCandidatesLoading, setSimilarCandidatesLoading] = useState(false);
+
+  type TalentPoolSummary = { id: string; name: string; memberCount?: number };
+  const [talentPoolsList, setTalentPoolsList] = useState<TalentPoolSummary[]>([]);
+  const [talentPoolsLoading, setTalentPoolsLoading] = useState(false);
+  const [addToPoolOpenForId, setAddToPoolOpenForId] = useState<string | null>(null);
+  const [addingToPoolId, setAddingToPoolId] = useState<string | null>(null);
+  const [matchExplanationOpenForId, setMatchExplanationOpenForId] = useState<string | null>(null);
+  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
+
+  const [connectionStatusForDrawer, setConnectionStatusForDrawer] = useState<"none" | "pending" | "accepted" | "declined">("none");
+  const [candidateUserIdForDrawer, setCandidateUserIdForDrawer] = useState<string | null>(null);
+  const [usageForDrawer, setUsageForDrawer] = useState<{ contactsUsedThisMonth: number; monthlyContactLimit: number | null } | null>(null);
+  const [connectionMessage, setConnectionMessage] = useState("");
+  const [sendingConnectionRequest, setSendingConnectionRequest] = useState(false);
+  const [showConnectionFormInDrawer, setShowConnectionFormInDrawer] = useState(false);
+  const [revealedContactForDrawer, setRevealedContactForDrawer] = useState<{ email: string; phone: string | null } | null>(null);
+  const [loadingRevealContact, setLoadingRevealContact] = useState(false);
+
+  type OutreachSequenceSummary = { id: string; name: string; stepCount: number; recipientCount: number };
+  const [outreachSequencesList, setOutreachSequencesList] = useState<OutreachSequenceSummary[]>([]);
+  const [outreachSequencesLoading, setOutreachSequencesLoading] = useState(false);
+  const [addToSequenceOpenForId, setAddToSequenceOpenForId] = useState<string | null>(null);
+  const [addingToSequenceId, setAddingToSequenceId] = useState<string | null>(null);
 
   const totalPages = Math.ceil(total / limit) || 1;
 
@@ -125,6 +159,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     experienceMax.trim(),
     salaryMin.trim(),
     salaryMax.trim(),
+    dailyRateMin.trim(),
+    dailyRateMax.trim(),
+    openToMissions,
+    preferredCurrency.trim(),
     updatedInLastDays.trim(),
     availability.length,
     workMode.length,
@@ -158,6 +196,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     setExperienceYearsAtCurrentMax("");
     setSalaryMin("");
     setSalaryMax("");
+    setDailyRateMin("");
+    setDailyRateMax("");
+    setOpenToMissions(false);
+    setPreferredCurrency("");
     setUpdatedInLastDays("");
     setAvailability([]);
     setWorkMode([]);
@@ -181,6 +223,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       experienceYearsAtCurrentMax: undefined,
       salaryMin: undefined,
       salaryMax: undefined,
+      dailyRateMin: undefined,
+      dailyRateMax: undefined,
+      openToMissions: undefined,
+      preferredCurrency: undefined,
       updatedInLastDays: undefined,
       availability: undefined,
       workMode: undefined,
@@ -218,6 +264,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     const expCurMax = searchParams.get("experienceYearsAtCurrentMax") ?? "";
     const smin = searchParams.get("salaryMin") ?? "";
     const smax = searchParams.get("salaryMax") ?? "";
+    const drMin = searchParams.get("dailyRateMin") ?? "";
+    const drMax = searchParams.get("dailyRateMax") ?? "";
+    const openMissions = searchParams.get("openToMissions") === "1" || searchParams.get("openToMissions") === "true";
+    const prefCur = searchParams.get("preferredCurrency") ?? "";
     const updDays = searchParams.get("updatedInLastDays") ?? "";
     const sort = (searchParams.get("sortBy") as typeof sortBy) ?? "lastUpdated";
     const lim = Math.min(50, Math.max(10, parseInt(searchParams.get("limit") ?? "20", 10) || 20));
@@ -246,6 +296,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     setExperienceYearsAtCurrentMax(expCurMax);
     setSalaryMin(smin);
     setSalaryMax(smax);
+    setDailyRateMin(drMin);
+    setDailyRateMax(drMax);
+    setOpenToMissions(openMissions);
+    setPreferredCurrency(prefCur);
     setUpdatedInLastDays(updDays);
     setSortBy(sort);
     setLimit(lim);
@@ -253,7 +307,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     setWorkMode(wm);
     const hasAdvanced =
       sk || skOpt || skExc || lid || companies || ind || eduLevels || certs || av.length > 0 || wm.length > 0 ||
-      smin || smax || locs.length > 0 || sen.length > 0 || radius || expCurMin || expCurMax || updDays;
+      smin || smax || drMin || drMax || openMissions || prefCur || locs.length > 0 || sen.length > 0 || radius || expCurMin || expCurMax || updDays;
     if (hasAdvanced) setAdvancedSearch(true);
   }, [searchParams]);
 
@@ -328,10 +382,23 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     }
     setSimilarCandidatesLoading(true);
     setSimilarCandidates([]);
-    fetch(`/api/recruiters/candidates/${profileDrawerCandidate.id}/similar`)
-      .then((r) => (r.ok ? r.json() : { results: [] }))
-      .then((d) => setSimilarCandidates(d.results ?? []))
-      .catch(() => setSimilarCandidates([]))
+    setRevealedContactForDrawer(null);
+    setShowConnectionFormInDrawer(false);
+    setConnectionMessage("");
+    setConnectionStatusForDrawer("none");
+    setCandidateUserIdForDrawer(null);
+    Promise.all([
+      fetch(`/api/recruiters/candidates/${profileDrawerCandidate.id}/similar`).then((r) => (r.ok ? r.json() : { results: [] })),
+      fetch(`/api/recruiters/candidates/${profileDrawerCandidate.id}/connection-status`).then((r) => (r.ok ? r.json() : { status: "none" })),
+      fetch("/api/recruiters/usage").then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([simData, connData, usageData]) => {
+        setSimilarCandidates(simData.results ?? []);
+        setConnectionStatusForDrawer(connData.status ?? "none");
+        setCandidateUserIdForDrawer(connData.candidateUserId ?? null);
+        setUsageForDrawer(usageData);
+      })
+      .catch(() => {})
       .finally(() => setSimilarCandidatesLoading(false));
   }, [profileDrawerCandidate?.id]);
 
@@ -352,10 +419,32 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       if (suggestionsDropdownRef.current && !suggestionsDropdownRef.current.contains(e.target as Node)) setSuggestionsDropdownOpen(false);
       if (raccourcisDropdownRef.current && !raccourcisDropdownRef.current.contains(e.target as Node)) setRaccourcisDropdownOpen(false);
       if (locationInputRef.current && !locationInputRef.current.contains(e.target as Node)) setPlaceSuggestionsOpen(false);
+      if (addToPoolDropdownRef.current && !addToPoolDropdownRef.current.contains(e.target as Node)) setAddToPoolOpenForId(null);
+      if (addToSequenceDropdownRef.current && !addToSequenceDropdownRef.current.contains(e.target as Node)) setAddToSequenceOpenForId(null);
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!addToPoolOpenForId) return;
+    setTalentPoolsLoading(true);
+    fetch("/api/recruiters/talent-pools")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setTalentPoolsList(Array.isArray(data) ? data : []))
+      .catch(() => setTalentPoolsList([]))
+      .finally(() => setTalentPoolsLoading(false));
+  }, [addToPoolOpenForId]);
+
+  useEffect(() => {
+    if (!addToSequenceOpenForId) return;
+    setOutreachSequencesLoading(true);
+    fetch("/api/recruiters/outreach-sequences")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setOutreachSequencesList(Array.isArray(data) ? data : []))
+      .catch(() => setOutreachSequencesList([]))
+      .finally(() => setOutreachSequencesLoading(false));
+  }, [addToSequenceOpenForId]);
 
   const searchWithinLower = searchWithinResults.trim().toLowerCase();
   const filteredResults = searchWithinLower
@@ -453,6 +542,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     if (f.experienceYearsAtCurrentMax != null) setExperienceYearsAtCurrentMax(String(f.experienceYearsAtCurrentMax));
     if (f.salaryMin != null) setSalaryMin(String(f.salaryMin));
     if (f.salaryMax != null) setSalaryMax(String(f.salaryMax));
+    if (f.dailyRateMin != null) setDailyRateMin(String(f.dailyRateMin));
+    if (f.dailyRateMax != null) setDailyRateMax(String(f.dailyRateMax));
+    if (f.openToMissions === true) setOpenToMissions(true);
+    if (f.preferredCurrency) setPreferredCurrency(String(f.preferredCurrency));
     if (f.updatedInLastDays != null) setUpdatedInLastDays(String(f.updatedInLastDays));
     if (f.availability != null) setAvailability(Array.isArray(f.availability) ? f.availability.map(String) : []);
     if (f.workMode != null) setWorkMode(Array.isArray(f.workMode) ? f.workMode.map(String) : []);
@@ -505,6 +598,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       experienceYearsAtCurrentMax: experienceYearsAtCurrentMax ? parseInt(experienceYearsAtCurrentMax, 10) : undefined,
       salaryMin: salaryMin ? parseInt(salaryMin, 10) : undefined,
       salaryMax: salaryMax ? parseInt(salaryMax, 10) : undefined,
+      dailyRateMin: dailyRateMin ? parseInt(dailyRateMin, 10) : undefined,
+      dailyRateMax: dailyRateMax ? parseInt(dailyRateMax, 10) : undefined,
+      openToMissions: openToMissions || undefined,
+      preferredCurrency: preferredCurrency.trim() || undefined,
       updatedInLastDays: updatedInLastDays ? (() => { const n = parseInt(updatedInLastDays, 10); return n >= 1 && n <= 365 ? n : undefined; })() : undefined,
       availability: availability.length ? availability : undefined,
       workMode: workMode.length ? workMode : undefined,
@@ -535,6 +632,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
     if (filters.experienceYearsAtCurrentMax != null) params.set("experienceYearsAtCurrentMax", String(filters.experienceYearsAtCurrentMax));
     if (filters.salaryMin != null) params.set("salaryMin", String(filters.salaryMin));
     if (filters.salaryMax != null) params.set("salaryMax", String(filters.salaryMax));
+    if (filters.dailyRateMin != null) params.set("dailyRateMin", String(filters.dailyRateMin));
+    if (filters.dailyRateMax != null) params.set("dailyRateMax", String(filters.dailyRateMax));
+    if (filters.openToMissions === true) params.set("openToMissions", "1");
+    if (filters.preferredCurrency) params.set("preferredCurrency", filters.preferredCurrency);
     if (filters.updatedInLastDays != null) params.set("updatedInLastDays", String(filters.updatedInLastDays));
     if (filters.availability?.length) params.set("availability", filters.availability.join(","));
     if (filters.workMode?.length) params.set("workMode", filters.workMode.join(","));
@@ -555,6 +656,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       if (overrides.experienceMax !== undefined) setExperienceMax(String(overrides.experienceMax));
       if (overrides.availability !== undefined) setAvailability(Array.isArray(overrides.availability) ? overrides.availability : []);
       if (overrides.workMode !== undefined) setWorkMode(Array.isArray(overrides.workMode) ? overrides.workMode : []);
+      if (overrides.dailyRateMin !== undefined) setDailyRateMin(String(overrides.dailyRateMin));
+      if (overrides.dailyRateMax !== undefined) setDailyRateMax(String(overrides.dailyRateMax));
+      if (overrides.openToMissions !== undefined) setOpenToMissions(!!overrides.openToMissions);
+      if (overrides.preferredCurrency !== undefined) setPreferredCurrency(overrides.preferredCurrency ?? "");
       if (overrides.updatedInLastDays !== undefined) setUpdatedInLastDays(String(overrides.updatedInLastDays));
       if (overrides.sortBy !== undefined) setSortBy(overrides.sortBy);
     }
@@ -578,6 +683,9 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             filters.seniority?.length ||
             filters.salaryMin != null ||
             filters.salaryMax != null ||
+            filters.dailyRateMin != null ||
+            filters.dailyRateMax != null ||
+            filters.openToMissions ||
             filters.updatedInLastDays != null ||
             filters.availability?.length ||
             filters.workMode?.length ||
@@ -635,6 +743,9 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
         if (f.experienceYearsAtCurrentMax != null) setExperienceYearsAtCurrentMax(String(f.experienceYearsAtCurrentMax));
         if (f.salaryMin != null) setSalaryMin(String(f.salaryMin));
         if (f.salaryMax != null) setSalaryMax(String(f.salaryMax));
+        if (f.dailyRateMin != null) setDailyRateMin(String(f.dailyRateMin));
+        if (f.dailyRateMax != null) setDailyRateMax(String(f.dailyRateMax));
+        if (f.openToMissions === true) setOpenToMissions(true);
         if (f.updatedInLastDays != null) setUpdatedInLastDays(String(f.updatedInLastDays));
         if (Array.isArray(f.availability)) setAvailability(f.availability.map(String));
         if (Array.isArray(f.workMode)) setWorkMode(f.workMode.map(String));
@@ -680,7 +791,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
           return saved;
         }
         const err = await r.json().catch(() => ({}));
-        toast.error(err.error ?? "Erreur lors de l’enregistrement");
+        toast.error(err.error ?? "Erreur lors de l'enregistrement. Réessayez.");
         return null;
       })
       .finally(() => setSavingSearch(false));
@@ -701,7 +812,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       });
       if (isFav) setNoteOpenForId((id) => (id === candidateId ? null : id));
       toast.success(isFav ? "Retiré des favoris" : "Ajouté aux favoris");
-    } else toast.error("Action impossible");
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error((data as { error?: string })?.error ?? "Une erreur s'est produite. Réessayez.");
+    }
   }
 
   function exportResultsToCsv() {
@@ -712,7 +826,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       return t;
     };
     const hasDistance = filteredResults.some((c) => c.distanceKm != null);
-    const header = ["Prénom", "Nom", "Titre", "Localisation", "Années exp.", "Séniorité", ...(hasDistance ? ["Distance (km)"] : []), "Lien"];
+    const header = ["Prénom", "Nom", "Titre", "Localisation", "Années exp.", "Séniorité", "Compétences", ...(hasDistance ? ["Distance (km)"] : []), "Lien"];
     const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
     const rows = filteredResults.map((c) => [
       escape(c.firstName),
@@ -721,6 +835,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       escape(c.location),
       c.yearsOfExperience != null ? String(c.yearsOfExperience) : "",
       escape(c.seniority ? (SENIORITY_OPTIONS.find((o) => o.value === c.seniority)?.label ?? c.seniority) : null),
+      escape(c.skills?.map((s) => s.skill.name).join("; ") ?? null),
       ...(hasDistance ? [c.distanceKm != null ? String(c.distanceKm) : ""] : []),
       `${baseUrl}/dashboard/candidates/${c.id}`,
     ]);
@@ -775,9 +890,102 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
       if (res.ok) {
         setNoteOpenForId(null);
         toast.success("Note enregistrée");
-      } else toast.error("Erreur enregistrement");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error((data as { error?: string }).error ?? "Erreur lors de l'enregistrement. Réessayez.");
+      }
     } finally {
       setSavingNote(false);
+    }
+  }
+
+  async function addCandidateToPool(candidateId: string, poolId: string) {
+    setAddingToPoolId(poolId);
+    try {
+      const res = await fetch(`/api/recruiters/talent-pools/${poolId}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId }),
+      });
+      if (res.ok) {
+        setAddToPoolOpenForId(null);
+        toast.success("Candidat ajouté au vivier");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error((data as { error?: string }).error ?? "Erreur. Réessayez.");
+      }
+    } finally {
+      setAddingToPoolId(null);
+    }
+  }
+
+  function copyProfileLink(candidateId: string) {
+    const url = typeof window !== "undefined" ? `${window.location.origin}/dashboard/candidates/${candidateId}` : "";
+    if (!url) return;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedLinkId(candidateId);
+      toast.success("Lien copié");
+      setTimeout(() => setCopiedLinkId(null), 2000);
+    });
+  }
+
+  async function sendConnectionRequestFromDrawer(candidateId: string, messageOverride?: string) {
+    const message = messageOverride !== undefined ? messageOverride : connectionMessage.trim() || undefined;
+    setSendingConnectionRequest(true);
+    try {
+      const res = await fetch(`/api/recruiters/candidates/${candidateId}/connection-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setConnectionStatusForDrawer("pending");
+        setShowConnectionFormInDrawer(false);
+        setConnectionMessage("");
+        toast.success("Demande de connexion envoyée");
+      } else {
+        toast.error((data as { error?: string }).error ?? "Impossible d’envoyer la demande.");
+      }
+    } finally {
+      setSendingConnectionRequest(false);
+    }
+  }
+
+  async function revealContactFromDrawer(candidateId: string) {
+    if (revealedContactForDrawer) return;
+    setLoadingRevealContact(true);
+    try {
+      const res = await fetch(`/api/recruiters/candidates/${candidateId}/reveal-contact`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setRevealedContactForDrawer({ email: data.email ?? "", phone: data.phone ?? null });
+        toast.success("Contact révélé");
+      } else {
+        toast.error((data as { error?: string }).error ?? "Impossible de révéler le contact.");
+      }
+    } finally {
+      setLoadingRevealContact(false);
+    }
+  }
+
+  async function addCandidateToSequence(candidateId: string, sequenceId: string) {
+    setAddingToSequenceId(sequenceId);
+    try {
+      const res = await fetch(`/api/recruiters/outreach-sequences/${sequenceId}/recipients`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId }),
+      });
+      if (res.ok) {
+        setAddToSequenceOpenForId(null);
+        toast.success("Candidat ajouté à la séquence");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error((data as { error?: string }).error === "Candidate already in this sequence" ? "Déjà dans cette séquence" : (data as { error?: string }).error ?? "Erreur. Réessayez.");
+      }
+    } finally {
+      setAddingToSequenceId(null);
     }
   }
 
@@ -1049,6 +1257,24 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
               <button type="button" onClick={() => { setSalaryMin(""); setSalaryMax(""); doSearch(1, { salaryMin: undefined, salaryMax: undefined }); }} className="rounded-full p-0.5 hover:bg-[var(--muted)]" aria-label="Retirer"><X className="h-3 w-3" /></button>
             </span>
           )}
+          {(dailyRateMin.trim() || dailyRateMax.trim()) && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)]">
+              TJM {[dailyRateMin, dailyRateMax].filter(Boolean).join("-")} €/j
+              <button type="button" onClick={() => { setDailyRateMin(""); setDailyRateMax(""); doSearch(1, { dailyRateMin: undefined, dailyRateMax: undefined }); }} className="rounded-full p-0.5 hover:bg-[var(--muted)]" aria-label="Retirer"><X className="h-3 w-3" /></button>
+            </span>
+          )}
+          {openToMissions && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)]">
+              Ouvert aux missions
+              <button type="button" onClick={() => { setOpenToMissions(false); doSearch(1, { openToMissions: undefined }); }} className="rounded-full p-0.5 hover:bg-[var(--muted)]" aria-label="Retirer"><X className="h-3 w-3" /></button>
+            </span>
+          )}
+          {preferredCurrency.trim() && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)]">
+              Devise : {preferredCurrency}
+              <button type="button" onClick={() => { setPreferredCurrency(""); doSearch(1, { preferredCurrency: undefined }); }} className="rounded-full p-0.5 hover:bg-[var(--muted)]" aria-label="Retirer"><X className="h-3 w-3" /></button>
+            </span>
+          )}
           {updatedInLastDays.trim() && (
             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)]">
               MAJ {"<"} {updatedInLastDays} j
@@ -1074,14 +1300,20 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             filtersPanelOpen ? "w-full max-w-[300px] opacity-100" : "lg:w-0 lg:max-w-0 lg:opacity-0 lg:pointer-events-none"
           }`}
         >
-      <Card className="card-linkedin card-lift overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
-        <CardContent className="p-5">
+      <Card className="overflow-hidden rounded-lg border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)]">
+        <CardContent className="p-4">
           <form onSubmit={handleSearch} className="focus-ring-brand space-y-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--foreground)]">
-                <Search className="h-4 w-4 text-[var(--primary)]" /> Filtres avancés
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
+                <SlidersHorizontal className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+                Filtres
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-xs font-medium text-[var(--primary-foreground)]">
+                    {activeFilterCount}
+                  </span>
+                )}
               </h2>
-              <Button type="button" variant="outline" size="sm" onClick={resetFilters} className="h-9 gap-1.5 rounded-lg text-xs font-medium">
+              <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="h-8 gap-1 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]" disabled={activeFilterCount === 0}>
                 <RotateCcw className="h-3.5 w-3.5" />
                 Réinitialiser
               </Button>
@@ -1089,7 +1321,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
               <div className="flex flex-wrap items-center gap-2">
                 {savedSearches.length > 0 && (
                   <select
-                    className="rounded-xl border border-[var(--input)] bg-[var(--background)] px-3 py-2 text-sm focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all"
+                    className="h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all"
                     onChange={(e) => {
                       const id = e.target.value;
                       if (id) loadSavedSearch(id);
@@ -1104,7 +1336,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   {currentSavedSearchId && (
-                    <Button type="button" variant="outline" size="sm" onClick={handleUpdateSavedSearch} disabled={updatingSearch} className="rounded-full">
+                    <Button type="button" variant="outline" size="sm" onClick={handleUpdateSavedSearch} disabled={updatingSearch} className="h-8 rounded-lg text-xs">
                       {updatingSearch ? "…" : "Mettre à jour"}
                     </Button>
                   )}
@@ -1112,19 +1344,19 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                     placeholder="Nom de la recherche"
                     value={saveSearchName}
                     onChange={(e) => setSaveSearchName(e.target.value)}
-                    className="w-36 rounded-xl text-sm"
+                    className="h-9 w-32 rounded-lg text-sm"
                   />
-                  <Button type="button" variant="secondary" size="sm" onClick={handleSaveSearch} disabled={savingSearch || !saveSearchName.trim()} className="rounded-full">
+                  <Button type="button" variant="secondary" size="sm" onClick={handleSaveSearch} disabled={savingSearch || !saveSearchName.trim()} className="h-8 rounded-lg text-xs">
                     {savingSearch ? "…" : "Enregistrer"}
                   </Button>
                 </div>
               </div>
 
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Recherche</p>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 p-3 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Recherche</p>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-[var(--foreground)]">Mots-clés</Label>
-                <Input type="text" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="Titre, technologies…" className="w-full rounded-xl text-sm" title="Ex. : React Node (AND) ; React OR Vue" />
+                <Input type="text" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="Titre, technologies…" className="h-9 w-full rounded-lg text-sm" title="Ex. : React Node (AND) ; React OR Vue" aria-label="Mots-clés" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-[var(--foreground)]">Localisation</Label>
@@ -1134,8 +1366,8 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                     value={location}
                     onChange={(e) => { setLocation(e.target.value); setPlaceSuggestionsOpen(true); }}
                     onFocus={() => placeSuggestions.length > 0 && setPlaceSuggestionsOpen(true)}
-                    placeholder="Ville, pays (suggestions depuis la base)"
-                    className="w-full rounded-xl text-sm"
+                    placeholder="Ville, pays"
+                    className="h-9 w-full rounded-lg text-sm"
                   />
                   {placeSuggestionsOpen && placeSuggestions.length > 0 && (
                     <ul className="absolute z-10 mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg max-h-48 overflow-y-auto">
@@ -1160,11 +1392,11 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                   variant="outline"
                   size="sm"
                   onClick={() => setAdvancedSearch((v) => !v)}
-                  className="flex-1 rounded-full text-xs"
+                  className="h-9 flex-1 rounded-lg text-xs"
                 >
-                  {advancedSearch ? "▲ Avancé" : "▼ Avancé"}
+                  {advancedSearch ? "▲ Masquer avancé" : "▼ Filtres avancés"}
                 </Button>
-                <Button type="submit" disabled={loading} size="sm" className="shrink-0 rounded-full px-5 bg-[var(--primary)] hover:bg-[var(--primary-hover)]" aria-busy={loading}>
+                <Button type="submit" disabled={loading} size="sm" className="h-9 shrink-0 rounded-lg px-4 bg-[var(--primary)] hover:bg-[var(--primary-hover)] font-medium" aria-busy={loading}>
                   {loading ? "…" : "Rechercher"}
                 </Button>
               </div>
@@ -1172,39 +1404,60 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
 
             {advancedSearch && (
               <>
-            <div className="grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] col-span-2">Expérience & rémunération</p>
+            <div className="grid gap-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-3 sm:grid-cols-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] col-span-2">Expérience & rémunération</p>
               <div className="space-y-1">
                 <Label className="text-xs">Expérience (ans)</Label>
                 <div className="flex gap-1.5">
-                  <Input type="number" min={0} placeholder="Min" value={experienceMin} onChange={(e) => setExperienceMin(e.target.value)} className="text-sm" />
-                  <Input type="number" min={0} placeholder="Max" value={experienceMax} onChange={(e) => setExperienceMax(e.target.value)} className="text-sm" />
+                  <Input type="number" min={0} placeholder="Min" value={experienceMin} onChange={(e) => setExperienceMin(e.target.value)} className="h-9 text-sm rounded-lg" />
+                  <Input type="number" min={0} placeholder="Max" value={experienceMax} onChange={(e) => setExperienceMax(e.target.value)} className="h-9 text-sm rounded-lg" />
                 </div>
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Ans dans l’entreprise actuelle</Label>
                 <div className="flex gap-1.5">
-                  <Input type="number" min={0} placeholder="Min" value={experienceYearsAtCurrentMin} onChange={(e) => setExperienceYearsAtCurrentMin(e.target.value)} className="text-sm" />
-                  <Input type="number" min={0} placeholder="Max" value={experienceYearsAtCurrentMax} onChange={(e) => setExperienceYearsAtCurrentMax(e.target.value)} className="text-sm" />
+                  <Input type="number" min={0} placeholder="Min" value={experienceYearsAtCurrentMin} onChange={(e) => setExperienceYearsAtCurrentMin(e.target.value)} className="h-9 text-sm rounded-lg" />
+                  <Input type="number" min={0} placeholder="Max" value={experienceYearsAtCurrentMax} onChange={(e) => setExperienceYearsAtCurrentMax(e.target.value)} className="h-9 text-sm rounded-lg" />
                 </div>
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Salaire (k€)</Label>
                 <div className="flex gap-1.5">
-                  <Input type="number" min={0} placeholder="Min" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value)} className="text-sm" />
-                  <Input type="number" min={0} placeholder="Max" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} className="text-sm" />
+                  <Input type="number" min={0} placeholder="Min" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value)} className="h-9 text-sm rounded-lg" />
+                  <Input type="number" min={0} placeholder="Max" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} className="h-9 text-sm rounded-lg" />
                 </div>
               </div>
               <div className="space-y-1">
+                <Label className="text-xs">TJM (€/jour)</Label>
+                <div className="flex gap-1.5">
+                  <Input type="number" min={0} placeholder="Min" value={dailyRateMin} onChange={(e) => setDailyRateMin(e.target.value)} className="h-9 text-sm rounded-lg" />
+                  <Input type="number" min={0} placeholder="Max" value={dailyRateMax} onChange={(e) => setDailyRateMax(e.target.value)} className="h-9 text-sm rounded-lg" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="checkbox" id="openToMissionsFilter" checked={openToMissions} onChange={(e) => setOpenToMissions(e.target.checked)} className="h-4 w-4 rounded border-[var(--input)]" />
+                <Label htmlFor="openToMissionsFilter" className="text-xs cursor-pointer">Ouvert aux missions (freelance)</Label>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="preferredCurrencyFilter" className="text-xs">Devise préférée</Label>
+                <select id="preferredCurrencyFilter" value={preferredCurrency} onChange={(e) => setPreferredCurrency(e.target.value)} className="h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none">
+                  <option value="">Toutes</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="USD">USD ($)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="CHF">CHF</option>
+                </select>
+              </div>
+              <div className="space-y-1 sm:col-span-2">
                 <Label className="text-xs">Profil mis à jour (jours)</Label>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input type="number" min={1} max={365} placeholder="Ex. 7" value={updatedInLastDays} onChange={(e) => setUpdatedInLastDays(e.target.value)} className="w-24 text-sm" />
+                  <Input type="number" min={1} max={365} placeholder="Ex. 7" value={updatedInLastDays} onChange={(e) => setUpdatedInLastDays(e.target.value)} className="h-9 w-24 text-sm rounded-lg" />
                   {[7, 14, 30].map((d) => (
                     <button
                       key={d}
                       type="button"
                       onClick={() => { setUpdatedInLastDays(String(d)); doSearch(1, { updatedInLastDays: d }); }}
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${updatedInLastDays === String(d) ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80"}`}
+                      className={`h-9 rounded-lg px-2.5 text-xs font-medium transition-colors ${updatedInLastDays === String(d) ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80"}`}
                     >
                       {d} j
                     </button>
@@ -1213,21 +1466,21 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
               </div>
             </div>
 
-            <p className="mt-4 border-t border-[var(--border)] pt-4 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Autres critères</p>
-            <div className="mt-4 space-y-2">
+            <p className="mt-4 border-t border-[var(--border)] pt-4 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Lieux & compétences</p>
+            <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-3 space-y-3">
               <Label className="text-xs">Lieux multiples (OR)</Label>
-              <p className="text-[11px] text-muted-foreground">Si vide, le champ Localisation ci-dessus est utilisé.</p>
+              <p className="text-[11px] text-[var(--muted-foreground)]">Si vide, le champ Localisation ci-dessus est utilisé.</p>
               <div className="flex flex-wrap gap-1.5">
                 {locations.map((loc) => (
-                  <span key={loc} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-sm">
+                  <span key={loc} className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-0.5 text-sm">
                     {loc}
-                    <button type="button" onClick={() => setLocations((prev) => prev.filter((x) => x !== loc))} className="hover:text-destructive">×</button>
+                    <button type="button" onClick={() => setLocations((prev) => prev.filter((x) => x !== loc))} className="hover:text-[var(--destructive)]">×</button>
                   </span>
                 ))}
                 <Input
                   type="text"
                   placeholder="Ville ou pays, Entrée pour ajouter"
-                  className="w-44 text-sm"
+                  className="h-9 w-44 rounded-lg text-sm"
                   onKeyDown={(e) => {
                     const t = (e.target as HTMLInputElement).value.trim();
                     if (e.key === "Enter" && t && !locations.includes(t)) {
@@ -1241,16 +1494,16 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Rayon (km)</Label>
-              <Input type="number" min={0} placeholder="Optionnel" value={locationRadiusKm} onChange={(e) => setLocationRadiusKm(e.target.value)} className="w-24 text-sm" />
+              <Input type="number" min={0} placeholder="Optionnel" value={locationRadiusKm} onChange={(e) => setLocationRadiusKm(e.target.value)} className="h-9 w-24 rounded-lg text-sm" />
             </div>
 
             <div className="mt-4 space-y-2">
-              <Label>Compétences (toutes requises)</Label>
+              <Label className="text-xs">Compétences (toutes requises)</Label>
               <div className="flex flex-wrap gap-2">
                 {skills.map((s) => (
-                  <span key={s} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-sm">
+                  <span key={s} className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)]/10 px-2.5 py-0.5 text-sm">
                     {s}
-                    <button type="button" onClick={() => setSkills((prev) => prev.filter((x) => x !== s))} className="hover:text-destructive">×</button>
+                    <button type="button" onClick={() => setSkills((prev) => prev.filter((x) => x !== s))} className="hover:text-[var(--destructive)]">×</button>
                   </span>
                 ))}
                 <div className="relative">
@@ -1266,15 +1519,15 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                       }
                     }}
                     placeholder="Ajouter..."
-                    className="w-48"
+                    className="h-9 w-48 rounded-lg text-sm"
                   />
                   {skillSuggestions.length > 0 && (
-                    <ul className="absolute top-full left-0 z-10 mt-1 max-h-40 w-56 overflow-auto rounded-md border border-border bg-background py-1 shadow-md">
+                    <ul className="absolute top-full left-0 z-10 mt-1 max-h-40 w-56 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 shadow-md">
                       {skillSuggestions.map((name) => (
                         <li key={name}>
                           <button
                             type="button"
-                            className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted"
+                            className="w-full px-3 py-1.5 text-left text-sm hover:bg-[var(--muted)]"
                             onClick={() => {
                               if (!skills.includes(name)) setSkills((prev) => [...prev, name]);
                               setSkillInput("");
@@ -1292,7 +1545,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             </div>
             <div className="mt-3 flex flex-wrap gap-6">
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Au moins une (OR)</Label>
+                <Label className="text-xs text-[var(--muted-foreground)]">Au moins une (OR)</Label>
                 <div className="flex flex-wrap gap-1.5">
                   {skillsOptional.map((s) => (
                     <span key={s} className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs dark:bg-amber-900/30">
@@ -1316,7 +1569,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Exclure (NOT)</Label>
+                <Label className="text-xs text-[var(--muted-foreground)]">Exclure (NOT)</Label>
                 <div className="flex flex-wrap gap-1.5">
                   {skillsExcluded.map((s) => (
                     <span key={s} className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs dark:bg-red-900/30">
@@ -1345,7 +1598,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 <Label>Langues</Label>
                 <div className="flex flex-wrap gap-2">
                   {languagesList.map((lang) => (
-                    <label key={lang.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted/50">
+                    <label key={lang.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--muted)]/50">
                       <input
                         type="checkbox"
                         checked={languageIds.includes(lang.id)}
@@ -1394,7 +1647,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
               <p className="text-xs text-[var(--muted-foreground)]">Candidats ayant indiqué au moins un de ces secteurs.</p>
               <div className="flex flex-wrap gap-2">
                 {[...new Set([...industriesList, ...offerSectors.map((s) => s.industry)])].sort().map((sector) => (
-                  <label key={sector} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted/50">
+                  <label key={sector} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--muted)]/50">
                     <input
                       type="checkbox"
                       checked={industries.includes(sector)}
@@ -1418,7 +1671,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
               <Label className="text-sm">Niveau d&apos;études (diplôme)</Label>
               <div className="flex flex-wrap gap-2">
                 {["Licence", "Master", "Doctorat", "PhD", "Bachelor", "BTS", "DUT", "Ingénieur", "MBA"].map((level) => (
-                  <label key={level} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted/50">
+                  <label key={level} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--muted)]/50">
                     <input
                       type="checkbox"
                       checked={educationLevels.includes(level)}
@@ -1462,8 +1715,8 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             </div>
 
             {savedSearches.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                <span className="text-sm font-medium text-muted-foreground">Recherches enregistrées :</span>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
+                <span className="text-sm font-medium text-[var(--muted-foreground)]">Recherches enregistrées :</span>
                 {savedSearches.map((s) => (
                   <span key={s.id} className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-muted/30 px-3 py-1.5 text-sm">
                     {s.name}
@@ -1484,7 +1737,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                         }}
                         className="rounded"
                       />
-                      <span className="text-muted-foreground">Alertes</span>
+                      <span className="text-[var(--muted-foreground)]">Alertes</span>
                     </label>
                     {s.alertEnabled && (
                       <select
@@ -1499,7 +1752,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                             if (r.ok) setSavedSearches((prev) => prev.map((x) => (x.id === s.id ? { ...x, alertFrequency: v } : x)));
                           });
                         }}
-                        className="max-w-[90px] rounded border border-border bg-background px-1 py-0.5 text-xs"
+                        className="max-w-[90px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-1 py-0.5 text-xs"
                       >
                         <option value="daily">Quotidien</option>
                         <option value="weekly">Hebdo</option>
@@ -1519,7 +1772,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                           });
                         }
                       }}
-                      className="text-muted-foreground hover:underline"
+                      className="text-[var(--muted-foreground)] hover:underline"
                     >
                       Renommer
                     </button>
@@ -1532,7 +1785,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                           });
                         }
                       }}
-                      className="text-destructive hover:underline"
+                      className="text-[var(--destructive)] hover:underline"
                     >
                       ×
                     </button>
@@ -1601,7 +1854,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  className="w-full rounded-md border border-input bg-transparent px-2 py-1.5 text-xs"
+                  className="h-9 w-full rounded-lg border border-[var(--input)] bg-transparent px-2.5 text-xs"
                 >
                   <option value="lastUpdated">Dernière MAJ</option>
                   <option value="experience">Expérience</option>
@@ -1616,13 +1869,19 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 <select
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
-                  className="w-full rounded-md border border-input bg-transparent px-2 py-1.5 text-xs"
+                  className="h-9 w-full rounded-lg border border-[var(--input)] bg-transparent px-2.5 text-xs"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
                   <option value={50}>50</option>
                 </select>
               </div>
+            </div>
+
+            <div className="border-t border-[var(--border)] pt-4">
+              <Button type="submit" disabled={loading} className="w-full h-10 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] font-medium" aria-busy={loading}>
+                {loading ? "Recherche…" : "Rechercher"}
+              </Button>
             </div>
             </>
             )}
@@ -1641,20 +1900,35 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
           >
             <BackToTop scrollRef={resultsPanelRef} />
       {loading && results.length === 0 ? (
-        <div className="flex flex-col gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="overflow-hidden rounded-2xl border-[var(--card-border)] animate-pulse">
+        <div className="flex flex-col gap-4" aria-live="polite" aria-busy="true">
+          <p className="text-sm text-[var(--muted-foreground)]">Recherche en cours…</p>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Card key={i} className="overflow-hidden rounded-2xl border-[var(--border)] animate-pulse">
               <CardContent className="p-4">
                 <div className="flex items-start gap-4">
                   <div className="h-14 w-14 shrink-0 rounded-xl bg-[var(--muted)]" />
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="h-5 w-3/4 rounded bg-[var(--muted)]" />
-                    <div className="h-4 w-1/2 rounded bg-[var(--muted)]" />
-                    <div className="h-3 w-1/3 rounded bg-[var(--muted)]" />
-                    <div className="flex gap-2 pt-1">
-                      <div className="h-6 w-20 rounded-full bg-[var(--muted)]" />
-                      <div className="h-6 w-16 rounded-full bg-[var(--muted)]" />
+                    <div className="flex flex-wrap gap-2">
+                      <div className="h-5 w-32 rounded bg-[var(--muted)]" />
+                      <div className="h-5 w-24 rounded-full bg-[var(--muted)]" />
+                      <div className="h-5 w-20 rounded-full bg-[var(--muted)]" />
                     </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      <div className="h-3.5 w-28 rounded bg-[var(--muted)]" />
+                      <div className="h-3.5 w-16 rounded bg-[var(--muted)]" />
+                      <div className="h-3.5 w-20 rounded bg-[var(--muted)]" />
+                    </div>
+                    <div className="h-4 w-full max-w-md rounded bg-[var(--muted)]" />
+                    <div className="h-4 w-4/5 max-w-sm rounded bg-[var(--muted)]" />
+                    <div className="flex gap-1.5 pt-1">
+                      {[1, 2, 3, 4, 5, 6].map((j) => (
+                        <div key={j} className="h-6 w-16 rounded-full bg-[var(--muted)]" />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-center gap-2">
+                    <div className="h-9 w-9 rounded-full bg-[var(--muted)]" />
+                    <div className="h-9 w-[100px] rounded-full bg-[var(--muted)]" />
                   </div>
                 </div>
               </CardContent>
@@ -1670,24 +1944,36 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             </div>
           )}
           {results.length > 0 && (
-            <div className="mb-3 flex items-center gap-2">
-              <Search className="h-4 w-4 text-[var(--muted-foreground)]" />
-              <Input
-                type="text"
-                placeholder="Filtrer dans les résultats (nom, titre, lieu, compétences…)"
-                value={searchWithinResults}
-                onChange={(e) => setSearchWithinResults(e.target.value)}
-                className="max-w-md rounded-xl border-[var(--input)] bg-[var(--background)] text-sm"
-                aria-label="Filtrer dans les résultats"
-              />
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="relative flex flex-1 items-center gap-2 min-w-0 max-w-md">
+                <Search className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
+                <Input
+                  type="text"
+                  placeholder="Filtrer dans cette page (nom, titre, lieu, compétences…)"
+                  value={searchWithinResults}
+                  onChange={(e) => setSearchWithinResults(e.target.value)}
+                  className="flex-1 rounded-xl border-[var(--input)] bg-[var(--background)] text-sm pr-9"
+                  aria-label="Filtrer dans les résultats de la page"
+                />
+                {searchWithinResults.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchWithinResults("")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                    aria-label="Effacer le filtre"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
               {searchWithinResults.trim() && (
-                <span className="text-xs text-[var(--muted-foreground)]">
+                <span className="text-xs font-medium text-[var(--muted-foreground)] whitespace-nowrap">
                   {filteredResults.length} / {results.length}
                 </span>
               )}
             </div>
           )}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2" aria-live="polite" aria-atomic="true" role="status">
             <div className="flex flex-wrap items-center gap-2">
               <p className="inline-flex items-center gap-2 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs font-medium text-[var(--secondary-foreground)]">
                 <span>{searchWithinLower ? `${filteredResults.length} sur ${total}` : total}</span> résultat{(searchWithinLower ? filteredResults.length : total) !== 1 ? "s" : ""}
@@ -1737,8 +2023,8 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                   <option value={50}>50</option>
                 </select>
               </label>
-              <Button type="button" variant="outline" size="sm" onClick={exportResultsToCsv} className="h-8 gap-1 rounded-lg text-xs">
-                <Download className="h-3.5 w-3.5" /> CSV
+              <Button type="button" variant="outline" size="sm" onClick={exportResultsToCsv} disabled={filteredResults.length === 0} className="h-8 gap-1 rounded-lg text-xs" aria-label="Exporter les résultats en CSV">
+                <Download className="h-3.5 w-3.5" /> Export CSV
               </Button>
             </div>
           </div>
@@ -1836,13 +2122,14 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
               </div>
             </div>
           )}
-          <ul className={`space-y-3 transition-opacity duration-200 ${loading ? "opacity-60" : "opacity-100"}`}>
+          <ul className={`space-y-3 transition-opacity duration-200 ${loading ? "opacity-70" : "opacity-100"}`} role="list" aria-label="Liste des candidats">
             {filteredResults.length === 0 && results.length > 0 ? (
               <li>
-                <Card className="overflow-hidden rounded-2xl border-[var(--card-border)]">
-                  <CardContent className="py-8 text-center">
-                    <p className="text-sm text-[var(--muted-foreground)]">Aucun candidat ne correspond à ce filtre dans la page actuelle.</p>
-                    <Button type="button" variant="outline" size="sm" className="mt-3 rounded-full" onClick={() => setSearchWithinResults("")}>
+                <Card className="overflow-hidden rounded-2xl border-[var(--border)]">
+                  <CardContent className="py-10 text-center">
+                    <p className="text-sm font-medium text-[var(--foreground)]">Aucun candidat ne correspond à ce filtre sur cette page.</p>
+                    <p className="mt-1 text-xs text-[var(--muted-foreground)]">Modifiez les mots-clés ci-dessus ou affichez plus de résultats en changeant la pagination.</p>
+                    <Button type="button" variant="outline" size="sm" className="mt-4 rounded-lg" onClick={() => setSearchWithinResults("")}>
                       Effacer le filtre
                     </Button>
                   </CardContent>
@@ -1851,7 +2138,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
             ) : (
             filteredResults.map((c) => (
               <li key={c.id}>
-                <Card className="card-linkedin card-lift overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)]">
+                <Card className="overflow-hidden rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow)] hover:border-[var(--border)] focus-within:ring-2 focus-within:ring-[var(--primary)] focus-within:ring-offset-2">
                   <CardContent className="p-4">
                     <div className="flex items-start gap-4">
                       <button
@@ -1878,6 +2165,14 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold text-[var(--foreground)]">{c.firstName} {c.lastName}</h3>
                           {c.currentTitle && <span className="text-sm text-[var(--muted-foreground)]">· {c.currentTitle}</span>}
+                          {typeof c.profileCompleteness === "number" && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--muted)]/80 px-2 py-0.5 text-[10px] font-medium text-[var(--muted-foreground)]" title="Complétion du profil">
+                              <span className="h-1 w-8 overflow-hidden rounded-full bg-[var(--muted)]">
+                                <span className="block h-full rounded-full bg-[var(--primary)]" style={{ width: `${c.profileCompleteness}%` }} />
+                              </span>
+                              {c.profileCompleteness}%
+                            </span>
+                          )}
                           {c.availability && c.availability !== "not_available" && (
                             <span className="rounded-full bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-success)]" title="Open to work">
                               Disponible
@@ -1888,15 +2183,34 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                               {WORK_MODE_OPTIONS.find((o) => o.value === c.workMode)?.label ?? c.workMode}
                             </span>
                           )}
+                          {(c.dailyRateMin != null || c.dailyRateMax != null) && (
+                            <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
+                              TJM {[c.dailyRateMin, c.dailyRateMax].filter((n): n is number => n != null).join("–")} €/j
+                            </span>
+                          )}
+                          {c.openToMissions && (
+                            <span className="rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]">Ouvert aux missions</span>
+                          )}
+                          {c.preferredCurrency && (
+                            <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">Devise {c.preferredCurrency}</span>
+                          )}
                           {c.similarityScore != null && (
                             <span className="rounded-full bg-[var(--primary)]/15 px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]">
                               {(c.similarityScore * 100).toFixed(0)}% similarité
                             </span>
                           )}
                           {c.matchScore != null && (
-                            <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
-                              Match {c.matchScore}%
-                            </span>
+                            (c.matchExplanation ? (
+                              <Tooltip content={c.matchExplanation} side="bottom" className="max-w-[280px]">
+                                <span className="cursor-help rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
+                                  Match {c.matchScore}%
+                                </span>
+                              </Tooltip>
+                            ) : (
+                              <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
+                                Match {c.matchScore}%
+                              </span>
+                            ))
                           )}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--muted-foreground)]">
@@ -1932,40 +2246,158 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                             {c.skills.length > 6 && <span className="text-xs text-[var(--muted-foreground)]">+{c.skills.length - 6}</span>}
                           </div>
                         )}
+                        {c.matchExplanation && (
+                          <div className="mt-2">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); setMatchExplanationOpenForId((prev) => (prev === c.id ? null : c.id)); }}
+                              className="text-xs font-medium text-[var(--primary)] hover:underline"
+                            >
+                              {matchExplanationOpenForId === c.id ? "▲ Masquer" : "▼ Pourquoi ce match ?"}
+                            </button>
+                            {matchExplanationOpenForId === c.id && (
+                              <p className="mt-1 rounded-lg bg-[var(--muted)]/30 p-2 text-xs text-[var(--muted-foreground)]">{c.matchExplanation}</p>
+                            )}
+                          </div>
+                        )}
                       </div>
                       </button>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleFavorite(c.id)}
-                          className="rounded-full p-2 transition-colors hover:bg-[var(--muted)]"
-                          title={favoriteIds.has(c.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
-                        >
-                          <Heart className={`h-5 w-5 ${favoriteIds.has(c.id) ? "fill-red-500 text-red-500" : "text-[var(--muted-foreground)]"}`} />
-                        </button>
-                        {favoriteIds.has(c.id) && (
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => openNoteEditor(c.id)}
-                            className="rounded-full p-2 text-sm font-medium transition-colors hover:bg-[var(--muted)]"
-                            title="Note"
+                            onClick={() => toggleFavorite(c.id)}
+                            className="rounded-full p-2 transition-colors hover:bg-[var(--muted)]"
+                            title={favoriteIds.has(c.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
                           >
-                            {favoriteNotes[c.id] ? "📝" : "Note"}
+                            <Heart className={`h-5 w-5 ${favoriteIds.has(c.id) ? "fill-red-500 text-red-500" : "text-[var(--muted-foreground)]"}`} />
                           </button>
-                        )}
+                          <Tooltip content="Copier le lien du profil" side="left">
+                            <button
+                              type="button"
+                              onClick={() => copyProfileLink(c.id)}
+                              className="rounded-full p-2 transition-colors hover:bg-[var(--muted)]"
+                              title="Copier le lien"
+                            >
+                              {copiedLinkId === c.id ? (
+                                <span className="text-[10px] font-medium text-[var(--primary)]">OK</span>
+                              ) : (
+                                <Link2 className="h-5 w-5 text-[var(--muted-foreground)]" />
+                              )}
+                            </button>
+                          </Tooltip>
+                          <Tooltip content="Inviter au réseau" side="left">
+                            <button
+                              type="button"
+                              onClick={() => setProfileDrawerCandidate(c)}
+                              className="rounded-full p-2 transition-colors hover:bg-[var(--muted)]"
+                              title="Inviter au réseau"
+                            >
+                              <UserPlus className="h-5 w-5 text-[var(--muted-foreground)]" />
+                            </button>
+                          </Tooltip>
+                          <div className="relative" ref={addToPoolOpenForId === c.id ? addToPoolDropdownRef : null}>
+                            <button
+                              type="button"
+                              onClick={() => setAddToPoolOpenForId((prev) => (prev === c.id ? null : c.id))}
+                              className="rounded-full p-2 transition-colors hover:bg-[var(--muted)]"
+                              title="Ajouter au vivier"
+                            >
+                              <Users className="h-5 w-5 text-[var(--muted-foreground)]" />
+                            </button>
+                            {addToPoolOpenForId === c.id && (
+                              <div className="absolute right-0 top-full z-20 mt-1 min-w-[180px] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg">
+                                <p className="px-3 py-2 text-xs font-medium text-[var(--muted-foreground)]">Ajouter au vivier</p>
+                                {talentPoolsLoading ? (
+                                  <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+                                ) : talentPoolsList.length === 0 ? (
+                                  <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
+                                    Aucun vivier. <Link href="/dashboard/talent-pools" className="text-[var(--primary)] underline">Créer un vivier</Link>
+                                  </p>
+                                ) : (
+                                  <ul className="max-h-48 overflow-y-auto">
+                                    {talentPoolsList.map((pool) => (
+                                      <li key={pool.id}>
+                                        <button
+                                          type="button"
+                                          disabled={addingToPoolId !== null}
+                                          onClick={() => addCandidateToPool(c.id, pool.id)}
+                                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--muted)]/50 disabled:opacity-50"
+                                        >
+                                          <span className="truncate">{pool.name}</span>
+                                          {addingToPoolId === pool.id ? <span className="text-xs">…</span> : <span className="text-[var(--primary)] text-xs font-medium">+</span>}
+                                        </button>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="relative" ref={addToSequenceOpenForId === c.id ? addToSequenceDropdownRef : null}>
+                            <Tooltip content="Ajouter à une séquence" side="left">
+                              <button
+                                type="button"
+                                onClick={() => setAddToSequenceOpenForId((prev) => (prev === c.id ? null : c.id))}
+                                className="rounded-full p-2 transition-colors hover:bg-[var(--muted)]"
+                                title="Ajouter à une séquence"
+                              >
+                                <Send className="h-5 w-5 text-[var(--muted-foreground)]" />
+                              </button>
+                            </Tooltip>
+                            {addToSequenceOpenForId === c.id && (
+                              <div className="absolute right-0 top-full z-20 mt-1 min-w-[180px] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg">
+                                <p className="px-3 py-2 text-xs font-medium text-[var(--muted-foreground)]">Séquence</p>
+                                {outreachSequencesLoading ? (
+                                  <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+                                ) : outreachSequencesList.length === 0 ? (
+                                  <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
+                                    <Link href="/dashboard/outreach-sequences" className="text-[var(--primary)] underline">Créer une séquence</Link>
+                                  </p>
+                                ) : (
+                                  <ul className="max-h-48 overflow-y-auto">
+                                    {outreachSequencesList.map((seq) => (
+                                      <li key={seq.id}>
+                                        <button
+                                          type="button"
+                                          disabled={addingToSequenceId !== null}
+                                          onClick={() => addCandidateToSequence(c.id, seq.id)}
+                                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--muted)]/50 disabled:opacity-50"
+                                        >
+                                          <span className="truncate">{seq.name}</span>
+                                          {addingToSequenceId === seq.id ? <span className="text-xs">…</span> : <span className="text-[var(--primary)] text-xs font-medium">+</span>}
+                                        </button>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          {favoriteIds.has(c.id) && (
+                            <button
+                              type="button"
+                              onClick={() => openNoteEditor(c.id)}
+                              className="rounded-full p-2 text-sm font-medium transition-colors hover:bg-[var(--muted)]"
+                              title="Note"
+                            >
+                              {favoriteNotes[c.id] ? "📝" : "Note"}
+                            </button>
+                          )}
+                        </div>
                         <Button variant="default" size="sm" className="rounded-full gap-1.5" onClick={() => setProfileDrawerCandidate(c)}>
                           <User className="h-4 w-4" /> Voir le profil
                         </Button>
                       </div>
                     </div>
                     {noteOpenForId === c.id && (
-                      <div className="mt-3 border-t border-border pt-3 space-y-3">
+                      <div className="mt-3 border-t border-[var(--border)] pt-3 space-y-3">
                         <div>
                           <Label className="text-xs">Étape</Label>
                           <select
                             value={favoriteStages[c.id] ?? ""}
                             onChange={(e) => updateFavoriteStage(c.id, e.target.value)}
-                            className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                            className="mt-1 h-9 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm"
                           >
                             {PIPELINE_OPTIONS.map((o) => (
                               <option key={o.value || "_"} value={o.value}>{o.label}</option>
@@ -1978,7 +2410,7 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                           value={favoriteNotes[c.id] ?? ""}
                           onChange={(e) => setFavoriteNotes((prev) => ({ ...prev, [c.id]: e.target.value }))}
                           placeholder="Note privée sur ce candidat…"
-                          className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm min-h-[60px]"
+                          className="mt-1 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 py-1.5 text-sm min-h-[60px]"
                           rows={2}
                         />
                         <div className="mt-1.5 flex gap-2">
@@ -1999,22 +2431,22 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
           </ul>
         </>
       ) : !loading ? (
-        <Card className="overflow-hidden rounded-2xl border-[var(--card-border)] shadow-[var(--shadow-sm)] animate-fade-in">
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
+        <Card className="overflow-hidden rounded-2xl border-[var(--border)] shadow-[var(--shadow-sm)] animate-fade-in">
+          <CardContent className="flex flex-col items-center justify-center py-16 px-6 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--muted)] text-[var(--muted-foreground)]">
               <Search className="h-8 w-8" />
             </div>
-            <h3 className="mt-4 text-lg font-semibold text-[var(--foreground)]">Aucun résultat</h3>
-            <p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)]">
+            <h3 className="mt-5 text-lg font-semibold text-[var(--foreground)]">Aucun résultat</h3>
+            <p className="mt-2 max-w-md text-sm text-[var(--muted-foreground)] leading-relaxed">
               {location.trim() && locationRadiusKm.trim()
                 ? "Avec un lieu et un rayon, seuls les candidats avec localisation géolocalisée sont pris en compte. Essayez d’élargir le rayon, de modifier le lieu ou de retirer le rayon pour rechercher par texte."
-                : "Saisissez des mots-clés ou une localisation dans la barre de recherche ci-dessus, puis cliquez sur « Rechercher ». Vous pouvez aussi ouvrir les filtres pour affiner (compétences, expérience, séniorité)."}
+                : "Saisissez des mots-clés ou une localisation dans la barre de recherche, puis cliquez sur « Rechercher ». Ouvrez les filtres avancés pour affiner par compétences, expérience ou séniorité."}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <Button
                 variant="default"
                 size="sm"
-                className="rounded-full gap-1.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)]"
+                className="rounded-lg gap-1.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)]"
                 onClick={() => {
                   setFiltersPanelOpen(true);
                   requestAnimationFrame(() => {
@@ -2026,10 +2458,10 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 <Search className="h-4 w-4" />
                 Saisir une recherche
               </Button>
-              <Button variant="outline" size="sm" className="rounded-full" asChild>
+              <Button variant="outline" size="sm" className="rounded-lg" asChild>
                 <Link href="/dashboard/offers">Voir mes offres</Link>
               </Button>
-              <Button variant="link" size="sm" className="rounded-full" asChild>
+              <Button variant="link" size="sm" className="rounded-lg" asChild>
                 <Link href="/aide/recherche-ia">Conseils recherche IA</Link>
               </Button>
             </div>
@@ -2059,7 +2491,8 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
         className="max-w-[min(100vw,480px)]"
       >
         {profileDrawerCandidate && (
-          <div className="flex flex-col gap-6 p-4">
+          <div className="flex flex-col gap-5 p-4 pb-8">
+            {/* Header: avatar + meta */}
             <div className="flex items-start gap-4">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] font-semibold text-2xl">
                 {profileDrawerCandidate.profilePhotoUrl ? (
@@ -2082,6 +2515,17 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 {profileDrawerCandidate.currentTitle && (
                   <p className="text-sm font-medium text-[var(--muted-foreground)]">{profileDrawerCandidate.currentTitle}</p>
                 )}
+                {typeof profileDrawerCandidate.profileCompleteness === "number" && (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span className="h-1.5 flex-1 max-w-[100px] overflow-hidden rounded-full bg-[var(--muted)]">
+                      <span
+                        className="block h-full rounded-full bg-[var(--primary)]"
+                        style={{ width: `${profileDrawerCandidate.profileCompleteness}%` }}
+                      />
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--muted-foreground)]">Profil {profileDrawerCandidate.profileCompleteness}%</span>
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {profileDrawerCandidate.availability && profileDrawerCandidate.availability !== "not_available" && (
                     <span className="rounded-full bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-success)]">Disponible</span>
@@ -2090,6 +2534,17 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                     <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
                       {WORK_MODE_OPTIONS.find((o) => o.value === profileDrawerCandidate!.workMode)?.label ?? profileDrawerCandidate.workMode}
                     </span>
+                  )}
+                  {(profileDrawerCandidate.dailyRateMin != null || profileDrawerCandidate.dailyRateMax != null) && (
+                    <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
+                      TJM {[profileDrawerCandidate.dailyRateMin, profileDrawerCandidate.dailyRateMax].filter((n): n is number => n != null).join("–")} €/j
+                    </span>
+                  )}
+                  {profileDrawerCandidate.openToMissions && (
+                    <span className="rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]">Ouvert aux missions</span>
+                  )}
+                  {profileDrawerCandidate.preferredCurrency && (
+                    <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">Devise {profileDrawerCandidate.preferredCurrency}</span>
                   )}
                   {profileDrawerCandidate.similarityScore != null && (
                     <span className="rounded-full bg-[var(--primary)]/15 px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]">
@@ -2130,15 +2585,267 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                 </div>
               </div>
             </div>
-            {profileDrawerCandidate.professionalSummary && (
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Résumé</h4>
-                <p className="mt-1.5 text-sm text-[var(--foreground)] whitespace-pre-wrap">{profileDrawerCandidate.professionalSummary}</p>
+
+            {/* Quick actions */}
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--muted)]/5 p-3">
+              <button
+                type="button"
+                onClick={() => copyProfileLink(profileDrawerCandidate.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                title="Copier le lien"
+              >
+                {copiedLinkId === profileDrawerCandidate.id ? (
+                  <span className="text-[var(--primary)]">Lien copié</span>
+                ) : (
+                  <>
+                    <Link2 className="h-3.5 w-3.5" />
+                    Copier le lien
+                  </>
+                )}
+              </button>
+              <div className="relative" ref={addToPoolOpenForId === profileDrawerCandidate.id ? addToPoolDropdownRef : null}>
+                <button
+                  type="button"
+                  onClick={() => setAddToPoolOpenForId((prev) => (prev === profileDrawerCandidate.id ? null : profileDrawerCandidate.id))}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                  title="Ajouter au vivier"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  Ajouter au vivier
+                </button>
+                {addToPoolOpenForId === profileDrawerCandidate.id && (
+                  <div className="absolute left-0 top-full z-20 mt-1 min-w-[200px] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg">
+                    <p className="px-3 py-2 text-xs font-medium text-[var(--muted-foreground)]">Choisir un vivier</p>
+                    {talentPoolsLoading ? (
+                      <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+                    ) : talentPoolsList.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
+                        <Link href="/dashboard/talent-pools" className="text-[var(--primary)] underline">Créer un vivier</Link>
+                      </p>
+                    ) : (
+                      <ul className="max-h-48 overflow-y-auto">
+                        {talentPoolsList.map((pool) => (
+                          <li key={pool.id}>
+                            <button
+                              type="button"
+                              disabled={addingToPoolId !== null}
+                              onClick={() => addCandidateToPool(profileDrawerCandidate.id, pool.id)}
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--muted)]/50 disabled:opacity-50"
+                            >
+                              <span className="truncate">{pool.name}</span>
+                              {addingToPoolId === pool.id ? <span className="text-xs">…</span> : <span className="text-[var(--primary)] text-xs font-medium">+</span>}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-            {profileDrawerCandidate.skills?.length > 0 && (
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Compétences</h4>
+              <div className="relative" ref={addToSequenceOpenForId === profileDrawerCandidate.id ? addToSequenceDropdownRef : null}>
+                <button
+                  type="button"
+                  onClick={() => setAddToSequenceOpenForId((prev) => (prev === profileDrawerCandidate.id ? null : profileDrawerCandidate.id))}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                  title="Ajouter à une séquence d'outreach"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Séquences
+                </button>
+                {addToSequenceOpenForId === profileDrawerCandidate.id && (
+                  <div className="absolute left-0 top-full z-20 mt-1 min-w-[200px] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg">
+                    <p className="px-3 py-2 text-xs font-medium text-[var(--muted-foreground)]">Ajouter à une séquence</p>
+                    {outreachSequencesLoading ? (
+                      <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">Chargement…</p>
+                    ) : outreachSequencesList.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
+                        <Link href="/dashboard/outreach-sequences" className="text-[var(--primary)] underline">Créer une séquence</Link>
+                      </p>
+                    ) : (
+                      <ul className="max-h-48 overflow-y-auto">
+                        {outreachSequencesList.map((seq) => (
+                          <li key={seq.id}>
+                            <button
+                              type="button"
+                              disabled={addingToSequenceId !== null}
+                              onClick={() => addCandidateToSequence(profileDrawerCandidate.id, seq.id)}
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--muted)]/50 disabled:opacity-50"
+                            >
+                              <span className="truncate">{seq.name}</span>
+                              {addingToSequenceId === seq.id ? <span className="text-xs">…</span> : <span className="text-[var(--primary)] text-xs font-medium">+</span>}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleFavorite(profileDrawerCandidate.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--muted)]"
+                title={favoriteIds.has(profileDrawerCandidate.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
+              >
+                <Heart className={`h-3.5 w-3.5 ${favoriteIds.has(profileDrawerCandidate.id) ? "fill-red-500 text-red-500" : "text-[var(--muted-foreground)]"}`} />
+                {favoriteIds.has(profileDrawerCandidate.id) ? "Favori" : "Favoris"}
+              </button>
+              {favoriteIds.has(profileDrawerCandidate.id) && (
+                <button
+                  type="button"
+                  onClick={() => { openNoteEditor(profileDrawerCandidate.id); setProfileDrawerCandidate(null); }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                >
+                  {favoriteNotes[profileDrawerCandidate.id] ? "📝 Modifier la note" : "📝 Note"}
+                </button>
+              )}
+            </div>
+
+            {/* Réseau & contact */}
+            <section className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/5 p-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Réseau & contact</h4>
+              <div className="mt-3 space-y-3">
+                {connectionStatusForDrawer === "accepted" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+                      Connecté
+                    </span>
+                    {candidateUserIdForDrawer && (
+                      <Button size="sm" className="rounded-lg gap-1.5" asChild>
+                        <Link href={`/dashboard/messages?with=${encodeURIComponent(candidateUserIdForDrawer)}`} onClick={() => setProfileDrawerCandidate(null)}>
+                          <MessageSquare className="h-4 w-4" />
+                          Envoyer un message
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {connectionStatusForDrawer === "pending" && (
+                  <p className="text-sm text-[var(--muted-foreground)]">Demande de connexion envoyée · En attente de réponse du candidat.</p>
+                )}
+                {connectionStatusForDrawer === "none" && (
+                  <div>
+                    <p className="mb-2 text-xs text-[var(--muted-foreground)]">
+                      La connexion permet la messagerie directe et une meilleure visibilité auprès du candidat.
+                    </p>
+                    {!showConnectionFormInDrawer ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-lg gap-1.5"
+                        onClick={() => setShowConnectionFormInDrawer(true)}
+                      >
+                        <UserPlus className="h-4 w-4" />
+                        Inviter au réseau
+                      </Button>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label className="text-xs">Message optionnel (500 caractères max)</Label>
+                        <textarea
+                          value={connectionMessage}
+                          onChange={(e) => setConnectionMessage(e.target.value.slice(0, 500))}
+                          placeholder="Présentez-vous ou votre mission…"
+                          className="w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 py-2 text-sm min-h-[80px]"
+                          rows={3}
+                        />
+                        <p className="text-[11px] text-[var(--muted-foreground)]">{connectionMessage.length}/500</p>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            className="rounded-lg"
+                            disabled={sendingConnectionRequest}
+                            onClick={() => sendConnectionRequestFromDrawer(profileDrawerCandidate.id)}
+                          >
+                            {sendingConnectionRequest ? "Envoi…" : "Envoyer la demande"}
+                          </Button>
+                          <Button size="sm" variant="outline" className="rounded-lg" onClick={() => { setShowConnectionFormInDrawer(false); setConnectionMessage(""); }}>
+                            Annuler
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {connectionStatusForDrawer === "declined" && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-[var(--muted-foreground)]">Le candidat a décliné la demande. Vous pouvez renvoyer une invitation.</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-lg gap-1.5"
+                      disabled={sendingConnectionRequest}
+                      onClick={() => sendConnectionRequestFromDrawer(profileDrawerCandidate.id, "")}
+                    >
+                      <UserPlus className="h-4 w-4" />
+                      {sendingConnectionRequest ? "Envoi…" : "Renvoyer l’invitation"}
+                    </Button>
+                  </div>
+                )}
+
+                <div className="border-t border-[var(--border)] pt-3">
+                  {revealedContactForDrawer ? (
+                    <div className="space-y-1.5 text-sm">
+                      <p className="font-medium text-[var(--foreground)]">Contact révélé</p>
+                      <p className="flex items-center gap-2 text-[var(--muted-foreground)]">
+                        <Mail className="h-4 w-4 shrink-0" />
+                        <a href={`mailto:${revealedContactForDrawer.email}`} className="text-[var(--primary)] hover:underline">{revealedContactForDrawer.email}</a>
+                      </p>
+                      {revealedContactForDrawer.phone && (
+                        <p className="text-[var(--muted-foreground)]">Tél. {revealedContactForDrawer.phone}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="text-xs text-[var(--muted-foreground)] mb-2">Révéler l’email et le téléphone du candidat (compte dans votre quota mensuel).</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-lg gap-1.5"
+                        disabled={
+                          loadingRevealContact ||
+                          (usageForDrawer?.monthlyContactLimit != null && (usageForDrawer?.contactsUsedThisMonth ?? 0) >= usageForDrawer.monthlyContactLimit)
+                        }
+                        onClick={() => revealContactFromDrawer(profileDrawerCandidate.id)}
+                      >
+                        {loadingRevealContact ? "…" : (
+                          <>
+                            <Mail className="h-4 w-4" />
+                            Révéler le contact
+                          </>
+                        )}
+                      </Button>
+                      {usageForDrawer?.monthlyContactLimit != null && (
+                        <p className="mt-1.5 text-[11px] text-[var(--muted-foreground)]">
+                          {usageForDrawer.contactsUsedThisMonth} / {usageForDrawer.monthlyContactLimit} contacts ce mois
+                        </p>
+                      )}
+                      {usageForDrawer?.monthlyContactLimit != null && (usageForDrawer?.contactsUsedThisMonth ?? 0) >= usageForDrawer.monthlyContactLimit && (
+                        <p className="mt-1.5 text-[11px]">
+                          <Link href="/dashboard/plans" className="text-[var(--primary)] underline">Augmenter votre quota</Link>
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* Résumé */}
+            {profileDrawerCandidate.professionalSummary ? (
+              <section className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/5 p-4">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Résumé</h4>
+                <p className="mt-2 text-sm text-[var(--foreground)] leading-relaxed whitespace-pre-wrap">{profileDrawerCandidate.professionalSummary}</p>
+              </section>
+            ) : null}
+
+            {/* Compétences */}
+            {profileDrawerCandidate.skills?.length ? (
+              <section className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/5 p-4">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Compétences</h4>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {profileDrawerCandidate.skills.map((s) => (
                     <span key={s.skill.name} className="rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs font-medium text-[var(--secondary-foreground)]">
@@ -2146,64 +2853,62 @@ export function SearchCandidatesBlock({ className = "" }: { className?: string }
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
-            {profileDrawerCandidate.matchExplanation && (
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Explication du match</h4>
-                <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">{profileDrawerCandidate.matchExplanation}</p>
-              </div>
-            )}
-            {(similarCandidatesLoading || similarCandidates.length > 0) && (
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Candidats similaires</h4>
+              </section>
+            ) : null}
+
+            {/* Explication du match */}
+            {profileDrawerCandidate.matchExplanation ? (
+              <section className="rounded-xl border border-[var(--primary)]/20 bg-[var(--primary)]/5 p-4">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Explication du match</h4>
+                <p className="mt-2 text-sm text-[var(--foreground)] leading-relaxed">{profileDrawerCandidate.matchExplanation}</p>
+              </section>
+            ) : null}
+
+            {/* Candidats similaires */}
+            {(similarCandidatesLoading || similarCandidates.length >= 0) && (
+              <section className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/5 p-4">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Candidats similaires</h4>
                 {similarCandidatesLoading ? (
                   <p className="mt-2 text-sm text-[var(--muted-foreground)]">Chargement…</p>
+                ) : similarCandidates.length === 0 ? (
+                  <p className="mt-2 text-sm text-[var(--muted-foreground)]">Aucun candidat similaire trouvé.</p>
                 ) : (
                   <ul className="mt-2 space-y-2">
                     {similarCandidates.map((sim) => (
                       <li key={sim.id}>
                         <Link
                           href={`/dashboard/candidates/${sim.id}`}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-left text-sm transition-colors hover:bg-[var(--muted)]/50"
+                          onClick={() => setProfileDrawerCandidate(null)}
+                          className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-left text-sm transition-colors hover:border-[var(--primary)]/30 hover:bg-[var(--muted)]/30"
                         >
-                          <span className="min-w-0 truncate font-medium text-[var(--foreground)]">
-                            {sim.firstName} {sim.lastName}
-                            {sim.currentTitle && <span className="block truncate text-xs font-normal text-[var(--muted-foreground)]">{sim.currentTitle}</span>}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="font-medium text-[var(--foreground)]">
+                              {sim.firstName} {sim.lastName}
+                            </span>
+                            {(sim.currentTitle || sim.location || sim.yearsOfExperience != null) && (
+                              <p className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
+                                {[sim.currentTitle, sim.location, sim.yearsOfExperience != null ? `${sim.yearsOfExperience} an(s) exp.` : null].filter(Boolean).join(" · ")}
+                              </p>
+                            )}
+                          </div>
                           <span className="shrink-0 rounded-full bg-[var(--primary)]/15 px-2 py-0.5 text-xs font-medium text-[var(--primary)]">{sim.similarity}%</span>
                         </Link>
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
+              </section>
             )}
-            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
-              <button
-                type="button"
-                onClick={() => toggleFavorite(profileDrawerCandidate.id)}
-                className="rounded-full p-2 transition-colors hover:bg-[var(--muted)] cursor-pointer"
-                title={favoriteIds.has(profileDrawerCandidate.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
-              >
-                <Heart className={`h-5 w-5 ${favoriteIds.has(profileDrawerCandidate.id) ? "fill-red-500 text-red-500" : "text-[var(--muted-foreground)]"}`} />
-              </button>
-              {favoriteIds.has(profileDrawerCandidate.id) && (
-                <button
-                  type="button"
-                  onClick={() => openNoteEditor(profileDrawerCandidate.id)}
-                  className="rounded-full px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--muted)] cursor-pointer"
-                >
-                  {favoriteNotes[profileDrawerCandidate.id] ? "📝 Note" : "Note"}
-                </button>
-              )}
-              <Button variant="default" size="sm" className="rounded-full gap-1.5" asChild>
-                <Link href={`/dashboard/candidates/${profileDrawerCandidate.id}`}>
+
+            {/* CTA principal + fermeture */}
+            <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+              <Button variant="default" size="sm" className="w-full rounded-lg gap-2" asChild>
+                <Link href={`/dashboard/candidates/${profileDrawerCandidate.id}`} onClick={() => setProfileDrawerCandidate(null)}>
                   <ExternalLink className="h-4 w-4" />
                   Ouvrir le profil complet
                 </Link>
               </Button>
-              <p className="w-full text-[11px] text-[var(--muted-foreground)] mt-1">Échap pour fermer</p>
+              <p className="text-center text-[11px] text-[var(--muted-foreground)]">Échap pour fermer</p>
             </div>
           </div>
         )}

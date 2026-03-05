@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { CalendarProvider } from "@/lib/calendar-state";
+import type { CalendarProvider } from "@prisma/client";
 
 export type BusySlot = { start: string; end: string }; // ISO
 
@@ -154,7 +154,7 @@ export async function getAvailability(
   const token =
     account.provider === "google"
       ? await refreshGoogleToken(account)
-      : await refreshOutlookToken(account);
+      : await refreshOutlookToken(userId, account);
   const timeMin = from.toISOString();
   const timeMax = to.toISOString();
   if (account.provider === "google") {
@@ -212,7 +212,7 @@ export async function createCalendarEvent(
   const token =
     account.provider === "google"
       ? await refreshGoogleToken(account)
-      : await refreshOutlookToken(account);
+      : await refreshOutlookToken(userId, account);
   const startISO = start.toISOString();
   const endISO = end.toISOString();
   if (account.provider === "google") {
@@ -265,7 +265,7 @@ export async function cancelCalendarEvent(
   const token =
     account.provider === "google"
       ? await refreshGoogleToken(account)
-      : await refreshOutlookToken(account);
+      : await refreshOutlookToken(userId, account);
   if (account.provider === "google") {
     const res = await fetch(
       `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(account.primaryCalendarId ?? "primary")}/events/${encodeURIComponent(eventId)}`,

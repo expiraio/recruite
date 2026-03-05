@@ -17,12 +17,12 @@ export async function DELETE(
     const offer = await prisma.jobOffer.findFirst({
       where: { id: jobOfferId, recruiterId: profile.id },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const automation = await prisma.pipelineAutomation.findFirst({
       where: { id: automationId, jobOfferId },
     });
-    if (!automation) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!automation) return NextResponse.json({ error: "Automatisation introuvable." }, { status: 404 });
 
     await prisma.pipelineAutomation.delete({
       where: { id: automationId },
@@ -31,6 +31,6 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'opération. Réessayez." }, { status: 500 });
   }
 }

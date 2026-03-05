@@ -22,7 +22,7 @@ export async function POST(
     const body = await request.json();
     const parsed = bodySchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+      return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     }
     const { intent, template, role, companyName, recruiterContext } = parsed.data;
 
@@ -58,6 +58,6 @@ export async function POST(
   } catch (e) {
     if (e instanceof Response) return e;
     console.error("Message generation error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'envoi du message. Réessayez." }, { status: 500 });
   }
 }

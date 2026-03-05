@@ -48,7 +48,7 @@ export function MessagesBlock({ className = "" }: { className?: string }) {
     const res = await fetch("/api/messages/conversations");
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error("Impossible de charger les conversations");
+      toast.error(data.error ?? "Impossible de charger les conversations.");
       return;
     }
     setConversations(data.conversations ?? []);
@@ -57,13 +57,17 @@ export function MessagesBlock({ className = "" }: { className?: string }) {
   useEffect(() => {
     setLoadingList(true);
     fetch("/api/messages/conversations")
-      .then((r) => r.json())
-      .then((data) => {
+      .then((r) => r.json().then((data: { conversations?: ConversationSummary[]; error?: string }) => ({ ok: r.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) {
+          toast.error(data.error ?? "Impossible de charger les conversations.");
+          return;
+        }
         setConversations(data.conversations ?? []);
         listFetched.current = true;
         setListReady(true);
       })
-      .catch(() => toast.error("Impossible de charger les conversations"))
+      .catch(() => toast.error("Une erreur s'est produite. Réessayez."))
       .finally(() => setLoadingList(false));
   }, []);
 
@@ -304,7 +308,7 @@ export function MessagesBlock({ className = "" }: { className?: string }) {
               <p className="text-xs text-[var(--muted-foreground)]">Les échanges avec vos connexions apparaîtront ici.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-[var(--border)]">
+            <ul className="divide-y divide-[var(--border)]" aria-label="Liste des conversations">
               {conversations.map((c) => (
                 <li key={c.id}>
                   <button
@@ -367,8 +371,9 @@ export function MessagesBlock({ className = "" }: { className?: string }) {
             <div className="flex flex-1 flex-col overflow-hidden">
               <div className="flex-1 overflow-y-auto p-3 space-y-3">
                 {loadingThread ? (
-                  <div className="flex justify-center py-8">
-                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--primary)] border-t-transparent" />
+                  <div className="flex justify-center py-8" role="status" aria-live="polite">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--primary)] border-t-transparent" aria-hidden />
+                    <span className="sr-only">Chargement de la conversation…</span>
                   </div>
                 ) : (
                   <>
@@ -381,8 +386,10 @@ export function MessagesBlock({ className = "" }: { className?: string }) {
                           onClick={loadMoreMessages}
                           disabled={loadingMore}
                           className="text-xs text-[var(--muted-foreground)]"
+                          aria-label="Charger les messages plus anciens"
+                          aria-busy={loadingMore}
                         >
-                          {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : "Anciens messages"}
+                          {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Anciens messages"}
                         </Button>
                       </div>
                     )}

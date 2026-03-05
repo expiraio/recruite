@@ -22,10 +22,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const { profile } = await requireCandidate();
     const { id } = await params;
     const proj = await prisma.project.findFirst({ where: { id, candidateId: profile.id } });
-    if (!proj) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!proj) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
     const body = await request.json();
     const parsed = patchSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Données invalides. Vérifiez les champs." }, { status: 400 });
     const data = parsed.data as Record<string, unknown>;
     if (data.startDate !== undefined) data.startDate = data.startDate ? new Date(data.startDate as string) : null;
     if (data.endDate !== undefined) data.endDate = data.endDate ? new Date(data.endDate as string) : null;
@@ -52,7 +52,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const { profile } = await requireCandidate();
     const { id } = await params;
     const proj = await prisma.project.findFirst({ where: { id, candidateId: profile.id } });
-    if (!proj) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!proj) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
     await prisma.project.delete({ where: { id } });
     const full = await prisma.candidateProfile.findUnique({
       where: { id: profile.id },

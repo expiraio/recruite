@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const staleThreshold = new Date();
     staleThreshold.setDate(staleThreshold.getDate() - STALE_DAYS);
 
-    const [offers, applications, staleCount, bySource, byAgency, npsAgg, hiredForTth, hiredDetails, totalCostResult] = await Promise.all([
+    const [offers, applications, staleCount, bySource, byAgency, referredCountResult, npsAgg, hiredForTth, hiredDetails, totalCostResult] = await Promise.all([
       prisma.jobOffer.findMany({
         where: recruiterWhere,
         select: { id: true, status: true, title: true },
@@ -84,6 +84,14 @@ export async function GET(request: NextRequest) {
         },
         _count: { id: true },
       }),
+      prisma.jobApplication.count({
+        where: {
+          jobOffer: recruiterWhere,
+          status: "applied",
+          referredByUserId: { not: null },
+          createdAt: { gte: since },
+        },
+      }),
       prisma.candidateNPS.aggregate({
         where: { application: { jobOffer: recruiterWhere } },
         _avg: { score: true },
@@ -91,21 +99,21 @@ export async function GET(request: NextRequest) {
       }),
       prisma.jobApplication.findMany({
         where: { jobOffer: recruiterWhere, pipelineStage: "hired" },
-        select: { createdAt: true, updatedAt: true },
+        select: { createdAt: true, hiredAt: true },
       }),
       prisma.jobApplication.findMany({
         where: {
           jobOffer: recruiterWhere,
           pipelineStage: "hired",
-          updatedAt: { gte: since },
+          hiredAt: { gte: since },
         },
         select: {
           createdAt: true,
-          updatedAt: true,
+          hiredAt: true,
           jobOffer: { select: { title: true } },
           candidate: { select: { firstName: true, lastName: true } },
         },
-        orderBy: { updatedAt: "desc" },
+        orderBy: { hiredAt: "desc" },
         take: 500,
       }),
       prisma.recruitmentCost.aggregate({
@@ -113,6 +121,8 @@ export async function GET(request: NextRequest) {
         _sum: { amountCents: true },
       }),
     ]);
+
+    const referredCount = referredCountResult;
 
     const postesOuverts = offers.filter((o) => o.status === "published").length;
     const postesFermes = offers.filter((o) => o.status === "closed").length;
@@ -147,7 +157,11 @@ export async function GET(request: NextRequest) {
     let timeToHireDaysAvg: number | null = null;
     if (hiredForTth.length > 0) {
       const totalDays = hiredForTth.reduce(
-        (sum, a) => sum + (a.updatedAt.getTime() - a.createdAt.getTime()) / (24 * 60 * 60 * 1000),
+        (sum, a) =>
+          sum +
+          (a.hiredAt
+            ? (a.hiredAt.getTime() - a.createdAt.getTime()) / (24 * 60 * 60 * 1000)
+            : 0),
         0
       );
       timeToHireDaysAvg = Math.round((totalDays / hiredForTth.length) * 10) / 10;
@@ -183,6 +197,7 @@ export async function GET(request: NextRequest) {
     });
     rows.push("");
     rows.push(csvRow(["Source", "Candidatures"]));
+    rows.push(csvRow(["Cooptation", referredCount]));
     volumeBySource.forEach((v) =>
       rows.push(csvRow([v.source === "direct" ? "Direct / Non renseigné" : v.source, v.count]))
     );
@@ -191,16 +206,16 @@ export async function GET(request: NextRequest) {
       rows.push(csvRow(["Agence", "Candidatures"]));
       volumeByAgency.forEach((v) => rows.push(csvRow([v.agencyName, v.count])));
     }
-    rows.push("");
     rows.push("Embauchés (détail période)");
-    rows.push(csvRow(["Poste", "Candidat", "Date candidature", "Date mise à jour"]));
+    rows.push(csvRow(["Poste", "Candidat", "Date candidature", "Date embauche"]));
     hiredDetails.forEach((h) => {
+      const hireDate = h.hiredAt ?? h.createdAt;
       rows.push(
         csvRow([
           h.jobOffer.title,
           `${h.candidate.firstName} ${h.candidate.lastName}`.trim(),
           h.createdAt.toISOString().slice(0, 10),
-          h.updatedAt.toISOString().slice(0, 10),
+          hireDate.toISOString().slice(0, 10),
         ])
       );
     });
@@ -217,6 +232,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'export. Réessayez." }, { status: 500 });
   }
 }

@@ -7,7 +7,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, MapPin, Building2, RotateCcw, Bookmark, BookmarkCheck, ChevronDown, Sparkles, SlidersHorizontal, X, Binoculars } from "lucide-react";
+import { Search, MapPin, Building2, RotateCcw, Bookmark, BookmarkCheck, ChevronDown, Sparkles, SlidersHorizontal, X, Globe, Clock, Binoculars, Briefcase } from "lucide-react";
 import { toast } from "sonner";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 import { BackToTop } from "@/components/dashboard/BackToTop";
@@ -16,6 +16,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Spinner } from "@/components/ui/spinner";
 import { EMPLOYMENT_LABELS, SENIORITY_LABELS, WORK_MODE_LABELS } from "@/lib/offer-labels";
+import { TIMEZONE_OPTIONS, getDefaultTimezone } from "@/lib/timezones";
 
 type OfferItem = {
   id: string;
@@ -26,6 +27,7 @@ type OfferItem = {
   employmentType: string | null;
   seniority: string | null;
   workMode: string | null;
+  timezone?: string | null;
   publishedAt: string | null;
   salaryMin: number | null;
   salaryMax: number | null;
@@ -60,7 +62,7 @@ function matchScoreColor(score: number): string {
 
 function OfferCardSkeleton() {
   return (
-    <Card className="overflow-hidden rounded-xl border-[var(--card-border)] animate-pulse">
+    <Card className="overflow-hidden rounded-xl border-[var(--border)] animate-pulse">
       <CardContent className="p-4">
         <div className="flex items-start gap-4">
           <div className="h-14 w-14 shrink-0 rounded-xl bg-[var(--muted)]" />
@@ -92,6 +94,8 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
   const [employmentType, setEmploymentType] = useState(() => searchParams.get("employmentType") ?? "");
   const [seniority, setSeniority] = useState(() => searchParams.get("seniority") ?? "");
   const [workMode, setWorkMode] = useState(() => searchParams.get("workMode") ?? "");
+  const [timezone, setTimezone] = useState(() => searchParams.get("timezone") ?? "");
+  const [userTimezone, setUserTimezone] = useState<string | null>(null); // from preferences, for "Mon fuseau"
   const [salaryMin, setSalaryMin] = useState(() => searchParams.get("salaryMin") ?? "");
   const [salaryMax, setSalaryMax] = useState(() => searchParams.get("salaryMax") ?? "");
   const [skillsKeywords, setSkillsKeywords] = useState(() => searchParams.get("skillsKeywords") ?? "");
@@ -144,6 +148,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     employmentType,
     seniority,
     workMode,
+    timezone.trim(),
     salaryMin.trim(),
     salaryMax.trim(),
     skillsKeywords.trim(),
@@ -151,7 +156,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     scoutOnly,
   ].filter(Boolean).length;
 
-  type FilterKey = "title" | "location" | "companyId" | "employmentType" | "seniority" | "workMode" | "salaryMin" | "salaryMax" | "skillsKeywords" | "scoreFilter" | "scoutOnly";
+  type FilterKey = "title" | "location" | "companyId" | "employmentType" | "seniority" | "workMode" | "timezone" | "salaryMin" | "salaryMax" | "skillsKeywords" | "scoreFilter" | "scoutOnly";
   function removeFilter(key: FilterKey) {
     if (key === "title") setTitle("");
     else if (key === "location") setLocation("");
@@ -159,6 +164,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     else if (key === "employmentType") setEmploymentType("");
     else if (key === "seniority") setSeniority("");
     else if (key === "workMode") setWorkMode("");
+    else if (key === "timezone") setTimezone("");
     else if (key === "salaryMin") setSalaryMin("");
     else if (key === "salaryMax") setSalaryMax("");
     else if (key === "skillsKeywords") setSkillsKeywords("");
@@ -172,6 +178,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     if (key === "employmentType") override.employmentType = "";
     if (key === "seniority") override.seniority = "";
     if (key === "workMode") override.workMode = "";
+    if (key === "timezone") override.timezone = "";
     if (key === "salaryMin") override.salaryMin = "";
     if (key === "salaryMax") override.salaryMax = "";
     if (key === "skillsKeywords") override.skillsKeywords = "";
@@ -180,7 +187,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     updateUrl(override);
   }
 
-  function updateUrl(override: { page?: number; pageSize?: number; title?: string; location?: string; companyId?: string; employmentType?: string; seniority?: string; workMode?: string; salaryMin?: string; salaryMax?: string; skillsKeywords?: string; scoreFilter?: "all" | "50" | "75" | "90"; scoutOnly?: boolean }) {
+  function updateUrl(override: { page?: number; pageSize?: number; title?: string; location?: string; companyId?: string; employmentType?: string; seniority?: string; workMode?: string; timezone?: string; salaryMin?: string; salaryMax?: string; skillsKeywords?: string; scoreFilter?: "all" | "50" | "75" | "90"; scoutOnly?: boolean }) {
     const p = override.page ?? page;
     const limit = override.pageSize ?? pageSize;
     const t = override.title ?? title;
@@ -189,6 +196,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     const et = override.employmentType ?? employmentType;
     const sen = override.seniority ?? seniority;
     const wm = override.workMode ?? workMode;
+    const tz = override.timezone ?? timezone;
     const smin = override.salaryMin ?? salaryMin;
     const smax = override.salaryMax ?? salaryMax;
     const sk = override.skillsKeywords ?? skillsKeywords;
@@ -201,6 +209,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     if (et) params.set("employmentType", et);
     if (sen) params.set("seniority", sen);
     if (wm) params.set("workMode", wm);
+    if (tz.trim()) params.set("timezone", tz.trim());
     if (smin.trim()) params.set("salaryMin", smin.trim());
     if (smax.trim()) params.set("salaryMax", smax.trim());
     if (sk.trim()) params.set("skillsKeywords", sk.trim());
@@ -322,6 +331,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     setEmploymentType(searchParams.get("employmentType") ?? "");
     setSeniority(searchParams.get("seniority") ?? "");
     setWorkMode(searchParams.get("workMode") ?? "");
+    setTimezone(searchParams.get("timezone") ?? "");
     setSalaryMin(searchParams.get("salaryMin") ?? "");
     setSalaryMax(searchParams.get("salaryMax") ?? "");
     setSkillsKeywords(searchParams.get("skillsKeywords") ?? "");
@@ -335,6 +345,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     if (searchParams.get("employmentType")) params.set("employmentType", searchParams.get("employmentType")!);
     if (searchParams.get("seniority")) params.set("seniority", searchParams.get("seniority")!);
     if (searchParams.get("workMode")) params.set("workMode", searchParams.get("workMode")!);
+    if (searchParams.get("timezone")) params.set("timezone", searchParams.get("timezone")!);
     if (searchParams.get("salaryMin")) params.set("salaryMin", searchParams.get("salaryMin")!);
     if (searchParams.get("salaryMax")) params.set("salaryMax", searchParams.get("salaryMax")!);
     if (searchParams.get("skillsKeywords")) params.set("skillsKeywords", searchParams.get("skillsKeywords")!);
@@ -368,6 +379,12 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
       .then((r) => r.json())
       .then((data) => setStats({ offersCount: data.offersCount ?? 0, candidatesCount: data.candidatesCount ?? 0 }))
       .catch(() => setStats(null));
+    fetch("/api/users/me/preferences")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((prefs: { timezone?: string } | null) => {
+        if (prefs?.timezone) setUserTimezone(prefs.timezone);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -443,13 +460,14 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
     setEmploymentType("");
     setSeniority("");
     setWorkMode("");
+    setTimezone("");
     setSalaryMin("");
     setSalaryMax("");
     setSkillsKeywords("");
     setScoreFilter("all");
     setScoutOnly(false);
     setPage(1);
-    updateUrl({ page: 1, title: "", location: "", companyId: "", employmentType: "", seniority: "", workMode: "", salaryMin: "", salaryMax: "", skillsKeywords: "", scoreFilter: "all", scoutOnly: false });
+    updateUrl({ page: 1, title: "", location: "", companyId: "", employmentType: "", seniority: "", workMode: "", timezone: "", salaryMin: "", salaryMax: "", skillsKeywords: "", scoreFilter: "all", scoutOnly: false });
   }
 
   async function toggleSave(offerId: string, current: "applied" | "saved" | undefined) {
@@ -466,7 +484,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
             return next;
           });
           toast.success("Offre retirée des enregistrements");
-        } else toast.error("Erreur");
+        } else toast.error("Une erreur s'est produite. Réessayez.");
       } else {
         const res = await fetch(`/api/candidates/job-offers/${offerId}/apply`, {
           method: "POST",
@@ -479,7 +497,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
         if (res.ok) {
           setMyApplicationByOfferId((prev) => ({ ...prev, [offerId]: "saved" }));
           toast.success("Offre enregistrée");
-        } else toast.error("Erreur");
+        } else toast.error("Une erreur s'est produite. Réessayez.");
       }
     } finally {
       setSavingOfferId(null);
@@ -575,6 +593,89 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-[var(--muted-foreground)]">Rapide :</span>
+          <button
+            type="button"
+            onClick={() => {
+              setWorkMode(workMode === "remote" ? "" : "remote");
+              setPage(1);
+              setFiltersPanelOpen(true);
+              updateUrl({ page: 1, workMode: workMode === "remote" ? "" : "remote" });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
+              workMode === "remote"
+                ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+            }`}
+            aria-pressed={workMode === "remote"}
+            aria-label={workMode === "remote" ? "Retirer le filtre télétravail uniquement" : "Afficher uniquement les offres en télétravail"}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            Télétravail uniquement
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const tz = userTimezone || getDefaultTimezone();
+              const nextTz = timezone === tz ? "" : tz;
+              setTimezone(nextTz);
+              setPage(1);
+              setFiltersPanelOpen(true);
+              updateUrl({ page: 1, timezone: nextTz });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
+              timezone
+                ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+            }`}
+            aria-pressed={!!timezone}
+            aria-label={timezone ? "Retirer le filtre fuseau horaire" : "Offres compatibles avec mon fuseau"}
+            title={timezone ? "Retirer le filtre fuseau" : `Afficher les offres compatibles avec ${TIMEZONE_OPTIONS.find((o) => o.value === (userTimezone || getDefaultTimezone()))?.label ?? "mon fuseau"}`}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            {timezone ? (TIMEZONE_OPTIONS.find((o) => o.value === timezone)?.label ?? "Fuseau") : "Mon fuseau"}
+          </button>
+          <span className="text-xs text-[var(--muted-foreground)]">Raccourcis :</span>
+          <button
+            type="button"
+            onClick={() => {
+              const next = employmentType === "contract" ? "" : "contract";
+              setEmploymentType(next);
+              setPage(1);
+              setFiltersPanelOpen(true);
+              updateUrl({ page: 1, employmentType: next });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
+              employmentType === "contract"
+                ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+            }`}
+            aria-pressed={employmentType === "contract"}
+            aria-label={employmentType === "contract" ? "Retirer le filtre missions" : "Afficher les missions et freelance"}
+          >
+            <Briefcase className="h-3.5 w-3.5" />
+            Missions &amp; freelance
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = workMode === "remote" ? "" : "remote";
+              setWorkMode(next);
+              setPage(1);
+              setFiltersPanelOpen(true);
+              updateUrl({ page: 1, workMode: next });
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 ${
+              workMode === "remote"
+                ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                : "border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+            }`}
+            aria-pressed={workMode === "remote"}
+            aria-label={workMode === "remote" ? "Retirer le filtre télétravail" : "Afficher les offres 100% télétravail"}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            100% télétravail
+          </button>
           <span className="text-xs text-[var(--muted-foreground)]">Suggestions :</span>
           {["CDI à Paris", "Télétravail", "Débutant", "Marketing", "Développeur"].map((suggestion) => (
             <Tooltip key={suggestion} content="Cliquez pour ajouter à la recherche" side="bottom">
@@ -616,7 +717,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
             </div>
           )}
           {/* Filtres form only — no IA card here */}
-          <Card className="overflow-hidden rounded-xl border-[var(--card-border)] shadow-[var(--shadow-sm)]">
+          <Card className="overflow-hidden rounded-xl border-[var(--border)] shadow-[var(--shadow-sm)]">
             <CardContent className="p-4">
               <form onSubmit={onSearch} className="space-y-4">
                 <div className="mb-3 flex items-center justify-between">
@@ -863,6 +964,19 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
                     </select>
                   </div>
                   <div>
+                    <label className="mb-1 block text-sm font-medium text-[var(--muted-foreground)]">Fuseau horaire</label>
+                    <select
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      className="h-9 w-full rounded-xl border border-[var(--input)] bg-[var(--background)] px-3 py-1"
+                    >
+                      <option value="">Tous</option>
+                      {TIMEZONE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
                     <label className="mb-1 block text-sm font-medium text-[var(--muted-foreground)]">Salaire min (K€ brut/an)</label>
                     <Input
                       type="number"
@@ -970,6 +1084,14 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
                     </button>
                   </span>
                 )}
+                {timezone && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary)] py-1 pl-2.5 pr-1 text-sm font-medium text-[var(--primary)]">
+                    {TIMEZONE_OPTIONS.find((o) => o.value === timezone)?.label ?? timezone}
+                    <button type="button" onClick={() => removeFilter("timezone")} className="rounded-full p-0.5 hover:bg-[var(--primary)]/20" aria-label="Retirer filtre fuseau">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                )}
                 {(salaryMin.trim() || salaryMax.trim()) && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--secondary)] py-1 pl-2.5 pr-1 text-sm font-medium text-[var(--primary)]">
                     Salaire
@@ -1045,7 +1167,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
                     <Card
                       role="button"
                       tabIndex={0}
-                      className={`relative overflow-hidden rounded-xl border-[var(--card-border)] shadow-[var(--shadow-sm)] transition-all duration-200 lg:cursor-pointer ${
+                      className={`relative overflow-hidden rounded-xl border-[var(--border)] shadow-[var(--shadow-sm)] transition-all duration-200 lg:cursor-pointer ${
                         selectedOfferId === offer.id
                           ? "border-gray-300 bg-gray-100 ring-2 ring-gray-300 ring-offset-2 shadow-[var(--shadow)] dark:border-gray-600 dark:bg-gray-800"
                           : "hover:bg-gray-50 hover:shadow-[var(--shadow)] focus-within:ring-2 focus-within:ring-gray-300 focus-within:ring-offset-2 dark:hover:bg-gray-800/50 dark:focus-within:ring-gray-600"
@@ -1198,7 +1320,7 @@ export function JobOffersBrowse({ className = "" }: { className?: string }) {
             </ul>
         </>
           ) : !loading && !aiSearchLoading && offers.length === 0 ? (
-            <Card className="overflow-hidden rounded-xl border-[var(--card-border)]">
+            <Card className="overflow-hidden rounded-xl border-[var(--border)]">
               <CardContent className="flex flex-col items-center justify-center py-16 px-6 text-center">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--muted)]/60">
                   <Building2 className="h-8 w-8 text-[var(--muted-foreground)]" />

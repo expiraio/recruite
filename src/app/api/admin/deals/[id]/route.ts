@@ -12,11 +12,11 @@ export async function GET(
     await requireAdmin();
     const { id } = await params;
     const deal = await prisma.memberDeal.findUnique({ where: { id } });
-    if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    if (!deal) return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
     return NextResponse.json(deal);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed to get deal" }, { status: 500 });
+    return NextResponse.json({ error: "Impossible de charger le deal. Réessayez." }, { status: 500 });
   }
 }
 
@@ -47,7 +47,7 @@ export async function PATCH(
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
+        { error: "Données invalides. Vérifiez les champs.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -78,8 +78,8 @@ export async function PATCH(
   } catch (e) {
     if (e instanceof Response) return e;
     if ((e as { code?: string })?.code === "P2025")
-      return NextResponse.json({ error: "Deal not found" }, { status: 404 });
-    return NextResponse.json({ error: "Failed to update deal" }, { status: 500 });
+      return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
+    return NextResponse.json({ error: "Erreur lors de la mise à jour du deal. Réessayez." }, { status: 500 });
   }
 }
 
@@ -96,7 +96,7 @@ export async function DELETE(
   } catch (e) {
     if (e instanceof Response) return e;
     if ((e as { code?: string })?.code === "P2025")
-      return NextResponse.json({ error: "Deal not found" }, { status: 404 });
-    return NextResponse.json({ error: "Failed to delete deal" }, { status: 500 });
+      return NextResponse.json({ error: "Deal introuvable." }, { status: 404 });
+    return NextResponse.json({ error: "Erreur lors de la suppression du deal. Réessayez." }, { status: 500 });
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRecruiter } from "@/lib/auth-utils";
-import type { JobApplicationStatus } from "@prisma/client";
+import type { JobApplicationStatus, Prisma } from "@prisma/client";
 
 const DEFAULT_STALE_DAYS = 5;
 
@@ -78,13 +78,21 @@ export async function GET(request: Request) {
 
     const [applicationsRaw, total] = await Promise.all([
       prisma.jobApplication.findMany({
-        where: where as Parameters<typeof prisma.jobApplication.findMany>[0]["where"],
+        where: where as Prisma.JobApplicationWhereInput,
         orderBy: stale ? [{ pipelineStageEnteredAt: "asc" }, { createdAt: "asc" }] : { createdAt: "desc" },
         skip,
         take: limit,
         include: {
           jobOffer: { select: { id: true, title: true, status: true, schedulingLinkUrl: true } },
           agency: { select: { id: true, name: true } },
+          agencyFee: true,
+          agencyRating: true,
+          referredBy: {
+            select: {
+              id: true,
+              recruiterProfile: { select: { firstName: true, lastName: true } },
+            },
+          },
           candidate: {
             select: {
               id: true,
@@ -95,15 +103,9 @@ export async function GET(request: Request) {
               yearsOfExperience: true,
             },
           },
-          referredBy: {
-            select: {
-              id: true,
-              recruiterProfile: { select: { firstName: true, lastName: true } },
-            },
-          },
         },
       }),
-      prisma.jobApplication.count({ where: where as Parameters<typeof prisma.jobApplication.count>[0]["where"] }),
+      prisma.jobApplication.count({ where: where as Prisma.JobApplicationWhereInput }),
     ]);
 
     type Ref = { id: string; recruiterProfile?: { firstName: string; lastName: string } | null };
@@ -126,6 +128,6 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des candidatures. Réessayez plus tard." }, { status: 500 });
   }
 }

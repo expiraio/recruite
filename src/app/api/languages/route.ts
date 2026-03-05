@@ -13,6 +13,6 @@ export async function GET() {
     return NextResponse.json(languages);
   } catch (e) {
     console.error("Languages list error:", e);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement des langues. Réessayez." }, { status: 500 });
   }
 }

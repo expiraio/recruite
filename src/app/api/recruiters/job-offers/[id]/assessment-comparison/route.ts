@@ -19,7 +19,7 @@ export async function GET(
       where: { id: jobOfferId, recruiterId: profile.id },
       select: { id: true },
     });
-    if (!offer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!offer) return NextResponse.json({ error: "Offre introuvable." }, { status: 404 });
 
     const [assessments, applications, results] = await Promise.all([
       prisma.assessment.findMany({
@@ -96,6 +96,6 @@ export async function GET(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du tableau de comparaison des tests. Réessayez." }, { status: 500 });
   }
 }

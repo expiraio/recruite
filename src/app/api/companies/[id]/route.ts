@@ -29,7 +29,7 @@ export async function GET(
         createdAt: true,
       },
     });
-    if (!company) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!company) return NextResponse.json({ error: "Entreprise introuvable." }, { status: 404 });
 
     const offers = await prisma.jobOffer.findMany({
       where: { companyId: id, status: "published" },
@@ -47,6 +47,6 @@ export async function GET(
     return NextResponse.json({ ...company, offers });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement de l'entreprise. Réessayez." }, { status: 500 });
   }
 }

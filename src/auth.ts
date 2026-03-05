@@ -124,6 +124,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user && (user as { id?: string }).id) {
         token.id = (user as { id: string }).id;
         token.role = (user as { role?: string }).role;
+        if (token.role === "agency") {
+          const au = await prisma.agencyUser.findUnique({
+            where: { userId: token.id as string },
+            select: { agencyId: true },
+          });
+          token.agencyId = au?.agencyId ?? null;
+        }
         return token;
       }
       if (account && profile && (profile as { email?: string }).email) {
@@ -207,6 +214,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         (session.user as { id?: string }).id = token.id as string;
         (session.user as { role?: string }).role = token.role as string;
+        if (token.role === "agency" && token.agencyId) {
+          (session.user as { agencyId?: string }).agencyId = token.agencyId as string;
+        }
       }
       return session;
     },

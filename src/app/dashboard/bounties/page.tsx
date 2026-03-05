@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Briefcase, DollarSign, Loader2, Calendar } from "lucide-react";
+import { Plus, Briefcase, DollarSign, Calendar } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/dashboard/PageHeader";
+import { BackLink } from "@/components/dashboard/BackLink";
 
 type Bounty = {
   id: string;
@@ -49,33 +51,73 @@ export default function BountiesPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--primary)]" />
+      <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6" role="status" aria-live="polite">
+        <span className="sr-only">Chargement des bounties…</span>
+        <div className="h-10 w-36 rounded-lg border border-[var(--border)] bg-[var(--muted)]/70 animate-pulse" />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <div className="h-8 w-40 rounded bg-[var(--muted)] animate-pulse" />
+            <div className="h-4 w-96 max-w-full rounded bg-[var(--muted)]/70 animate-pulse" />
+            <div className="h-4 w-56 rounded bg-[var(--muted)]/50 animate-pulse" />
+          </div>
+          <div className="h-10 w-36 rounded-lg bg-[var(--muted)] animate-pulse" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
+              <div className="h-5 w-3/4 rounded bg-[var(--muted)] animate-pulse" />
+              <div className="mt-2 h-4 w-1/2 rounded bg-[var(--muted)]/70 animate-pulse" />
+              <div className="mt-4 flex flex-wrap gap-2">
+                <div className="h-5 w-16 rounded bg-[var(--muted)]/70 animate-pulse" />
+                <div className="h-5 w-20 rounded bg-[var(--muted)]/50 animate-pulse" />
+                <div className="h-5 w-24 rounded bg-[var(--muted)]/50 animate-pulse" />
+              </div>
+              <div className="mt-2 h-3 w-28 rounded bg-[var(--muted)]/40 animate-pulse" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Bounties</h1>
-          <p className="mt-1 text-[var(--gray-600)]">Publiez des récompenses pour des recrutements urgents. Les scouts soumettent des candidats.</p>
-        </div>
-        <Link href="/dashboard/bounties/new">
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            Créer un bounty
-          </Button>
-        </Link>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6">
+      <BackLink href="/dashboard/bounties" label="Retour aux bounties" />
+      <PageHeader
+        title="Bounties"
+        description={
+          <>
+            Offrez une récompense pour un recrutement prioritaire. Les scouts vous envoient des candidats ; vous payez au succès.
+            {bounties.length > 0 && (
+              <span className="mt-2 block text-sm text-[var(--gray-500)]">
+                {bounties.length} bounty{bounties.length !== 1 ? "s" : ""}
+                {bounties.filter((b) => b.escrowStatus === "locked").length > 0 && (
+                  <> · {bounties.filter((b) => b.escrowStatus === "locked").length} ouverts</>
+                )}
+                {" · "}
+                {bounties.reduce((s, b) => s + b._count.talentReferrals, 0)} candidature{bounties.reduce((s, b) => s + b._count.talentReferrals, 0) !== 1 ? "s" : ""} scout
+              </span>
+            )}
+          </>
+        }
+        actions={
+          <Link href="/dashboard/bounties/new">
+            <Button className="gap-2">
+              <Plus className="h-4 w-4" />
+              Créer un bounty
+            </Button>
+          </Link>
+        }
+      />
 
       {bounties.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <Briefcase className="h-12 w-12 text-[var(--gray-400)]" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)]" aria-hidden>
+              <Briefcase className="h-6 w-6" />
+            </div>
             <p className="mt-4 font-medium text-[var(--foreground)]">Aucun bounty</p>
-            <p className="mt-1 text-sm text-[var(--gray-500)]">Créez un bounty pour attirer des scouts sur un poste prioritaire.</p>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">Créez un bounty pour récompenser un scout quand il vous envoie un candidat embauché.</p>
             <Link href="/dashboard/bounties/new" className="mt-6">
               <Button className="gap-2">
                 <Plus className="h-4 w-4" />
@@ -111,7 +153,10 @@ export default function BountiesPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 text-xs text-[var(--gray-500)]">{b._count.talentReferrals} candidature(s) scout</p>
+                    <p className="mt-2 text-xs text-[var(--gray-500)]">
+                      {b._count.talentReferrals} candidature{b._count.talentReferrals !== 1 ? "s" : ""} scout
+                      {b.escrowStatus === "draft" && " · Brouillon"}
+                    </p>
                 </CardContent>
               </Card>
             </Link>

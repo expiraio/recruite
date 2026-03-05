@@ -8,6 +8,8 @@ import { MessagesHeaderLink } from "@/components/dashboard/MessagesHeaderLink";
 import { NotificationHeaderLink } from "@/components/dashboard/NotificationHeaderLink";
 import { DashboardSidebarNav } from "@/components/dashboard/DashboardSidebarNav";
 import { useContactModal } from "@/components/dashboard/ContactModal";
+import { useDashboardScroll } from "@/contexts/DashboardScrollContext";
+import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
 
 const headerLinkClass =
   "relative flex items-center gap-2 rounded-lg px-3 py-2  font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--secondary)] hover:text-[var(--foreground)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2";
@@ -67,7 +69,7 @@ export function ProfileDropdown({
         </svg>
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-[var(--card-border)] bg-[var(--card)] py-1 shadow-[var(--shadow-lg)]">
+        <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-[var(--shadow-lg)]">
           <div className="border-b border-[var(--border)] px-4 py-3">
             <p className="truncate  font-medium text-[var(--foreground)]">{userEmail}</p>
             <p className="mt-0.5  text-[var(--muted-foreground)]">{roleLabel}</p>
@@ -142,9 +144,28 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollContext = useDashboardScroll();
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !scrollContext) return;
+    const onScroll = () => scrollContext.setScrollY(el.scrollTop);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollContext]);
+
+  const scrolled = (scrollContext?.scrollY ?? 0) > 24;
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:m-0 focus:min-h-[44px] focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-[var(--primary-foreground)] focus:outline-none focus:ring-2 focus:ring-offset-2"
+      >
+        Aller au contenu principal
+      </a>
       {/* Mobile sidebar overlay + panel */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -192,7 +213,9 @@ export function DashboardShell({
       )}
 
       <div>
-        <header className="sticky top-0 left-0 right-0 z-10 flex h-14 min-h-[56px] items-center justify-between border-b border-[var(--border)] bg-[var(--white)] px-4 shadow-[var(--shadow-sm)] sm:px-6 lg:hidden">
+        <header
+          className={`sticky top-0 left-0 right-0 z-10 flex h-14 min-h-[56px] items-center justify-between border-b border-[var(--border)] bg-[var(--white)] px-4 shadow-[var(--shadow-sm)] transition-[box-shadow,background-color] duration-200 sm:px-6 lg:hidden ${scrolled ? "header-scrolled" : ""}`}
+        >
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
@@ -241,13 +264,14 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex min-h-[calc(100vh-56px)] w-full flex-col bg-[var(--feed-bg)] pb-[var(--safe-bottom)]">
-          <div className="scroll-panel flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <main id="main-content" className="flex min-h-[calc(100vh-56px)] w-full flex-col bg-[var(--content-bg)] pb-[var(--safe-bottom)]" tabIndex={-1}>
+          <div ref={scrollRef} className="scroll-panel flex min-h-0 flex-1 flex-col overflow-y-auto">
             <div className="feed-container flex min-h-0 flex-1 flex-col w-full px-4 py-5 sm:px-6 lg:px-8 pb-safe">
               {children}
             </div>
           </div>
         </main>
+        <ScrollToTopButton scrollContainerRef={scrollRef} />
       </div>
     </>
   );

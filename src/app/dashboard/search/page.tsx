@@ -1,29 +1,25 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { SearchCandidatesBlock } from "@/components/dashboard/SearchCandidatesBlock";
-import { ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 
 export default function SearchPage() {
   return (
     <div className="flex h-full min-h-0 max-h-[calc(100vh-56px-2.5rem)] flex-1 flex-col animate-fade-in">
-      <Link
-        href="/dashboard"
-        className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Retour au tableau de bord
-      </Link>
-      <div className="mb-6 shrink-0">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-          Recherche candidats
-        </h1>
-        <p className="mt-1 text-[var(--muted-foreground)]">
-          Trouvez des profils par mots-clés, localisation, compétences et expérience. Enregistrez vos recherches et activez les alertes.
-          <Link href="/aide/recherche-ia" className="ml-2 inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">
-            Conseils recherche IA
-          </Link>
-        </p>
-      </div>
+      <BackLink href="/dashboard" label="Retour au tableau de bord" />
+      <PageHeader
+        className="mt-4 mb-6 shrink-0"
+        title="Recherche candidats"
+        description={
+          <>
+            Trouvez des profils par mots-clés, localisation, compétences et expérience. Enregistrez vos recherches et activez les alertes.
+            <Link href="/aide/recherche-ia" className="ml-2 inline-flex items-center gap-1 text-sm text-[var(--primary)] hover:underline">
+              Conseils recherche IA
+            </Link>
+          </>
+        }
+      />
       <Suspense
         fallback={
           <div className="flex min-h-[400px] flex-col gap-4">

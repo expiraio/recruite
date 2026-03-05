@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { AlertCircle } from "lucide-react";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -68,7 +69,16 @@ function LoginForm() {
 
   return (
     <div className="flex min-h-screen-safe min-h-screen items-center justify-center bg-[var(--feed-bg)] px-4 py-12 pb-safe pt-safe bg-gradient-to-b from-[var(--feed-bg)] via-[var(--background)] to-[var(--feed-bg)]">
-      <Card className="card-linkedin w-full max-w-[420px] border-[var(--card-border)] shadow-[var(--shadow)] rounded-2xl overflow-hidden">
+      <div className="w-full max-w-[420px] space-y-4">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 rounded-lg py-2 text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
+          aria-label="Retour à l'accueil"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--primary)] text-lg font-bold text-white">CV</span>
+          <span className="text-lg font-semibold tracking-tight"><span className="text-[var(--primary)]">CV</span>thèque</span>
+        </Link>
+      <Card className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-[var(--shadow)] w-full">
         <CardHeader className="pb-2 text-center px-6 sm:px-8 pt-8">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">Connexion</h1>
           <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">Accédez à votre espace CVthèque</p>
@@ -76,8 +86,9 @@ function LoginForm() {
         <CardContent className="space-y-5 px-6 pb-8 pt-0 sm:px-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                {error}
+              <div role="alert" className="flex items-start gap-3 rounded-xl border border-[var(--destructive)]/40 bg-[var(--status-error-bg)] px-4 py-3 text-sm text-[var(--destructive)]">
+                <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden />
+                <span>{error}</span>
               </div>
             )}
             <div className="space-y-2">
@@ -175,6 +186,7 @@ function LoginForm() {
           </p>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

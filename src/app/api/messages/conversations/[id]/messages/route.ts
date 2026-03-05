@@ -21,7 +21,7 @@ export async function POST(
     const { id: conversationId } = await params;
     const body = await request.json().catch(() => ({}));
     const parsed = bodySchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Invalid content" }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: "Contenu invalide.", details: parsed.error.flatten() }, { status: 400 });
 
     const conv = await prisma.directConversation.findFirst({
       where: {
@@ -30,7 +30,7 @@ export async function POST(
       },
     });
 
-    if (!conv) return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+    if (!conv) return NextResponse.json({ error: "Conversation introuvable." }, { status: 404 });
 
     const message = await prisma.directMessage.create({
       data: {
@@ -56,6 +56,6 @@ export async function POST(
     });
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors de l'envoi du message. Réessayez." }, { status: 500 });
   }
 }

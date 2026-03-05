@@ -18,13 +18,20 @@ export async function GET(
       where: {
         recruiterId_candidateId: { recruiterId: profile.id, candidateId },
       },
-      select: { status: true, requestedAt: true },
+      select: { status: true, requestedAt: true, candidate: { select: { userId: true } } },
     });
 
     if (!conn) return NextResponse.json({ status: "none" });
-    return NextResponse.json({ status: conn.status, requestedAt: conn.requestedAt });
+    const payload: { status: string; requestedAt?: Date; candidateUserId?: string } = {
+      status: conn.status,
+      requestedAt: conn.requestedAt ?? undefined,
+    };
+    if (conn.status === "accepted" && conn.candidate?.userId) {
+      payload.candidateUserId = conn.candidate.userId;
+    }
+    return NextResponse.json(payload);
   } catch (e) {
     if (e instanceof Response) return e;
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Erreur lors du chargement du statut. Réessayez." }, { status: 500 });
   }
 }

@@ -1,8 +1,8 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { OutreachSequenceDetailBlock } from "@/components/dashboard/OutreachSequenceDetailBlock";
-import { ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 
 export default async function OutreachSequenceDetailPage({
   params,
@@ -16,16 +16,12 @@ export default async function OutreachSequenceDetailPage({
 
   return (
     <div className="animate-fade-in">
-      <Link
-        href="/dashboard/outreach-sequences"
-        className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Séquences d&apos;outreach
-      </Link>
-      <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-        Détail de la séquence
-      </h1>
+      <BackLink href="/dashboard/outreach-sequences" label="Retour aux séquences d'outreach" />
+      <PageHeader
+        className="mt-4"
+        title="Détail de la séquence"
+        description="Configurez les étapes (emails et délais), liez une offre pour les placeholders, puis ajoutez des destinataires depuis les fiches candidats."
+      />
       <OutreachSequenceDetailBlock sequenceId={id} className="mt-6" />
     </div>
   );

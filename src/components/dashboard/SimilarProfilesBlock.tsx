@@ -27,13 +27,45 @@ export function SimilarProfilesBlock({ candidateId }: { candidateId: string }) {
       .finally(() => setLoading(false));
   }, [candidateId]);
 
-  if (loading || results.length === 0) return null;
+  if (loading) {
+    return (
+      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-8" role="status" aria-live="polite">
+        <CardContent className="pt-6">
+          <span className="sr-only">Chargement des profils similaires…</span>
+          <div className="h-6 w-48 rounded bg-[var(--muted)] animate-pulse" />
+          <div className="mt-1 h-4 w-72 max-w-full rounded bg-[var(--muted)]/70 animate-pulse" />
+          <ul className="mt-4 space-y-2" aria-hidden>
+            {[1, 2, 3, 4].map((i) => (
+              <li key={i} className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2">
+                <div className="h-4 w-32 rounded bg-[var(--muted)]/70 animate-pulse" />
+                <div className="h-3 w-24 rounded bg-[var(--muted)]/50 animate-pulse" />
+                <div className="ml-auto h-5 w-16 rounded bg-[var(--muted)]/50 animate-pulse" />
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (results.length === 0) {
+    return (
+      <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-8">
+        <CardContent className="pt-6">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Profils similaires</h2>
+          <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+            Aucun profil similaire trouvé pour le moment.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <Card className="card-linkedin mt-8">
+    <Card className="rounded-2xl border border-[var(--border)] shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow)] mt-8">
       <CardContent className="pt-6">
-        <h2 className="text-lg font-semibold text-foreground">Profils similaires</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-[var(--foreground)]">Profils similaires</h2>
+        <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
           Candidats dont le profil est proche (similarité sémantique).
         </p>
         <ul className="mt-4 space-y-2">
@@ -47,10 +79,10 @@ export function SimilarProfilesBlock({ candidateId }: { candidateId: string }) {
                   {p.firstName} {p.lastName}
                 </span>
                 {p.currentTitle && (
-                  <span className="text-muted-foreground">· {p.currentTitle}</span>
+                  <span className="text-[var(--muted-foreground)]">· {p.currentTitle}</span>
                 )}
                 {p.location && (
-                  <span className="text-muted-foreground text-xs">· {p.location}</span>
+                  <span className="text-[var(--muted-foreground)] text-xs">· {p.location}</span>
                 )}
                 <span className="ml-auto rounded bg-primary/15 px-1.5 py-0.5 text-xs font-medium text-primary">
                   {p.similarity}% similaire
